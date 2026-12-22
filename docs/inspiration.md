@@ -81,7 +81,8 @@ The home page after this pass, in the order the ideas above are ranked:
 
 - **Rolling digits** on the request counter, **a beam** around the active stop, and **a command menu** on Cmd K.
 
-Not done yet: the curved arc of project images, sound.
+- **A curved arc of real project screens** behind the landing pad, and **optional sound**: one note per gate.
+- **Every set piece reacts** when a marble passes it.
 
 ## Strongest ideas for this site
 

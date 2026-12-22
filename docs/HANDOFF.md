@@ -31,12 +31,18 @@ The home page is still the 3D marble run, with one new idea on top: **every marb
 - **King & Company:** the camera now keeps the marble in the middle of the screen.
 - **`DESIGN.md` and `PRODUCT.md`** rewritten to describe the ride.
 
+## Third pass, same day
+
+- **Command menu:** up and down arrows move the selection, Enter runs it.
+- **Beats:** every set piece now reacts to a passing marble. The four agent gates swell and flare, the phone's ring brightens, the Glacwell funnel spins up, and the landing pad pulses when a request is served. The list of beats is `beatT` in `lib/ride.ts`.
+- **Sound:** off by default. The Sound chip or M turns it on. Each beat plays one short note, and each gate has its own pitch, so a load test plays a run of notes. Made in the browser, no audio files.
+- **Screen wall:** seven real screens from Cinch and MetaOrtho stand in an arc behind the landing pad (`Wall` in `Scene.tsx`).
+
 ## Not done
 
-- No arrow-key movement inside the command menu. Tab and Enter work.
-- The agent gates and the other set pieces do not react to passing marbles. Only the integration gates do.
-- Frame rate is not measured on a production build or a real phone.
-- Still open from the research: a curved arc of project images, sound.
+- **Frame rate is still not measured.** The app's preview pane was in the background and capped at 1 to 3 frames a second, so numbers from it mean nothing. Open the site in a normal browser window, run a load test on the Integrations stop, and check there and on a real phone.
+- Sound was switched on and gave no errors, but nobody has listened to it. The notes and volume may need tuning.
+- The phone layout was not rechecked after adding the Sound chip and the wall.
 
 ## Run it
 

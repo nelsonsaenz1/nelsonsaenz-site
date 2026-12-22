@@ -81,6 +81,9 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   const menu = useRef<HTMLDialogElement>(null);
   const [ready, setReady] = useState(false);
   const [find, setFind] = useState("");
+  const [sel, setSel] = useState(0);
+  const [sound, setSound] = useState(false);
+  const audio = useRef<{ ctx: AudioContext; last: number } | null>(null);
   const send = (n = 1) => {
     load.current.queue = Math.min(load.current.queue + n, 240);
   };
@@ -147,6 +150,36 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     pov.current = chase;
   }, [chase]);
 
+  /* Sound is off until asked for. Each beat is one short note, and each gate has its own pitch. */
+  useEffect(() => {
+    if (!sound) {
+      load.current.onBeat = undefined;
+      return;
+    }
+    const Ctx = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+    audio.current ??= { ctx: new Ctx(), last: 0 };
+    void audio.current.ctx.resume();
+    const scale = [0, 2, 4, 7, 9];
+    load.current.onBeat = (i) => {
+      const a = audio.current;
+      if (!a || a.ctx.currentTime - a.last < 0.035) return;
+      a.last = a.ctx.currentTime;
+      const osc = a.ctx.createOscillator();
+      const gain = a.ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.value = 220 * 2 ** ((scale[i % 5]! + 12 * Math.floor((i % 15) / 5)) / 12);
+      gain.gain.setValueAtTime(0.0001, a.last);
+      gain.gain.exponentialRampToValueAtTime(0.07, a.last + 0.008);
+      gain.gain.exponentialRampToValueAtTime(0.0001, a.last + 0.32);
+      osc.connect(gain).connect(a.ctx.destination);
+      osc.start(a.last);
+      osc.stop(a.last + 0.34);
+    };
+    return () => {
+      load.current.onBeat = undefined;
+    };
+  }, [sound]);
+
   /* The request counter is written straight to the page, a few times a second. */
   useEffect(() => {
     if (mode !== "3d") return;
@@ -165,12 +198,14 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
         e.preventDefault();
         setFind("");
+        setSel(0);
         if (menu.current?.open) menu.current.close();
         else menu.current?.showModal();
         return;
       }
       if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest("a, button, input, textarea, dialog")) return;
       if (e.key === "c" || e.key === "C") setChase((c) => !c);
+      if (e.key === "m" || e.key === "M") setSound((v) => !v);
       if (e.key === "r" || e.key === "R") send();
       if (e.key === "l" || e.key === "L") send(BURST);
       if (e.key === " ") {
@@ -179,7 +214,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       }
     };
     addEventListener("keydown", key);
-    console.info("%cNelson Saenz%c\nOne curve, and every marble is a request. R sends one, L runs a load test, C switches camera, Space rides, Cmd K jumps.\nSource: https://github.com/nelsonsaenz1/nelsonsaenz-site", "font: 600 20px system-ui", "font: 13px system-ui");
+    console.info("%cNelson Saenz%c\nOne curve, and every marble is a request. R sends one, L runs a load test, C switches camera, M turns sound on, Space rides, Cmd K jumps.\nSource: https://github.com/nelsonsaenz1/nelsonsaenz-site", "font: 600 20px system-ui", "font: 13px system-ui");
     return () => removeEventListener("keydown", key);
   }, [mode]);
 
@@ -203,6 +238,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     { label: "Run a load test", hint: "L", run: () => send(BURST) },
     { label: chase ? "Wide camera" : "Chase camera", hint: "C", run: () => setChase((c) => !c) },
     { label: auto ? "Stop the ride" : "Ride it", hint: "Space", run: () => setAuto((a) => !a) },
+    { label: sound ? "Sound off" : "Sound on", hint: "M", run: () => setSound((v) => !v) },
     { label: "Text version", hint: "Page", run: () => location.assign("/text") },
     { label: "Resume", hint: "PDF", run: () => window.open(links.resume, "_blank", "noopener") },
   ];
@@ -233,7 +269,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
             <button type="button" onClick={() => setChase((c) => !c)} aria-pressed={chase} className="ride-chip cursor-pointer max-sm:hidden">
               {chase ? "Wide cam" : "Chase cam"}
             </button>
-            <button type="button" onClick={() => { setFind(""); menu.current?.showModal(); }} className="ride-chip cursor-pointer max-sm:hidden" aria-label="Open the command menu">
+            <button type="button" onClick={() => { setFind(""); setSel(0); menu.current?.showModal(); }} className="ride-chip cursor-pointer max-sm:hidden" aria-label="Open the command menu">
               <kbd className="font-mono text-[0.8125rem]">⌘K</kbd>
             </button>
             <A href="/text" className="ride-chip max-sm:hidden">
@@ -293,22 +329,36 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
             <button type="button" onClick={() => send(BURST)} className="ride-chip cursor-pointer" title={`Send ${BURST} requests (L)`}>
               Load test
             </button>
+            <button type="button" onClick={() => setSound((v) => !v)} aria-pressed={sound} className="ride-chip cursor-pointer" title="Sound (M)">
+              {sound ? "Sound on" : "Sound off"}
+            </button>
           </p>
         </div>
 
-        <dialog ref={menu} className="ride-menu" aria-label="Command menu" onClick={(e) => { if (e.target === e.currentTarget) menu.current?.close(); }}>
+        <dialog
+          ref={menu}
+          className="ride-menu"
+          aria-label="Command menu"
+          onClick={(e) => { if (e.target === e.currentTarget) menu.current?.close(); }}
+          onKeyDown={(e) => {
+            if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+            e.preventDefault();
+            setSel((n) => (shown.length ? (n + (e.key === "ArrowDown" ? 1 : shown.length - 1)) % shown.length : 0));
+          }}
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault();
-              if (shown[0]) pick(shown[0].run);
+              const hit = shown[Math.min(sel, shown.length - 1)];
+              if (hit) pick(hit.run);
             }}
           >
-            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Jump to a stop or run a command" aria-label="Search commands" autoFocus />
+            <input value={find} onChange={(e) => { setFind(e.target.value); setSel(0); }} placeholder="Jump to a stop or run a command" aria-label="Search commands" autoFocus />
           </form>
           <ul>
-            {shown.map((c) => (
+            {shown.map((c, i) => (
               <li key={c.label}>
-                <button type="button" onClick={() => pick(c.run)}>
+                <button type="button" data-on={i === Math.min(sel, shown.length - 1)} onMouseEnter={() => setSel(i)} onClick={() => pick(c.run)} ref={(b) => { if (b && i === sel) b.scrollIntoView({ block: "nearest" }); }}>
                   <span>{c.label}</span>
                   <span className="ride-menu-hint">{c.hint}</span>
                 </button>

@@ -81,6 +81,8 @@ curve.arcLengthDivisions = 3000;
 const last = pts.length - 1;
 /** Where each gate sits on the ride, as t. */
 export const wireT = wirePts.map((i) => i / last);
+/** The four agent gates. In their section the track lays two lead-in points, then a gate and a midpoint each. */
+const gateT = GATES.map((_, i) => (marks.agents[0] + 2 + i * 2) / last);
 /** Where each stop begins and ends on the ride, as t. */
 export const span = Object.fromEntries(Object.entries(marks).map(([id, [a, b]]) => [id, [a / last, b / last]])) as Record<StopId, [number, number]>;
 /** A point inside a stop: at(“cinch”, 0.5) is halfway round the phone. */
@@ -127,5 +129,12 @@ export const camera: Key[] = [
   { t: 1, pos: [0, -3.2, -216.5 + D], focus: PAD, w: 0.8 },
 ];
 
+/**
+ * Beats: the points on the ride where a passing marble sets something off.
+ * The integration gates come first, then the agent gates, the phone, the funnel and the pad.
+ */
+export const BEAT = { gate: WIRES, phone: WIRES + GATES.length, funnel: WIRES + GATES.length + 1, pad: WIRES + GATES.length + 2 };
+export const beatT = [...wireT, ...gateT, at("cinch", 0.5), at("glacwell", 0.08), 1];
+
 /** What the page and the scene share about the requests in flight. */
-export type Load = { queue: number; flying: number; served: number };
+export type Load = { queue: number; flying: number; served: number; onBeat?: (i: number) => void };

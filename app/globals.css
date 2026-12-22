@@ -172,6 +172,7 @@ body {
 .ride-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, #040407e6 0%, #04040700 42%), linear-gradient(to bottom, #04040799 0%, #04040700 16%); }
 .ride-chip { display: inline-flex; align-items: center; white-space: nowrap; min-height: 2.5rem; padding: 0 1rem; border-radius: 999px; border: 1px solid #ffffff26; background: #0a0a0e99; backdrop-filter: blur(10px); font-size: 0.9375rem; font-weight: 500; transition: border-color 160ms; }
 .ride-chip:hover { border-color: #ffffff66; }
+.ride-chip[aria-pressed="true"] { border-color: #ffffffb3; }
 
 .ride-card { position: absolute; z-index: 10; left: var(--gutter); right: var(--gutter); bottom: calc(clamp(5.5rem, 13vh, 8rem) + env(safe-area-inset-bottom)); max-width: 36rem; pointer-events: none; animation: card-in 700ms var(--ease-out) both; }
 .ride-eyebrow { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.8125rem; letter-spacing: 0.08em; color: #c9c9d2; font-variant-numeric: tabular-nums; }
@@ -226,6 +227,6 @@ li:last-child > .ride-dot[aria-current="step"]::after { left: auto; right: -0.3r
 .ride-menu input::placeholder { color: var(--dim); }
 .ride-menu ul { max-height: 46vh; overflow-y: auto; padding: var(--sp-2); }
 .ride-menu li > button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: 2.75rem; padding: 0 var(--sp-4); border-radius: var(--r-md); cursor: pointer; text-align: left; transition: background-color 120ms; }
-.ride-menu li > button:hover, .ride-menu li > button:focus-visible, .ride-menu li:first-child > button { background: var(--raise); }
+.ride-menu li > button[data-on="true"], .ride-menu li > button:focus-visible { background: var(--raise); }
 .ride-menu-hint { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.75rem; letter-spacing: 0.06em; color: var(--dim); }
 .ride-menu-none { padding: var(--sp-4); color: var(--mute); }

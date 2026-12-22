@@ -3,10 +3,10 @@
 import { Billboard, Edges, RoundedBox, Stars, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
-import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
 import { integrations } from "@/lib/content";
-import { BROWSER, FUNNEL, GATES, LOOP, PAD, PHONE, TOWER, WIRES, camera as keys, curve, span, stops, wireAt, wireT, type Load } from "@/lib/ride";
+import { BROWSER, FUNNEL, GATES, LOOP, PAD, PHONE, TOWER, WIRES, BEAT, beatT, camera as keys, curve, span, stops, wireAt, type Load } from "@/lib/ride";
 
 const hot = (hex: string, gain = 2.6) => new THREE.Color(hex).multiplyScalar(gain);
 const smooth = (x: number) => x * x * (3 - 2 * x);
@@ -194,6 +194,7 @@ const SCREENS = [1, 2, 3, 4, 5, 6].map((n) => `/cinch/screen-${n}.jpg`);
 function Phone({ progress }: { progress: RefObject<number> }) {
   const g = useRef<THREE.Group>(null);
   const face = useRef<THREE.MeshBasicMaterial>(null);
+  const ring = useRef<THREE.MeshBasicMaterial>(null);
   const maps = useTexture(SCREENS);
   useMemo(() => maps.forEach((m) => { m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 8; }), [maps]);
   useFrame(({ clock }) => {
@@ -203,6 +204,7 @@ function Phone({ progress }: { progress: RefObject<number> }) {
     const f = THREE.MathUtils.clamp((progress.current - from) / (to - from), 0, 0.999);
     const next = maps[Math.floor(f * maps.length)]!;
     if (face.current && face.current.map !== next) face.current.map = next;
+    ring.current?.color.set("#a78bfa").multiplyScalar(1.6 + lit[BEAT.phone]! * 5);
   });
   return (
     <group ref={g} position={PHONE} rotation={[0, 0.22, 0]}>
@@ -215,7 +217,7 @@ function Phone({ progress }: { progress: RefObject<number> }) {
       </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -5.6, 0]}>
         <torusGeometry args={[6.5, 0.02, 8, 120]} />
-        <meshBasicMaterial color={hot("#a78bfa", 1.6)} toneMapped={false} />
+        <meshBasicMaterial ref={ring} toneMapped={false} />
       </mesh>
     </group>
   );
@@ -299,7 +301,16 @@ function Agents({ progress }: { progress: RefObject<number> }) {
   const [from, to] = span.agents;
   const p = useMemo(() => new THREE.Vector3(), []);
   const colors = ["#fbbf24", "#fb7185", "#60a5fa"];
+  const gates = useRef<(THREE.Mesh | null)[]>([]);
+  const amber = useMemo(() => new THREE.Color("#fbbf24"), []);
   useFrame(({ clock }) => {
+    /* A gate swells and flares when a marble goes through it. */
+    gates.current.forEach((m, i) => {
+      if (!m) return;
+      const k = lit[BEAT.gate + i]!;
+      m.scale.setScalar(1 + k * 0.16);
+      (m.material as THREE.MeshBasicMaterial).color.copy(amber).multiplyScalar(1.8 + k * 3.4);
+    });
     const t = progress.current;
     const inside = THREE.MathUtils.smoothstep(t, from - 0.02, from + 0.01) * (1 - THREE.MathUtils.smoothstep(t, to - 0.01, to + 0.02));
     refs.current.forEach((m, i) => {
@@ -320,9 +331,9 @@ function Agents({ progress }: { progress: RefObject<number> }) {
         </mesh>
       ))}
       {GATES.map((g, i) => (
-        <mesh key={i} position={[g[0], g[1] + 0.3, g[2]]} rotation={[0, i % 2 ? 0.5 : -0.5, 0]}>
+        <mesh key={i} ref={(m) => { gates.current[i] = m; }} position={[g[0], g[1] + 0.3, g[2]]} rotation={[0, i % 2 ? 0.5 : -0.5, 0]}>
           <torusGeometry args={[2.3, 0.06, 12, 80]} />
-          <meshBasicMaterial color={hot("#fbbf24", 2.2)} toneMapped={false} />
+          <meshBasicMaterial toneMapped={false} />
         </mesh>
       ))}
     </>
@@ -339,8 +350,11 @@ function Funnel() {
     [],
   );
   const g = useRef<THREE.Group>(null);
+  const rim = useRef<THREE.MeshBasicMaterial>(null);
   useFrame((_, dt) => {
-    if (g.current) g.current.rotation.y += dt * 0.05;
+    const k = lit[BEAT.funnel]!;
+    if (g.current) g.current.rotation.y += dt * (0.05 + k * 0.5);
+    rim.current?.color.set("#7dd3fc").multiplyScalar(2.4 + k * 4);
   });
   return (
     <group position={[FUNNEL.x, 0, FUNNEL.z]}>
@@ -350,7 +364,7 @@ function Funnel() {
       </mesh>
       <mesh position={[0, 10.45, 0]} rotation={[Math.PI / 2, 0, 0]}>
         <torusGeometry args={[9.2, 0.07, 10, 140]} />
-        <meshBasicMaterial color={hot("#7dd3fc", 2.4)} toneMapped={false} />
+        <meshBasicMaterial ref={rim} toneMapped={false} />
       </mesh>
       <group ref={g}>
         {shards.map((s, i) => (
@@ -364,8 +378,28 @@ function Funnel() {
   );
 }
 
-/** How brightly each integration gate is lit. A marble passing through sets it to 1 and it fades. */
-const lit = new Float32Array(WIRES);
+/** How brightly each beat is lit. A marble passing sets it to 1 and it fades. */
+const lit = new Float32Array(beatT.length);
+
+/** The lead marble sets off beats too, in either direction. This also fades them all, once a frame. */
+function Beats({ progress, load }: { progress: RefObject<number>; load: RefObject<Load> }) {
+  const prev = useRef(0);
+  useFrame((_, dt) => {
+    const now = progress.current;
+    const lo = Math.min(prev.current, now);
+    const hi = Math.max(prev.current, now);
+    prev.current = now;
+    const fade = Math.exp(-dt * 0.8);
+    for (let b = 0; b < beatT.length; b++) {
+      lit[b]! *= fade;
+      if (hi > lo && lo <= beatT[b]! && beatT[b]! <= hi && hi - lo < 0.2) {
+        lit[b] = 1;
+        load.current.onBeat?.(b);
+      }
+    }
+  });
+  return null;
+}
 
 /** Distance along the track, 0 to 1, for a point given as t. */
 function uOfT(t: number) {
@@ -415,7 +449,6 @@ function Swarm({ progress, load, max }: { progress: RefObject<number>; load: Ref
       }
       sim.gap = 0.07;
     }
-    const [wFrom, wTo] = span.wired;
     let flying = 0;
     for (let i = 0; i < max; i++) {
       if (!sim.on[i]) continue;
@@ -424,6 +457,8 @@ function Swarm({ progress, load, max }: { progress: RefObject<number>; load: Ref
       if (u >= 1) {
         sim.on[i] = 0;
         q.served++;
+        lit[BEAT.pad] = 1;
+        q.onBeat?.(BEAT.pad);
         im.setMatrixAt(i, sim.m.makeScale(0, 0, 0));
         continue;
       }
@@ -432,7 +467,12 @@ function Swarm({ progress, load, max }: { progress: RefObject<number>; load: Ref
       const want = THREE.MathUtils.clamp(Math.sqrt(12 * Math.max(0, 41 - sim.p.y)), 8, 26);
       sim.v[i]! += (want - sim.v[i]!) * Math.min(1, dt * 3);
       const prev = sim.t[i]!;
-      if (t > wFrom && prev < wTo) for (let g = 0; g < WIRES; g++) if (prev < wireT[g]! && t >= wireT[g]!) lit[g] = 1;
+      for (let b = 0; b < beatT.length - 1; b++) {
+        if (prev < beatT[b]! && t >= beatT[b]! && prev >= 0) {
+          lit[b] = 1;
+          q.onBeat?.(b);
+        }
+      }
       sim.t[i] = t;
       const grow = Math.min(1, (1 - u) * 60);
       im.setMatrixAt(i, sim.m.makeScale(grow, grow, grow).setPosition(sim.p));
@@ -479,7 +519,7 @@ function plate(name: string, where: string) {
 const ROWS = [2.3, 3.8, 5.3];
 
 /** The switchboard: one gate per outside service. A gate lights when a marble passes through it. */
-function Switchboard({ progress }: { progress: RefObject<number> }) {
+function Switchboard() {
   const plates = useMemo(() => integrations.slice(0, WIRES).map(([name, , where]) => plate(name, where)), []);
   const rings = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
   const names = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
@@ -491,16 +531,9 @@ function Switchboard({ progress }: { progress: RefObject<number> }) {
     }),
     [],
   );
-  const state = useMemo(() => ({ prev: 0, base: new THREE.Color("#86efac") }), []);
-  useFrame((_, dt) => {
-    const now = progress.current;
-    const lo = Math.min(state.prev, now);
-    const hi = Math.max(state.prev, now);
-    state.prev = now;
-    const fade = Math.exp(-dt * 0.8);
+  const state = useMemo(() => ({ base: new THREE.Color("#86efac") }), []);
+  useFrame(() => {
     for (let g = 0; g < WIRES; g++) {
-      if (lo <= wireT[g]! && wireT[g]! <= hi && hi - lo < 0.2) lit[g] = 1;
-      lit[g]! *= fade;
       const k = lit[g]!;
       rings.current[g]?.color.copy(state.base).multiplyScalar(0.35 + k * 3);
       wires.current[g]?.color.copy(state.base).multiplyScalar(0.25 + k * 2);
@@ -552,7 +585,8 @@ function Tower() {
 function Pad() {
   const g = useRef<THREE.Group>(null);
   useFrame(({ clock }) => {
-    g.current?.children.forEach((c, i) => c.scale.setScalar(1 + Math.sin(clock.elapsedTime * 1.4 - i * 0.6) * 0.035));
+    const k = lit[BEAT.pad]!;
+    g.current?.children.forEach((c, i) => c.scale.setScalar(1 + Math.sin(clock.elapsedTime * 1.4 - i * 0.6) * 0.035 + k * 0.05 * (i + 1)));
   });
   return (
     <group ref={g} position={PAD} rotation={[-Math.PI / 2, 0, 0]}>
@@ -562,6 +596,43 @@ function Pad() {
           <meshBasicMaterial color={hot("#ffffff", 2.4 - i * 0.45)} toneMapped={false} />
         </mesh>
       ))}
+    </group>
+  );
+}
+
+/** [image, width, height] for the wall behind the landing pad. */
+const WALL: [string, number, number][] = [
+  ["/metaortho/portal.jpg", 5.6, 3.5],
+  ["/cinch/screen-2.jpg", 2.1, 4.57],
+  ["/metaortho/home.jpg", 5.6, 3.5],
+  ["/cinch/web.jpg", 4.6, 4],
+  ["/metaortho/book.jpg", 5.2, 3.83],
+  ["/cinch/screen-5.jpg", 2.1, 4.57],
+  ["/metaortho/pricing.jpg", 4.4, 4.06],
+];
+
+/** Real screens from the products, standing in an arc behind the landing pad. */
+function Wall() {
+  const maps = useTexture(WALL.map((w) => w[0]));
+  useMemo(() => maps.forEach((m) => { m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 8; }), [maps]);
+  const R = 13;
+  return (
+    <group position={[PAD.x, PAD.y, PAD.z]}>
+      {WALL.map(([url, w, h], i) => {
+        const a = ((i - (WALL.length - 1) / 2) / (WALL.length - 1)) * 2.3;
+        return (
+          <group key={url} position={[Math.sin(a) * R, 1.5, -Math.cos(a) * R]} rotation={[0, -a, 0]}>
+            <mesh position={[0, 0, -0.06]}>
+              <planeGeometry args={[w + 0.24, h + 0.24]} />
+              <meshBasicMaterial color="#1c1c22" />
+            </mesh>
+            <mesh>
+              <planeGeometry args={[w, h]} />
+              <meshBasicMaterial map={maps[i]} color="#b9b9c4" toneMapped={false} />
+            </mesh>
+          </group>
+        );
+      })}
     </group>
   );
 }
@@ -596,9 +667,13 @@ export default function Scene({ progress, pov, lite, load, onReady }: { progress
       <Agents progress={progress} />
       <Mesh />
       <Funnel />
-      <Switchboard progress={progress} />
+      <Switchboard />
       <Tower />
       <Pad />
+      <Suspense fallback={null}>
+        <Wall />
+      </Suspense>
+      <Beats progress={progress} load={load} />
       <Swarm progress={progress} load={load} max={lite ? 90 : 260} />
       <Marble progress={progress} pov={pov} />
       <EffectComposer multisampling={0}>

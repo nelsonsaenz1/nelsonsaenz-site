@@ -15,8 +15,10 @@ A 4px unit and a short scale, `--sp-1` to `--sp-12` in `app/globals.css`. New ga
 - **The ride** (`components/ride`, track in `lib/ride.ts`): one curve, authored by hand. A stop is a section of the curve, a set piece, a color and one card.
 - **Requests** (`Swarm`): marbles the visitor sends. Speed comes from height. They are counted in flight and served.
 - **Switchboard** (`Switchboard`): one gate per outside service, lit when a marble passes. The names come from `integrations` in `lib/content.ts`.
+- **Beats** (`beatT` in `lib/ride.ts`): the points where a passing marble sets something off. Every set piece has one. Sound, when on, plays one note per beat.
+- **Screen wall** (`Wall`): real product screens in an arc behind the landing pad.
 - **Card:** stop number, title, one line, at most one fact, at most two buttons.
-- **Command menu:** Cmd K. Every stop and every control.
+- **Command menu:** Cmd K. Every stop and every control. Arrows and Enter.
 - **System map** (`components/SystemMap.tsx`, on `/cinch`): zones, nodes and wires measured from the DOM. Every step must match what the code does.
 - **Text version** (`/text`): the same content as rows. Shown when WebGL is missing or reduced motion is on.
 
@@ -26,4 +28,4 @@ A 4px unit and a short scale, `--sp-1` to `--sp-12` in `app/globals.css`. New ga
 - Every number is counted from a repository or a production database. Recount before changing one.
 - Every set piece stands for something real: a screen from the product, a named service, a real score.
 - Plain American English, no em dashes.
-- Motion: the scene moves, and the overlay only moves to answer the visitor. Reduced motion gets the text version.
+- Motion: the scene moves, and the overlay only moves to answer the visitor. Reduced motion gets the text version. Sound is always off until the visitor turns it on.
