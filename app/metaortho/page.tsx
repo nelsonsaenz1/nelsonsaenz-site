@@ -36,7 +36,6 @@ export default function MetaOrthoPage() {
           links={[
             { label: "Try the assessment", href: `${links.metaortho}/assessment` },
             { label: "metaortho.com", href: links.metaortho },
-            { label: "Code on GitHub", href: links.metaorthoCode },
           ]}
         />
 
