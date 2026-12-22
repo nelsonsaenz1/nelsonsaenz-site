@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { A } from "@/components/Link";
 import { integrations, links, type JobStage } from "@/lib/content";
-import { curve, span, stopAt, stops, wireT, type Load, type StopId } from "@/lib/ride";
+import { curve, OUTAGE, span, stopAt, stops, WIRES, wireT, type Load, type StopId } from "@/lib/ride";
 
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
 
@@ -78,7 +78,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   const riding = useRef(0);
   const pov = useRef(false);
   const hud = useRef<HTMLSpanElement>(null);
-  const load = useRef<Load>({ queue: 0, flying: 0, served: 0 });
+  const load = useRef<Load>({ queue: 0, flying: 0, served: 0, retried: 0, down: new Float32Array(WIRES) });
   const meter = useRef<HTMLSpanElement>(null);
   const menu = useRef<HTMLDialogElement>(null);
   const [ready, setReady] = useState(false);
@@ -102,6 +102,14 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     clearInterval(stream.current.run);
   };
   const [gate, setGate] = useState(-1);
+  const [out, setOut] = useState(-1);
+  const gateNow = useRef(-1);
+  /* Take one integration down for a few seconds. Requests that reach it wait, then go through. */
+  const breakGate = () => {
+    const g = gateNow.current >= 0 ? gateNow.current : Math.floor(WIRES / 2);
+    load.current.down[g] = OUTAGE;
+    if (load.current.flying + load.current.queue < 30) send(40);
+  };
   const linked = useRef(false);
   const [chase, setChase] = useState(false);
   const [stop, setStop] = useState(0);
@@ -210,7 +218,10 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
         near = 0;
         for (let g = 1; g < wireT.length; g++) if (Math.abs(wireT[g]! - t) < Math.abs(wireT[near]! - t)) near = g;
       }
+      gateNow.current = near;
       setGate(near);
+      roll(meter.current, "retry", load.current.retried);
+      setOut(load.current.down.findIndex((d) => d > 0));
     }, 120);
     return () => clearInterval(id);
   }, [mode]);
@@ -218,15 +229,25 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   /* A link like /#integrations opens on that stop, and the address follows the ride. */
   useEffect(() => {
     if (mode !== "3d") return;
-    const want = stops.findIndex((s) => `#${slug(s.id)}` === location.hash);
-    const el = track.current;
-    if (want > 0 && el) {
+    /* The browser would otherwise put the page back where it was last time, over the top of the jump. */
+    if (location.hash) history.scrollRestoration = "manual";
+    const jump = () => {
+      const want = stops.findIndex((s) => `#${slug(s.id)}` === location.hash);
+      const el = track.current;
+      if (want <= 0 || !el) return;
       const [from, to] = span[stops[want]!.id];
       const t = want === stops.length - 1 ? 1 : from + (to - from) * 0.45;
       scrollTo({ top: el.offsetTop + t * (el.offsetHeight - innerHeight), behavior: "instant" });
-    }
-    const id = setTimeout(() => { linked.current = true; }, 300);
-    return () => clearTimeout(id);
+    };
+    jump();
+    const again = setTimeout(jump, 120);
+    const id = setTimeout(() => { linked.current = true; }, 400);
+    addEventListener("hashchange", jump);
+    return () => {
+      clearTimeout(again);
+      clearTimeout(id);
+      removeEventListener("hashchange", jump);
+    };
   }, [mode]);
   useEffect(() => {
     if (!linked.current) return;
@@ -249,6 +270,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest("a, button, input, textarea, dialog")) return;
       if (e.key === "c" || e.key === "C") setChase((c) => !c);
       if (e.key === "m" || e.key === "M") setSound((v) => !v);
+      if (e.key === "b" || e.key === "B") breakGate();
       if (e.key === "r" || e.key === "R") send();
       if (e.key === "l" || e.key === "L") send(BURST);
       if (e.key === " ") {
@@ -257,7 +279,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       }
     };
     addEventListener("keydown", key);
-    console.info("%cNelson Saenz%c\nOne curve, and every marble is a request. R sends one, L runs a load test, C switches camera, M turns sound on, Space rides, Cmd K jumps.\nSource: https://github.com/nelsonsaenz1/nelsonsaenz-site", "font: 600 20px system-ui", "font: 13px system-ui");
+    console.info("%cNelson Saenz%c\nOne curve, and every marble is a request. R sends one, L runs a load test, C switches camera, M turns sound on, B breaks a gate, Space rides, Cmd K jumps.\nSource: https://github.com/nelsonsaenz1/nelsonsaenz-site", "font: 600 20px system-ui", "font: 13px system-ui");
     return () => removeEventListener("keydown", key);
   }, [mode]);
 
@@ -282,6 +304,14 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     { label: chase ? "Wide camera" : "Chase camera", hint: "C", run: () => setChase((c) => !c) },
     { label: auto ? "Stop the ride" : "Ride it", hint: "Space", run: () => setAuto((a) => !a) },
     { label: sound ? "Sound off" : "Sound on", hint: "M", run: () => setSound((v) => !v) },
+    {
+      label: "Break a gate",
+      hint: "B",
+      run: () => {
+        if (id !== "wired") goTo(stops.findIndex((s) => s.id === "wired"));
+        breakGate();
+      },
+    },
     { label: "Text version", hint: "Page", run: () => location.assign("/text") },
     { label: "Resume", hint: "PDF", run: () => window.open(links.resume, "_blank", "noopener") },
   ];
@@ -330,12 +360,23 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
           </p>
           {id === "intro" ? <h1 className="ride-title">{card.title}</h1> : <h2 className="ride-title">{card.title}</h2>}
           <p className="ride-line">{card.line}</p>
-          {id === "wired" && gate >= 0 ? (
+          {id === "wired" && out >= 0 ? (
+            <p className="ride-fact ride-gate ride-out" key="out">
+              <span className="code">DOWN</span> <strong>{integrations[out]![0]}.</strong> Requests wait in line and retry with the same ID, the way Cinch&rsquo;s commands do. None lost, none doubled.
+            </p>
+          ) : id === "wired" && gate >= 0 ? (
             <p className="ride-fact ride-gate" key={gate}>
               <span className="code">{String(gate + 1).padStart(2, "0")}</span> <strong>{integrations[gate]![0]}.</strong> {integrations[gate]![1]}.
             </p>
           ) : (
             card.fact && <p className="ride-fact">{card.fact}</p>
+          )}
+          {id === "wired" && (
+            <p className="mt-5">
+              <button type="button" onClick={breakGate} disabled={out >= 0} className="btn cursor-pointer" title="Take this integration down for a few seconds (B)">
+                {out >= 0 ? "Recovering" : "Break this gate"}
+              </button>
+            </p>
           )}
           {id === "intro" && (
             <p className="mt-7 flex flex-wrap items-center gap-3">
@@ -366,7 +407,8 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
           <p className="ride-hud" aria-hidden>
             <span ref={meter}>
               <Odo n={3} id="fly" /> in flight{"  "}
-              <Odo n={4} id="done" /> served
+              <Odo n={4} id="done" /> served{"  "}
+              <Odo n={3} id="retry" /> retried
             </span>
             {"\n"}
             <span ref={hud} />

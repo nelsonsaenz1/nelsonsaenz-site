@@ -46,9 +46,17 @@ The home page is still the 3D marble run, with one new idea on top: **every marb
 - **Hold to stream:** holding Request sends a steady stream until released.
 - **Share image:** `public/og.png` now shows the ride. It was still the old system map.
 
+## Fifth pass, same day
+
+- **Break a gate.** On the Integrations stop, "Break this gate" (or B, or the command menu) takes the gate the lead marble is passing down for 7 seconds. It pulses red. Requests that reach it wait in a line and turn red, then all go through when it comes back. The counter shows how many retried. In one test 240 requests went in, 76 waited, and in flight plus served stayed at 240 throughout.
+- The card says what this stands for: Cinch's persisted upload queue and its commands that carry one operation ID, so a retry is never doubled. Both are described in `lib/cinch-system.ts`. The other integrations are not claimed to behave this way one by one.
+- Code: `down` and `retried` on `Load` in `lib/ride.ts`, the waiting logic in `Swarm`, the red state in `Switchboard`.
+- Stop links also work when only the address changes, and no longer fight the browser's own scroll memory.
+- **Frame rate, first real number:** about 35 frames a second in the dev build with 240 requests in flight on the Integrations stop, measured while the preview pane was on screen on the Mac. Still not measured on a production build or a real phone.
+
 ## Not done
 
-- **Frame rate is still not measured.** The app's preview pane was in the background and capped at 1 to 3 frames a second, so numbers from it mean nothing. Open the site in a normal browser window, run a load test on the Integrations stop, and check there and on a real phone.
+- Frame rate on a production build and on a real phone. See the dev number above.
 - Sound was switched on and gave no errors, but nobody has listened to it. The notes and volume may need tuning.
 - Phone layout was rechecked at 375 and 320 wide in the preview pane, every stop: nothing runs off screen and no title or button row wraps, except the four contact buttons, which are two rows of two at 320. Not checked on a real phone.
 

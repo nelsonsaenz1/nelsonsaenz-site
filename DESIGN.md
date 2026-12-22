@@ -17,6 +17,7 @@ A 4px unit and a short scale, `--sp-1` to `--sp-12` in `app/globals.css`. New ga
 - **Switchboard** (`Switchboard`): one gate per outside service, lit when a marble passes. The names come from `integrations` in `lib/content.ts`.
 - **Beats** (`beatT` in `lib/ride.ts`): the points where a passing marble sets something off. Every set piece has one. Sound, when on, plays one note per beat.
 - **Screen wall** (`Wall`): real product screens in an arc behind the landing pad.
+- **Outages:** a visitor can take an integration gate down for a few seconds. Requests wait and then pass. Nothing is lost. It stands for the queue and the idempotent commands in Cinch, and the card says so.
 - **Card:** stop number, title, one line, at most one fact, at most two buttons.
 - **Command menu:** Cmd K. Every stop and every control. Arrows and Enter.
 - **System map** (`components/SystemMap.tsx`, on `/cinch`): zones, nodes and wires measured from the DOM. Every step must match what the code does.

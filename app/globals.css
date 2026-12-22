@@ -249,3 +249,7 @@ li:last-child > .ride-dot[aria-current="step"]::after { left: auto; right: -0.3r
 .ride-gate strong { color: var(--text); font-weight: 600; }
 .ride-gate .code { color: #86efac; margin-right: 0.35em; }
 @keyframes gate-in { from { opacity: 0; translate: 0 4px; } }
+
+/* A gate is down. */
+.ride-out .code { color: #fb7185; border-color: #fb718566; }
+.ride-card .btn:disabled { opacity: 0.55; cursor: default; }

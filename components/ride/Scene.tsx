@@ -378,6 +378,11 @@ function Funnel() {
   );
 }
 
+/** How many requests are waiting in line at each gate while it is down. */
+const held = new Uint16Array(WIRES);
+/** How far back from a down gate the request in a given place in line waits. The line packs tighter as it grows. */
+const lineUp = (place: number) => 0.6 + 7 * (1 - Math.exp(-place * 0.06));
+
 /** How brightly each beat is lit. A marble passing sets it to 1 and it fades. */
 const lit = new Float32Array(beatT.length);
 
@@ -390,6 +395,17 @@ function Beats({ progress, load }: { progress: RefObject<number>; load: RefObjec
     const hi = Math.max(prev.current, now);
     prev.current = now;
     const fade = Math.exp(-dt * 0.8);
+    /* A broken gate comes back by itself, and lights when it does. */
+    const down = load.current.down;
+    for (let g = 0; g < WIRES; g++) {
+      if (down[g]! <= 0) continue;
+      down[g] = Math.max(0, down[g]! - dt);
+      if (down[g] === 0) {
+        held[g] = 0;
+        lit[g] = 1;
+        load.current.onBeat?.(g);
+      }
+    }
     for (let b = 0; b < beatT.length; b++) {
       lit[b]! *= fade;
       if (hi > lo && lo <= beatT[b]! && beatT[b]! <= hi && hi - lo < 0.2) {
@@ -419,7 +435,7 @@ function uOfT(t: number) {
  */
 function Swarm({ progress, load, max }: { progress: RefObject<number>; load: RefObject<Load>; max: number }) {
   const mesh = useRef<THREE.InstancedMesh>(null);
-  const sim = useMemo(() => ({ s: new Float32Array(max), v: new Float32Array(max), t: new Float32Array(max), on: new Uint8Array(max), L: curve.getLength(), gap: 0, m: new THREE.Matrix4(), p: new THREE.Vector3(), c: new THREE.Color() }), [max]);
+  const sim = useMemo(() => ({ s: new Float32Array(max), v: new Float32Array(max), t: new Float32Array(max), on: new Uint8Array(max), wait: new Uint8Array(max), place: new Uint16Array(max), gateS: beatT.slice(0, WIRES).map((t) => uOfT(t) * curve.getLength()), L: curve.getLength(), gap: 0, m: new THREE.Matrix4(), p: new THREE.Vector3(), c: new THREE.Color() }), [max]);
 
   useLayoutEffect(() => {
     const im = mesh.current;
@@ -444,6 +460,7 @@ function Swarm({ progress, load, max }: { progress: RefObject<number>; load: Ref
         sim.s[i] = Math.max(0, uOfT(progress.current) * sim.L - 20 - Math.random() * 5);
         sim.v[i] = 14;
         sim.t[i] = -1;
+        sim.wait[i] = 0;
         sim.on[i] = 1;
         q.queue--;
       }
@@ -452,7 +469,31 @@ function Swarm({ progress, load, max }: { progress: RefObject<number>; load: Ref
     let flying = 0;
     for (let i = 0; i < max; i++) {
       if (!sim.on[i]) continue;
-      sim.s[i]! += sim.v[i]! * dt;
+      const before = sim.s[i]!;
+      if (sim.wait[i]) {
+        /* Waiting at a down gate: close up to its place in line, and go when the gate is back. */
+        const g = sim.wait[i]! - 1;
+        if (q.down[g]! > 0) {
+          sim.s[i] = Math.min(before + 10 * dt, sim.gateS[g]! - lineUp(sim.place[i]!));
+        } else {
+          sim.wait[i] = 0;
+          sim.v[i] = 6 + Math.random() * 6;
+        }
+      } else {
+        sim.s[i] = before + sim.v[i]! * dt;
+        for (let g = 0; g < WIRES; g++) {
+          if (q.down[g]! <= 0) continue;
+          const stop = sim.gateS[g]! - lineUp(held[g]!);
+          if (before < sim.gateS[g]! - 0.5 && sim.s[i]! >= stop) {
+            sim.s[i] = Math.max(before, stop);
+            sim.wait[i] = g + 1;
+            sim.place[i] = held[g]!;
+            held[g]!++;
+            q.retried++;
+            break;
+          }
+        }
+      }
       const u = sim.s[i]! / sim.L;
       if (u >= 1) {
         sim.on[i] = 0;
@@ -465,7 +506,7 @@ function Swarm({ progress, load, max }: { progress: RefObject<number>; load: Ref
       const t = curve.getUtoTmapping(u, 0);
       curve.getPoint(t, sim.p);
       const want = THREE.MathUtils.clamp(Math.sqrt(12 * Math.max(0, 41 - sim.p.y)), 8, 26);
-      sim.v[i]! += (want - sim.v[i]!) * Math.min(1, dt * 3);
+      if (!sim.wait[i]) sim.v[i]! += (want - sim.v[i]!) * Math.min(1, dt * 3);
       const prev = sim.t[i]!;
       for (let b = 0; b < beatT.length - 1; b++) {
         if (prev < beatT[b]! && t >= beatT[b]! && prev >= 0) {
@@ -476,7 +517,7 @@ function Swarm({ progress, load, max }: { progress: RefObject<number>; load: Ref
       sim.t[i] = t;
       const grow = Math.min(1, (1 - u) * 60);
       im.setMatrixAt(i, sim.m.makeScale(grow, grow, grow).setPosition(sim.p));
-      im.setColorAt(i, railColor(t, sim.c).multiplyScalar(2.4));
+      im.setColorAt(i, sim.wait[i] ? sim.c.set("#fb7185").multiplyScalar(1.6) : railColor(t, sim.c).multiplyScalar(2.4));
       flying++;
     }
     q.flying = flying;
@@ -519,7 +560,7 @@ function plate(name: string, where: string) {
 const ROWS = [2.3, 3.8, 5.3];
 
 /** The switchboard: one gate per outside service. A gate lights when a marble passes through it. */
-function Switchboard() {
+function Switchboard({ load }: { load: RefObject<Load> }) {
   const plates = useMemo(() => integrations.slice(0, WIRES).map(([name, , where]) => plate(name, where)), []);
   const rings = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
   const names = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
@@ -531,9 +572,18 @@ function Switchboard() {
     }),
     [],
   );
-  const state = useMemo(() => ({ base: new THREE.Color("#86efac") }), []);
-  useFrame(() => {
+  const state = useMemo(() => ({ base: new THREE.Color("#86efac"), bad: new THREE.Color("#fb7185") }), []);
+  useFrame(({ clock }) => {
     for (let g = 0; g < WIRES; g++) {
+      if (load.current.down[g]! > 0) {
+        /* Down: the gate and its name pulse red until it comes back. */
+        const pulse = 1.2 + Math.sin(clock.elapsedTime * 9) * 0.6;
+        rings.current[g]?.color.copy(state.bad).multiplyScalar(pulse);
+        wires.current[g]?.color.copy(state.bad).multiplyScalar(pulse * 0.6);
+        const n = names.current[g];
+        if (n) n.opacity = 1;
+        continue;
+      }
       const k = lit[g]!;
       rings.current[g]?.color.copy(state.base).multiplyScalar(0.35 + k * 3);
       wires.current[g]?.color.copy(state.base).multiplyScalar(0.25 + k * 2);
@@ -667,7 +717,7 @@ export default function Scene({ progress, pov, lite, load, onReady }: { progress
       <Agents progress={progress} />
       <Mesh />
       <Funnel />
-      <Switchboard />
+      <Switchboard load={load} />
       <Tower />
       <Pad />
       <Suspense fallback={null}>

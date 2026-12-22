@@ -137,4 +137,15 @@ export const BEAT = { gate: WIRES, phone: WIRES + GATES.length, funnel: WIRES + 
 export const beatT = [...wireT, ...gateT, at("cinch", 0.5), at("glacwell", 0.08), 1];
 
 /** What the page and the scene share about the requests in flight. */
-export type Load = { queue: number; flying: number; served: number; onBeat?: (i: number) => void };
+export type Load = {
+  queue: number;
+  flying: number;
+  served: number;
+  /** Requests that reached a gate while it was down, waited, and went through once it came back. */
+  retried: number;
+  /** Seconds each integration gate stays down. Zero means it is up. */
+  down: Float32Array;
+  onBeat?: (i: number) => void;
+};
+/** How long a broken gate stays down, in seconds. */
+export const OUTAGE = 7;
