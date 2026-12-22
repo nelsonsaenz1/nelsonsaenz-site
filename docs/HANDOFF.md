@@ -28,7 +28,7 @@ The site was redesigned after Nelson's feedback: too much text, too complicated,
 ## Not done
 
 - Not checked on a real phone. Frame rate was not measured for the new scene. It draws far less than the old one, which held 60 on this Mac.
-- The numbers are engineering numbers, because those are what the repositories can prove. Numbers about outcomes (people using Cinch, hours saved at Office Hours, revenue) would be stronger leads. They are not in the repo. Add them to `cards` in `Ride.tsx` and the `figures` on each page when Nelson supplies them.
+- The numbers are engineering numbers, counted from the repositories. Nelson decided on December 22, 2026 to keep them rather than swap in outcome numbers.
 - `/text` (the fallback for reduced motion and no WebGL) has the new colors but still the old amount of text.
 - No third-party 3D service is used. The scene is three.js in the browser.
 
