@@ -89,6 +89,39 @@ Verdict for this site: little to add. The site's motion is a 3D scene driven by 
 
 Worth keeping for future sites and apps: affectUI when an app shows agent activity, Remotion or motion-canvas when the deliverable is a video, and motion when a product UI needs layout and gesture animation.
 
+## Source 5: Rebecca Miller, 9 loader repos
+
+[The post](https://x.com/rebecca_mqwy/status/2135320473575780389), December 22, 2026: "9 repos that elevate your design." Eight of the nine are loading indicators. The picture is a grid of small interactions (magnet grid, ink switch, tide progress) that looks like the UI Moments gallery from the second pass. One repo was opened (ldrs). The rest are described from prior knowledge.
+
+Verdict for this site: nothing to add. The only wait is the first paint, and the rings poster already covers it in the site's own style. A stock spinner would look borrowed. These are for product apps with real waiting.
+
+| Repo | What it is | When to reach for it |
+| --- | --- | --- |
+| [GriffinJohnston/ldrs](https://github.com/GriffinJohnston/ldrs) | 44 loaders as web and React components. Size, color, stroke and speed are props. No dependencies. | First choice for a spinner in any framework. |
+| [dvtng/react-loading-skeleton](https://github.com/dvtng/react-loading-skeleton) | Skeleton placeholders that take the size of the text they stand in for. | Lists, cards and tables that load data. Better than a spinner when the layout is known. |
+| [n3r4zzurr0/svg-spinners](https://github.com/n3r4zzurr0/svg-spinners) | A set of small SVG spinners that animate with no script. | Inside buttons and inline status, where one file with no dependency is best. |
+| [SamHerbert/SVG-Loaders](https://github.com/SamHerbert/SVG-Loaders) | A dozen pure SVG loaders. Older, still clean. | Same use as above. |
+| [davidhu2000/react-spinners](https://github.com/davidhu2000/react-spinners) | A large set of React spinner components. | React apps that want one import and props. |
+| [tobiasahlin/SpinKit](https://github.com/tobiasahlin/SpinKit), [ConnorAtherton/loaders.css](https://github.com/ConnorAtherton/loaders.css), [lukehaas/css-loaders](https://github.com/lukehaas/css-loaders) | CSS-only spinners. | Plain HTML pages and emails. Mostly reference now. |
+| [flohoeller/affectui](https://github.com/flohoeller/affectui) | Agent UI components. Third time it has come up. | See Source 2 and Source 4. Its "thinking loader" is the one loader made for AI replies. |
+
+## Shortlist: what to reach for on future sites and apps
+
+The best of everything in this file, by job. This list is also saved in Claude's memory for this project.
+
+- **Agent activity in an app** (tool calls, traces, handoffs, approvals): [affectUI](https://github.com/flohoeller/affectui).
+- **Animated React components to start from:** [React Bits](https://reactbits.dev), then Magic UI, Aceternity and motion-primitives.
+- **Small interactions to study:** [UI Moments](https://guanmo-ai.github.io/ui-moments/) and [Transitions.dev](https://transitions.dev).
+- **UI animation in a product:** [motion](https://github.com/motiondivision/motion). For one-off timelines, anime.js.
+- **3D on the web:** three.js with react-three-fiber and drei, as this site does.
+- **Backgrounds and texture:** [Scroll Shaders](https://scrollshaders.com) for looping WebGL, grain and dither over more glow.
+- **Loading states:** [ldrs](https://github.com/GriffinJohnston/ldrs) for spinners, [react-loading-skeleton](https://github.com/dvtng/react-loading-skeleton) for placeholders.
+- **Charts:** Evil Charts (from Source 2).
+- **Video made in code:** [Remotion](https://github.com/remotion-dev/skills) with its agent skills, or motion-canvas for explainers.
+- **Layout and spacing rules:** the six design manuals in Source 1. Carbon's 2 to 64px scale is the quickest to copy.
+- **Reference while designing:** easings.net, lawsofux.com, land-book.com, 60fps.design.
+- **Agent skills for design work:** Anthropic frontend-design, Vercel web design guidelines, Emil Kowalski's skills, Impeccable. Read a third-party skill before installing it.
+
 ## What was built from this
 
 The home page after this pass, in the order the ideas above are ranked:
