@@ -1,207 +1,148 @@
-import Image from "next/image";
-import Rack from "@/components/home/Rack";
-import ContactSection from "@/components/site/ContactSection";
-import SiteHeader from "@/components/site/SiteHeader";
-import Clip from "@/components/ui/Clip";
-import { A, LabelLink } from "@/components/ui/Link";
-import { experience, intro, jobStage, links, nowItems, smallProjects } from "@/lib/content";
+import SystemMap from "@/components/SystemMap";
+import { A } from "@/components/Link";
+import { Contact, SiteHeader } from "@/components/Site";
+import { cinchSpec, experience, integrations, jobStage, links, role, systems } from "@/lib/content";
 
-/** Rebuild a few times a day so the job dates in lib/content.ts stay true. */
+/* Rebuilt a few times a day so the job wording changes on the right date without a deploy. */
 export const revalidate = 21600;
-
-const phones = [
-  { file: "today", alt: "Cinch home screen: one outfit for a gray 63 degree Wednesday, with a Wear this button", className: "" },
-  { file: "closet", alt: "Cinch closet screen: a grid of 84 garments with filters", className: "mb-[-24%]" },
-];
 
 export default function Home() {
   const stage = jobStage(new Date());
 
   return (
-    <main id="main">
-      <div className="field field-wall flex flex-col lg:min-h-[max(36rem,calc(100svh-15.5rem))]">
-        <SiteHeader />
-        <div className="wrap grid flex-1 gap-x-8 lg:grid-cols-[1fr_minmax(0,30rem)]">
-          <div className="self-center pb-10 pt-12 lg:py-14">
-            <h1 className="t-hero max-w-[12ch]">I build software with the people who will use it.</h1>
-            <p className="t-lead mt-7 max-w-[46ch]">{intro[stage]}</p>
+    <>
+      <SiteHeader />
+      <main id="main">
+        <div className="sheet">
+        <section className="wrap pb-[clamp(2rem,3.5vw,3rem)] pt-[clamp(3rem,5.5vw,4.75rem)]">
+          <h1 className="t-hero max-w-[17ch]">I build production systems end to end.</h1>
+          <div className="mt-6 grid gap-x-14 gap-y-7 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-end">
+            <p className="t-lead max-w-[60ch]">
+              {role[stage]}. I designed, built and run Cinch alone: a live iOS app on 290,000 lines of TypeScript, a Postgres backend where row-level
+              security is the whole security model, 21 edge functions, native Swift, and 15 outside services wired in.
+            </p>
+            <p className="flex flex-wrap gap-3 lg:justify-end">
+              <A href="/cinch" className="btn btn-solid">
+                Read the Cinch teardown
+              </A>
+              <A href={links.github} className="btn">
+                GitHub
+              </A>
+            </p>
           </div>
-          <Image
-            src="/nelson.webp"
-            alt="Nelson Saenz in a navy jacket, white shirt and blue tie"
-            width={780}
-            height={708}
-            priority
-            unoptimized
-            className="block w-[min(100%,25rem)] self-end justify-self-center lg:w-full lg:justify-self-end"
-          />
-        </div>
-      </div>
+        </section>
 
-      <Rack />
-
-      <section aria-labelledby="now" className="field field-page">
-        <div className="wrap pb-[clamp(4.5rem,9vw,8rem)] pt-[clamp(3rem,6vw,5rem)]">
-          <h2 id="now" className="t-title">
-            What I’m doing now
-          </h2>
-          <ul className="mt-9 grid gap-x-12 gap-y-9 md:grid-flow-col md:auto-cols-fr">
-            {nowItems(stage).map((item) => (
-              <li key={item.name} className="stitch pt-5">
-                <h3 className="t-sub">
-                  <A href={item.href}>{item.name}</A>
-                </h3>
-                <p className="mt-1.5 font-semibold">{item.when}</p>
-                <p className="mt-3 max-w-[42ch]">{item.body}</p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section id="work" aria-labelledby="cinch" className="field field-first overflow-hidden">
-        <div className="wrap grid gap-x-14 gap-y-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-          <div className="pt-[clamp(4.5rem,9vw,8rem)] lg:pb-[clamp(4.5rem,9vw,8rem)]">
-            <h2 id="cinch" className="t-name">
-              Cinch
-            </h2>
-            <p className="t-sub mt-6 max-w-[24ch] font-semibold">An iPhone app that tells you what to wear from the clothes you own.</p>
-            <p className="mt-6 max-w-[48ch]">
-              You photograph ten pieces and it dresses you every morning. The engine on the phone builds the shortlist, so it works offline and can tell you why it picked what it picked. AI can re-rank that list and explain the pick, but it can’t add a piece that isn’t on it.
-            </p>
-            <p className="mt-4 max-w-[48ch]">
-              I designed it, wrote it and shipped it alone. It holds a 5.0 on the App Store from its first six ratings.
-            </p>
-            <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
-              <LabelLink href={links.appStore}>Get it on the App Store</LabelLink>
-              <A href="/cinch">How I built Cinch</A>
+        <section id="systems">
+          <div className="wrap pb-[clamp(2.5rem,5vw,4rem)] pt-[clamp(1.5rem,3vw,2.5rem)]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2">
+              <h2 className="t-title">Cinch in production</h2>
+              <p className="mute max-w-[52ch]">This is the real architecture. Pick a request and follow it through the system.</p>
             </div>
-          </div>
-          <ul className="grid grid-cols-2 items-end gap-4 self-end sm:gap-8 max-lg:mx-auto max-lg:max-w-xl lg:pt-[clamp(4.5rem,9vw,8rem)]">
-            {phones.map((p) => (
-              <li key={p.file} className={p.className}>
-                <Image src={`/cinch/phone-${p.file}.webp`} alt={p.alt} width={760} height={1219} sizes="(min-width: 1024px) 22rem, 46vw" className="phone" />
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section aria-labelledby="metaortho" className="field field-second">
-        <div className="wrap grid items-center gap-x-14 gap-y-12 py-[clamp(4.5rem,9vw,8rem)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <Clip
-            src="/metaortho/assessment-flow.mp4"
-            poster="/metaortho/assessment-flow-poster.jpg"
-            width={1280}
-            height={800}
-            label="Screen recording of the MetaOrtho assessment, one question per screen"
-            className="max-lg:order-2"
-          />
-          <div>
-            <h2 id="metaortho" className="t-name">
-              MetaOrtho
-            </h2>
-            <p className="t-sub mt-6 max-w-[26ch] font-semibold">A GLP-1 care platform I built with my dad and an endocrinologist.</p>
-            <p className="mt-6 max-w-[48ch]">
-              My dad is an orthopedic surgeon. The clinical model belongs to the two physicians and I made everything on the screen: an intake that
-              sorts patients by risk and briefs the doctor, a patient portal, and one score that sums up 28 biomarkers.
-            </p>
-            <p className="mt-4 max-w-[48ch]">We never launched it to patients. The assessment is open if you want to try it.</p>
-            <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
-              <LabelLink href="https://metaortho.com/assessment">Try the assessment</LabelLink>
-              <A href="/metaortho">How I built MetaOrtho</A>
+            <div className="mt-8">
+              <SystemMap />
             </div>
-          </div>
-        </div>
-      </section>
 
-      <section aria-labelledby="more" className="field field-page">
-        <div className="wrap py-[clamp(4.5rem,9vw,8rem)]">
-          <h2 id="more" className="t-title">
-            Smaller things
-          </h2>
-          <ul className="mt-9">
-            {smallProjects.map((p) => (
-              <li key={p.name} className="stitch grid gap-x-14 gap-y-2 py-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-                <div>
-                  <h3 className="t-sub">{p.name}</h3>
-                  <p className="mt-1">{p.what}</p>
+            <dl className="mt-[clamp(2.5rem,5vw,4rem)] grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {cinchSpec.map(([n, label, note]) => (
+                <div key={label} className="tile">
+                  <dt>
+                    <span className="num block text-[2.25rem] font-semibold leading-none">{n}</span>
+                    <span className="mt-2.5 block font-medium">{label}</span>
+                  </dt>
+                  <dd className="mute t-small mt-1">{note}</dd>
                 </div>
-                <p className="max-w-[60ch]">
-                  {p.body}{" "}
-                  {p.link && <A href={p.link.href}>{p.link.label}</A>}
-                </p>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </section>
-
-      <section aria-labelledby="how" className="field field-wall">
-        <div className="wrap py-[clamp(5rem,11vw,10rem)]">
-          <h2 id="how" className="t-creed">
-            <span className="block">Find the slow, manual part. </span>
-            <span className="block">Build the system that removes it. </span>
-            <span className="block">Prove it until the team adopts it.</span>
-          </h2>
-          <div className="mt-12 grid gap-x-14 gap-y-6 lg:grid-cols-2">
-            <p className="t-lead max-w-[52ch]">
-              A tool nobody uses is a demo. I run internal tools on real work first, measure the time they save, and keep going until people can use
-              them without me in the room.
-            </p>
-            <p className="t-lead max-w-[52ch]">
-              I use AI agents to research, build and check in parallel. I keep the architecture, the testing and the release for myself, and I only
-              hand a model the parts it’s better at.
+              ))}
+            </dl>
+            <p className="mute t-small mt-5">
+              Counted from the repository and the production database in December 2026. Cinch is{" "}
+              <A href={links.appStore}>on the App Store</A>, rated 5.0 from its first six ratings.
             </p>
           </div>
-        </div>
-      </section>
+        </section>
 
-      <section id="background" aria-labelledby="background-title" className="field field-page">
-        <div className="wrap pb-[clamp(4.5rem,9vw,8rem)] pt-[clamp(4.5rem,9vw,8rem)]">
-          <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2">
-            <h2 id="background-title" className="t-title">
-              Background
-            </h2>
-            <A href={links.resume}>Resume (PDF)</A>
+        </div>
+
+        <section className="rule">
+          <div className="wrap py-[clamp(2.5rem,5vw,4rem)]">
+            <h2 className="t-title">Other systems I’ve built</h2>
+            <ul className="rows mt-8">
+              {systems.map((s) => (
+                <li key={s.name} className="grid gap-x-10 gap-y-2 py-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+                  <div>
+                    <h3 className="t-sub">{s.name}</h3>
+                    <p className="mute mt-1 max-w-[34ch]">{s.kind}</p>
+                  </div>
+                  <div>
+                    <p className="max-w-[68ch]">{s.body}</p>
+                    <p className="mute t-small mt-2.5">{s.stack}</p>
+                    {s.link && (
+                      <p className="mt-2.5">
+                        <A href={s.link.href}>{s.link.label}</A>
+                      </p>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
           </div>
-          <ol className="mt-9">
-            {experience(stage).map((e) => (
-              <li key={e.company} className="stitch grid gap-x-14 gap-y-2 py-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-                <div>
-                  <h3 className="t-sub">{e.company}</h3>
-                  <p className="mt-0.5">{e.role}</p>
-                </div>
-                <div className="grid gap-x-10 gap-y-1 md:grid-cols-[1fr_13rem]">
-                  <p className="max-w-[52ch] max-md:order-2">{e.body}</p>
-                  <p className="md:text-right">
-                    <span className="font-semibold">{e.period}</span>
-                    {e.where && <span className="max-md:before:content-[',_'] md:block">{e.where}</span>}
+        </section>
+
+        <section id="integrations" className="rule">
+          <div className="wrap py-[clamp(2.5rem,5vw,4rem)]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2">
+              <h2 className="t-title">Integrations</h2>
+              <p className="mute max-w-[52ch]">Every outside service wired into something I run, and what it does there.</p>
+            </div>
+            <table className="mt-8 w-full border-collapse text-left">
+              <thead className="max-md:sr-only">
+                <tr className="mute t-small border-b border-[var(--line)]">
+                  <th scope="col" className="w-[24%] py-2.5 font-normal">Service</th>
+                  <th scope="col" className="py-2.5 font-normal">What it does</th>
+                  <th scope="col" className="w-[16%] py-2.5 text-right font-normal">Where</th>
+                </tr>
+              </thead>
+              <tbody>
+                {integrations.map(([name, what, where]) => (
+                  <tr key={name} className="border-b border-[var(--line)] align-baseline max-md:grid max-md:py-3">
+                    <th scope="row" className="py-3 pr-6 font-semibold max-md:py-0">{name}</th>
+                    <td className="py-3 pr-6 max-md:py-0.5">{what}</td>
+                    <td className="mute t-small py-3 text-right max-md:py-0 max-md:text-left">{where}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="experience" className="rule">
+          <div className="wrap py-[clamp(2.5rem,5vw,4rem)]">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2">
+              <h2 className="t-title">Experience</h2>
+              <A href={links.resume}>Resume, one page (PDF)</A>
+            </div>
+            <ul className="rows mt-8">
+              {experience(stage).map((e) => (
+                <li key={e.company} className="grid gap-x-10 gap-y-1 py-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)_minmax(0,2fr)] lg:items-baseline">
+                  <p>
+                    <span className="font-semibold">{e.company}</span>
+                    <span className="mute block t-small">{e.role}</span>
                   </p>
-                </div>
-              </li>
-            ))}
-          </ol>
-          <div className="stitch grid gap-x-14 gap-y-10 pt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
-            <div>
-              <h3 className="t-sub">School</h3>
-              <p className="mt-3 max-w-[44ch]">
-                BBA in Finance from SMU’s Cox School of Business, May 2026, with a 3.80 GPA. I was a Second Century Scholar and part of the EnCap and
-                LCM alternative asset management program. I also hold Wall Street Prep’s financial modeling certification.
-              </p>
-            </div>
-            <div>
-              <h3 className="t-sub">Off the clock</h3>
-              <p className="mt-3 max-w-[52ch]">
-                I’m 23. I like Christopher Nolan movies, Pierce Brown books, the Stoics, the All-In podcast, being on the water, and the cheesecake at
-                Veniero’s.
-              </p>
-            </div>
+                  <p className="max-w-[60ch]">{e.body}</p>
+                  <p className="mute t-small lg:text-right">
+                    {e.period}
+                    {e.where && <span className="lg:block"><span className="lg:hidden">, </span>{e.where}</span>}
+                  </p>
+                </li>
+              ))}
+            </ul>
+            <p className="mute mt-6 max-w-[80ch]">
+              BBA in Finance, Cox School of Business, Southern Methodist University, May 2026. GPA 3.80. Wall Street Prep certification in financial and
+              valuation modeling.
+            </p>
           </div>
-        </div>
-      </section>
-
-      <ContactSection />
-    </main>
+        </section>
+      </main>
+      <Contact />
+    </>
   );
 }

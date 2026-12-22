@@ -1,21 +1,20 @@
 # Design
 
-**The site wears an outfit.** By default it wears what Nelson has on in the portrait: lavender studio wall, navy jacket, white shirt, blue tie. A visitor pins one of ten cloth swatches and Cinch's color scoring dresses the whole page around it, with the reason.
+**A live schematic on neutral black.** The site shows systems, not a person. The centerpiece is a live map of Cinch's architecture: pick a request and its real path lights up, step by step.
 
 ## Color
-Five fields, each a cloth and its ink: `--wall`, `--first`, `--second`, `--close`, `--page`. Defaults in `app/globals.css` must match `photoTheme` in `lib/engine/closet.ts`. Never hard-code a color inside a field: use `--cloth` and `--ink`. Every ink clears 4.5:1 on its cloth for every outfit.
+One ground (`--bg`), two raised surfaces (`--panel`, `--raise`), hairlines (`--line`, `--line-strong`), text and `--mute`. One signal, a cyan-to-violet trace (`--s1`, `--s2`), which only marks the live path and focus, plus a faint glow behind the opening. Never use it as decoration.
 
 ## Type
-One family, Familjen Grotesk. Steps: `t-hero`, `t-name`, `t-creed`, `t-title`, `t-sub`, `t-lead`, body, `t-small`.
+Geist for everything, tight tracking on headings. Geist Mono only for real code identifiers (`.code`). Steps: `t-hero`, `t-title`, `t-sub`, `t-lead`, body, `t-small`.
 
 ## Parts
-- **Swatch:** pinked edge, a woven pattern, a tailor's pin on the chosen one. Worn pieces lift.
-- **Label:** the one main action in a section, drawn as a sewn-in woven label.
-- **Stitch:** a running-stitch rule between rows. The only divider.
-- **Phones** stand on the bottom edge of their cloth, never floating.
+- **System map** (`components/SystemMap.tsx`, data in `lib/cinch-system.ts`): zones, nodes, numbered pins and wires measured from the DOM, so it reflows on any width. Every step must match what the code does.
+- **Rows:** hairline-separated rows for systems, decisions, integrations and experience. Rounded tiles only for the counted facts.
+- **Buttons:** `btn` and `btn-solid`. Links are underlined text.
 
-## Motion
-One moment: a new outfit unrolls down the page (View Transitions). It is instant under reduced motion. Nothing animates on scroll. Recordings always have a pause button.
-
-## Not here
-Cards, eyebrows, numbered sections, stat tiles, gradients, glass, scroll reveals.
+## Rules
+- No portrait. No clothing or product styling as the site's concept.
+- Every number is counted from a repository or a production database. Recount before changing one.
+- Plain American English, no em dashes.
+- Motion: only the trace through the map. It respects reduced motion.
