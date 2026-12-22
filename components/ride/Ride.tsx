@@ -16,7 +16,7 @@ const slug = (id: StopId) => RAIL[id].toLowerCase().replace(/[^a-z]+/g, "-");
 const LEG = 13;
 
 type Stat = { n: number; unit?: string; label: string };
-type Card = { title: string; line: string; stats?: Stat[]; actions?: { label: string; href: string }[] };
+type Card = { title: string; line: string; logo?: "cinch" | "metaortho"; stats?: Stat[]; actions?: { label: string; href: string }[] };
 
 /** Every number here is counted from a repository or stated in lib/content.ts. */
 function cards(stage: JobStage): Record<StopId, Card> {
@@ -24,12 +24,14 @@ function cards(stage: JobStage): Record<StopId, Card> {
     intro: { title: "Nelson Saenz", line: "I build production systems end to end." },
     cinch: {
       title: "Cinch",
+      logo: "cinch",
       line: "A live iOS app, built and run alone.",
       stats: [{ n: 290000, label: "lines of code" }, { n: 1, label: "engineer" }],
       actions: [{ label: "See how it’s built", href: "/cinch" }, { label: "App Store", href: links.appStore }],
     },
     metaortho: {
       title: "MetaOrtho",
+      logo: "metaortho",
       line: "GLP-1 care, built with two physicians.",
       stats: [{ n: 28, label: "biomarkers" }, { n: 1, label: "score" }],
       actions: [{ label: "See how it’s built", href: "/metaortho" }],
@@ -79,7 +81,7 @@ function Count({ n, unit }: { n: number; unit?: string }) {
   );
 }
 
-/** The whole site as one scroll: a marble rides a rail over water, and each stop says one thing. */
+/** The whole site as one scroll: a marble rides a rail over water, each stop is a level, and each level says one thing. */
 export default function Ride({ stage, fallback }: { stage: JobStage; fallback: ReactNode }) {
   const track = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
@@ -89,7 +91,6 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   const linked = useRef(false);
   const [stop, setStop] = useState(0);
   const [mode, setMode] = useState<"wait" | "3d" | "plain">("wait");
-  const [lite, setLite] = useState(false);
   const [auto, setAuto] = useState(false);
   const [ready, setReady] = useState(false);
   const all = cards(stage);
@@ -98,7 +99,6 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     const canvas = document.createElement("canvas");
     const ok = !!(canvas.getContext("webgl2") || canvas.getContext("webgl"));
     const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    setLite(matchMedia("(max-width: 48rem), (pointer: coarse)").matches);
     setMode(ok && !still ? "3d" : "plain");
   }, []);
 
@@ -225,7 +225,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     <div ref={track} className="ride" data-stop={id} style={{ height: `${stops.length * 130}svh` }}>
       <div className="ride-view">
         <div className="ride-canvas" data-ready={ready} aria-hidden>
-          {mode === "3d" && <Scene progress={progress} wide={wide} lite={lite} onReady={() => setReady(true)} />}
+          {mode === "3d" && <Scene progress={progress} wide={wide} onReady={() => setReady(true)} />}
         </div>
 
         <header className="ride-top">
@@ -244,7 +244,10 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
 
         <div ref={card} className="ride-card">
           <div key={id} className="ride-card-in">
-            <Title className="ride-title">{c.title}</Title>
+            <div className="ride-head">
+              {c.logo && <span className="ride-logo" data-logo={c.logo} aria-hidden />}
+              <Title className="ride-title">{c.title}</Title>
+            </div>
             <p className="ride-line">{c.line}</p>
             {c.stats && (
               <ul className="ride-stats">
@@ -261,7 +264,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
             <p className="ride-actions">
               {stop === 0 && (
                 <button type="button" onClick={() => setAuto(true)} className="btn btn-solid cursor-pointer">
-                  Take the ride
+                  Press start
                 </button>
               )}
               {c.actions?.map((a, i) => (

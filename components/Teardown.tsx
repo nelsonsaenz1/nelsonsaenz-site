@@ -17,9 +17,10 @@ export function Figures({ items, lead }: { items: [string, string][]; lead?: boo
   );
 }
 
-export function Hero({ title, lead, figures, links }: { title: string; lead: string; figures: [string, string][]; links: LinkItem[] }) {
+export function Hero({ title, lead, figures, links, logo }: { title: string; lead: string; figures: [string, string][]; links: LinkItem[]; logo?: "cinch" | "metaortho" }) {
   return (
     <section className="wrap pb-[clamp(2.5rem,5vw,4rem)] pt-[clamp(2.75rem,6vw,5rem)]">
+      {logo && <span className="hero-logo" data-logo={logo} aria-hidden />}
       <h1 className="t-hero">{title}</h1>
       <p className="t-lead mt-5 max-w-[44ch]">{lead}</p>
       <div className="mt-[clamp(2rem,5vw,3.5rem)]">

@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { BriefRun, Crew } from "@/components/AgentDemos";
 import { Contact, SiteHeader } from "@/components/Site";
-import type { CSSProperties } from "react";
 import { Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
 
@@ -18,7 +17,7 @@ export default function AgentsPage() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="dusk" style={{ "--accent": "#b6a9ff" } as CSSProperties}>
+      <main id="main" className="dusk" data-app="agents">
         <Hero
           title="Agent systems"
           lead="Three systems where AI agents do real work. I designed and built all three."

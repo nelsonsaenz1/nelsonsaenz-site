@@ -1,8 +1,6 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Clip from "@/components/Clip";
 import { Contact, SiteHeader } from "@/components/Site";
-import type { CSSProperties } from "react";
 import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
 
@@ -25,8 +23,9 @@ export default function MetaOrthoPage() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="dusk" style={{ "--accent": "#7fe3d2" } as CSSProperties}>
+      <main id="main" className="dusk" data-app="metaortho">
         <Hero
+          logo="metaortho"
           title="MetaOrtho"
           lead="GLP-1 care, designed and engineered end to end with two physicians. Built, and not launched to patients."
           figures={[
@@ -40,17 +39,6 @@ export default function MetaOrthoPage() {
             { label: "Code on GitHub", href: links.metaorthoCode },
           ]}
         />
-
-        <Section title="The product">
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="shot">
-              <Image src="/metaortho/home.jpg" alt="metaortho.com home page" width={1440} height={900} sizes="(min-width: 768px) 40rem, 92vw" />
-            </div>
-            <div className="shot">
-              <Image src="/metaortho/consult.jpg" alt="How a MetaOrtho specialty consult works, in four steps" width={1440} height={900} sizes="(min-width: 768px) 40rem, 92vw" />
-            </div>
-          </div>
-        </Section>
 
         <Section title="By the numbers">
           <Figures

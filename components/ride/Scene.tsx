@@ -1,38 +1,64 @@
 "use client";
 
-import { PerformanceMonitor, RoundedBox, useTexture } from "@react-three/drei";
-import { Canvas, useFrame, useThree } from "@react-three/fiber";
-import { Suspense, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { RoundedBox } from "@react-three/drei";
+import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
+import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
+import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
 import { center, curve, LEN, R, ringAt, RINGS, stops, UP, WATER } from "@/lib/ride";
 
 /**
- * One rail over still water at dusk. The sky is a formula, so the marble and
- * the water reflect it exactly and its colors can drift from stop to stop.
+ * One rail over still water, drawn the way an old console would draw it: a small
+ * picture scaled up with hard pixels, a sky in flat bands, three tones of shade.
+ * The sky is a formula, so the water reflects it exactly and its colors can change
+ * from level to level.
  */
 
 const SUN = new THREE.Vector3(-0.22, 0.13, -1).normalize();
-const WHITE = new THREE.Color("#ffffff");
 const CREAM = "#f2e8d5";
 const sky = {
   uTop: { value: new THREE.Color(stops[0]!.top) },
   uHorizon: { value: new THREE.Color(stops[0]!.horizon) },
   uGlow: { value: new THREE.Color(stops[0]!.accent) },
+  uDeep: { value: new THREE.Color(stops[0]!.deep) },
   uSun: { value: SUN },
   uTime: { value: 0 },
 };
-const band = { value: new THREE.Color(stops[0]!.accent) };
-const palette = stops.map((s) => ({ top: new THREE.Color(s.top), horizon: new THREE.Color(s.horizon), accent: new THREE.Color(s.accent) }));
+const palette = stops.map((s) => ({ top: new THREE.Color(s.top), horizon: new THREE.Color(s.horizon), deep: new THREE.Color(s.deep), accent: new THREE.Color(s.accent) }));
 /** Where the marble is, eased toward where the page has scrolled to. */
 const rig = { p: 0 };
 
+/** Three steps of light and nothing in between. */
+const TONES = new THREE.DataTexture(new Uint8Array([118, 188, 255]), 3, 1, THREE.RedFormat);
+TONES.minFilter = TONES.magFilter = THREE.NearestFilter;
+TONES.needsUpdate = true;
+const toon = (color: string) => <meshToonMaterial color={color} gradientMap={TONES} />;
+/** A ball with flat faces, the way early 3D drew one. */
+const facets = (radius: number) => {
+  const g = new THREE.IcosahedronGeometry(radius, 1);
+  g.computeVertexNormals();
+  return g;
+};
+const BIG = facets(0.7);
+const SMALL = facets(0.4);
+
 const SKY = /* glsl */ `
-  uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uGlow; uniform vec3 uSun;
-  vec3 sky(vec3 d) {
-    vec3 c = mix(uHorizon, uTop, pow(smoothstep(-0.02, 0.34, d.y), 0.75));
-    float s = max(dot(d, uSun), 0.0);
-    c += uGlow * (pow(s, 48.0) * 0.55 + pow(s, 7.0) * 0.2);
-    return mix(c, uTop * 0.5, smoothstep(0.0, -0.3, d.y));
+  uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uGlow; uniform vec3 uDeep; uniform vec3 uSun;
+  /* An ordered dither, 4 by 4, from the pixel's own position. */
+  float bayer2(vec2 a) { a = floor(a); return fract(a.x / 2.0 + a.y * a.y * 0.75); }
+  float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
+  /* Blend two colors the way the eye reads them, so a light color does not swamp a dark one. */
+  vec3 blend(vec3 a, vec3 b, float k) { return pow(mix(pow(a, vec3(0.4545)), pow(b, vec3(0.4545)), k), vec3(2.2)); }
+  /* Flat bands from the horizon up, with a thin dithered seam where two meet, and a low sun cut by gaps. */
+  vec3 sky(vec3 d, vec2 px) {
+    float t = pow(smoothstep(-0.01, 0.23, d.y), 0.85);
+    float q = floor(t * 6.0 + 0.5 + (bayer4(px) - 0.5) * 0.3) / 6.0;
+    vec3 c = blend(uHorizon, uTop, clamp(q, 0.0, 1.0));
+    float r = 0.1;
+    float y = (d.y - uSun.y) / r;
+    float gap = step(y, 0.1) * step(fract(y * 3.5), 0.16 + 0.34 * clamp(-y, 0.0, 1.0));
+    float disc = step(length(d - uSun), r) * step(0.0, dot(d, uSun)) * (1.0 - gap);
+    return mix(c, uGlow, disc);
   }
 `;
 const WORLD = /* glsl */ `
@@ -60,7 +86,7 @@ function Sky() {
         fragmentShader={`${SKY}
           varying vec3 vO;
           void main() {
-            gl_FragColor = vec4(sky(normalize(vO)), 1.0);
+            gl_FragColor = vec4(sky(normalize(vO), gl_FragCoord.xy), 1.0);
             #include <colorspace_fragment>
           }`}
       />
@@ -83,17 +109,19 @@ function Water() {
             vec3 toEye = cameraPosition - vW;
             float d = length(toEye);
             vec3 V = toEye / d;
-            float amp = 0.035 / (1.0 + d * 0.03);
-            vec3 N = normalize(vec3(
-              sin(vW.x * 0.8 + uTime * 0.5) * cos(vW.z * 0.6 - uTime * 0.35) * amp,
-              1.0,
-              cos(vW.x * 0.5 - uTime * 0.4) * sin(vW.z * 1.1 + uTime * 0.3) * amp));
-            vec3 Rf = reflect(-V, N);
-            Rf.y = abs(Rf.y);
-            float fres = pow(1.0 - max(dot(N, V), 0.0), 4.0);
-            vec3 c = mix(uTop * 0.42, sky(Rf), 0.28 + 0.72 * fres);
-            vec3 far = sky(normalize(vec3(-V.x, 0.015, -V.z)));
-            gl_FragColor = vec4(mix(c, far, 1.0 - exp(-d * 0.0045)), 1.0);
+            /* A mirror, with each row of pixels slid a little sideways. */
+            vec3 Rf = reflect(-V, vec3(0.0, 1.0, 0.0));
+            Rf.x += sin(floor(gl_FragCoord.y) * 0.9 + uTime * 1.2) * 0.018;
+            vec3 c = blend(uDeep, sky(normalize(Rf), gl_FragCoord.xy), 0.4);
+            /* Glints: short dashes on the surface that blink on and off. */
+            vec2 cell = floor(vec2(vW.x * 0.3, vW.z * 1.2));
+            float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+            float on = step(0.972, h) * step(0.5, fract(h * 37.0 + uTime * 0.3)) * smoothstep(110.0, 24.0, d);
+            c = mix(c, uGlow, on * 0.7);
+            /* Far water steps toward the horizon's color. */
+            float f = 1.0 - exp(-d * 0.0034);
+            f = floor(f * 5.0 + 0.5 + (bayer4(gl_FragCoord.xy) - 0.5) * 0.22) / 5.0;
+            gl_FragColor = vec4(blend(c, blend(uHorizon, uDeep, 0.6), clamp(f, 0.0, 1.0)), 1.0);
             #include <colorspace_fragment>
           }`}
       />
@@ -134,8 +162,8 @@ function Rail() {
       }
     }
     return {
-      left: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a), n * 2, 0.07, 8),
-      right: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(b), n * 2, 0.07, 8),
+      left: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a), n * 2, 0.09, 4),
+      right: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(b), n * 2, 0.09, 4),
       ties: tieM,
       posts: postM,
     };
@@ -148,17 +176,17 @@ function Rail() {
     if (tieRef.current) tieRef.current.instanceMatrix.needsUpdate = true;
     if (postRef.current) postRef.current.instanceMatrix.needsUpdate = true;
   }, [ties, posts]);
-  const mat = <meshStandardMaterial color={CREAM} roughness={0.5} metalness={0.15} />;
+  const mat = toon(CREAM);
   return (
     <group>
       <mesh geometry={left}>{mat}</mesh>
       <mesh geometry={right}>{mat}</mesh>
       <instancedMesh ref={tieRef} args={[undefined, undefined, ties.length]} frustumCulled={false}>
-        <boxGeometry args={[0.84, 0.045, 0.09]} />
+        <boxGeometry args={[0.9, 0.07, 0.14]} />
         {mat}
       </instancedMesh>
       <instancedMesh ref={postRef} args={[undefined, undefined, posts.length]} frustumCulled={false}>
-        <cylinderGeometry args={[0.05, 0.05, 1, 8]} />
+        <boxGeometry args={[0.14, 1, 0.14]} />
         {mat}
       </instancedMesh>
     </group>
@@ -197,31 +225,48 @@ function Float({ children, speed = 0.5 }: { children: ReactNode; speed?: number 
   return <group ref={ref}>{children}</group>;
 }
 
-/** The two products, shown as they look: the Cinch app and the MetaOrtho site. */
-function Screens() {
-  const [phone, web] = useTexture(["/cinch/phone-today.webp", "/metaortho/home.jpg"]);
+/** Cinch, as its app icon: three discs on a cream tile, in the icon's own colors. */
+function CinchMark() {
+  const disc = (x: number, y: number, z: number, color: string) => (
+    <mesh position={[x, y, z]}>
+      <circleGeometry args={[0.79, 40]} />
+      <meshBasicMaterial color={color} toneMapped={false} />
+    </mesh>
+  );
   return (
-    <>
-      <Beside stop={1} lift={3.3}>
-        <Float>
-          <mesh>
-            <planeGeometry args={[3.4, 3.4 * (1219 / 760)]} />
-            <meshBasicMaterial map={phone} transparent alphaTest={0.02} toneMapped={false} />
-          </mesh>
-        </Float>
-      </Beside>
-      <Beside stop={2} out={4.4} lift={3.2}>
-        <Float speed={0.4}>
-          <RoundedBox args={[5.8, 3.7, 0.12]} radius={0.06} smoothness={3} position={[0, 0, -0.08]}>
-            <meshStandardMaterial color="#0d1a22" roughness={0.6} />
-          </RoundedBox>
-          <mesh>
-            <planeGeometry args={[5.55, 5.55 * (900 / 1440)]} />
-            <meshBasicMaterial map={web} toneMapped={false} />
-          </mesh>
-        </Float>
-      </Beside>
-    </>
+    <Beside stop={1} out={4.3} lift={2.9}>
+      <Float>
+        <RoundedBox args={[4.5, 4.5, 0.4]} radius={0.2} smoothness={2} scale={0.86}>
+          {toon("#f5f3ee")}
+        </RoundedBox>
+        {disc(-0.48, 0.42, 0.19, "#1a1a17")}
+        {disc(0.48, 0.4, 0.2, "#cbbba5")}
+        {disc(0, -0.51, 0.21, "#6e2b2b")}
+      </Float>
+    </Beside>
+  );
+}
+
+/** MetaOrtho, as its monogram: the logo's own outline, given some depth. */
+function MetaOrthoMark() {
+  const svg = useLoader(SVGLoader, "/logos/metaortho-navy.svg");
+  const shape = useMemo(() => {
+    const g = new THREE.ExtrudeGeometry(svg.paths.flatMap((p) => p.toShapes()), { depth: 70, bevelEnabled: false, curveSegments: 8 });
+    g.center();
+    g.computeBoundingBox();
+    const k = 5.4 / (g.boundingBox!.max.x - g.boundingBox!.min.x);
+    g.scale(k, k, k);
+    return g;
+  }, [svg]);
+  return (
+    <Beside stop={2} out={4.6} lift={3.2}>
+      <Float speed={0.4}>
+        {/* An SVG counts down the page, so the shape is turned over to stand upright. */}
+        <mesh geometry={shape} rotation-x={Math.PI}>
+          {toon("#f1e7d0")}
+        </mesh>
+      </Float>
+    </Beside>
   );
 }
 
@@ -234,19 +279,17 @@ function Crew() {
   return (
     <Beside stop={3} lift={3.2}>
       <group ref={ref} rotation-x={0.35}>
-        <mesh>
-          <sphereGeometry args={[0.62, 32, 20]} />
-          <meshStandardMaterial color={stops[3]!.accent} roughness={0.25} metalness={0.3} />
+        <mesh geometry={BIG}>
+          {toon(stops[3]!.top)}
         </mesh>
         {[0, 1, 2].map((i) => (
           <group key={i} rotation-y={(i / 3) * Math.PI * 2}>
-            <mesh position={[1.9, 0, 0]}>
-              <sphereGeometry args={[0.36, 24, 16]} />
-              <meshStandardMaterial color={CREAM} roughness={0.3} metalness={0.2} />
+            <mesh position={[1.9, 0, 0]} geometry={SMALL}>
+              {toon(CREAM)}
             </mesh>
             <mesh position={[0.95, 0, 0]} rotation-z={Math.PI / 2}>
-              <cylinderGeometry args={[0.025, 0.025, 1.1, 6]} />
-              <meshStandardMaterial color={CREAM} roughness={0.5} />
+              <boxGeometry args={[0.07, 1.0, 0.07]} />
+              {toon(CREAM)}
             </mesh>
           </group>
         ))}
@@ -263,7 +306,7 @@ function Ice() {
     <Beside stop={4} lift={3.1}>
       <mesh ref={ref}>
         <icosahedronGeometry args={[1.6, 0]} />
-        <meshStandardMaterial color={stops[4]!.accent} roughness={0.12} metalness={0.35} flatShading />
+        {toon(stops[4]!.horizon)}
       </mesh>
     </Beside>
   );
@@ -272,7 +315,7 @@ function Ice() {
 /** Fifteen hoops, one per outside service. Each brightens as the marble goes through it. */
 function Hoops() {
   const ref = useRef<THREE.InstancedMesh>(null);
-  const tones = useMemo(() => ({ now: new THREE.Color(), dim: new THREE.Color(stops[5]!.accent).multiplyScalar(0.55), lit: new THREE.Color("#fff6dc") }), []);
+  const tones = useMemo(() => ({ now: new THREE.Color(), dim: new THREE.Color(stops[5]!.horizon).multiplyScalar(0.7), lit: new THREE.Color("#f4fff8") }), []);
   useLayoutEffect(() => {
     const m = new THREE.Matrix4();
     const q = new THREE.Quaternion();
@@ -296,7 +339,7 @@ function Hoops() {
   });
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, RINGS]} frustumCulled={false}>
-      <torusGeometry args={[1.25, 0.032, 8, 56]} />
+      <torusGeometry args={[1.25, 0.055, 4, 28]} />
       <meshBasicMaterial toneMapped={false} />
     </instancedMesh>
   );
@@ -310,8 +353,8 @@ function Gate() {
   }, []);
   return (
     <mesh position={position} quaternion={quaternion}>
-      <torusGeometry args={[3.2, 0.11, 12, 80]} />
-      <meshStandardMaterial color={stops[6]!.accent} roughness={0.3} metalness={0.5} />
+      <torusGeometry args={[3.2, 0.17, 4, 40]} />
+      {toon(stops[6]!.horizon)}
     </mesh>
   );
 }
@@ -319,8 +362,8 @@ function Gate() {
 /** The marble, the camera that follows it, and the light, all driven from one place each frame. */
 function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObject<boolean> }) {
   const ball = useRef<THREE.Mesh>(null);
-  const hemi = useRef<THREE.HemisphereLight>(null);
-  const sun = useRef<THREE.DirectionalLight>(null);
+  const edge = useRef<THREE.Mesh>(null);
+  const lamp = useRef<THREE.DirectionalLight>(null);
   const v = useMemo(
     () => ({
       p: new THREE.Vector3(),
@@ -351,6 +394,7 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
       v.axis.crossVectors(UP, v.t).normalize();
       ball.current.quaternion.premultiply(v.q.setFromAxisAngle(v.axis, ((rig.p - before) * LEN) / R));
     }
+    edge.current?.position.copy(v.p);
 
     /* The camera trails behind and a little to the left, so the marble sits right of the words. It opens high and settles in. */
     const w = wide.current;
@@ -363,7 +407,7 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
     v.aim.lerp(v.look, k);
     camera.lookAt(v.aim);
 
-    /* The sky holds its color at a stop and drifts to the next one in between. */
+    /* Each level holds its colors at a stop and changes to the next one in between. */
     const f = p * (stops.length - 1);
     const i = Math.min(stops.length - 2, Math.floor(f));
     const mix = THREE.MathUtils.smoothstep(f - i, 0.22, 0.78);
@@ -372,36 +416,40 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
     sky.uTop.value.copy(a.top).lerp(b.top, mix);
     sky.uHorizon.value.copy(a.horizon).lerp(b.horizon, mix);
     sky.uGlow.value.copy(a.accent).lerp(b.accent, mix);
+    sky.uDeep.value.copy(a.deep).lerp(b.deep, mix);
     sky.uTime.value = clock.elapsedTime;
-    band.value.copy(sky.uGlow.value);
-    if (scene.fog) (scene.fog as THREE.FogExp2).color.copy(sky.uHorizon.value).lerp(sky.uTop.value, 0.35);
-    hemi.current?.color.copy(sky.uHorizon.value);
-    hemi.current?.groundColor.copy(sky.uTop.value);
-    sun.current?.color.copy(sky.uGlow.value).lerp(WHITE, 0.4);
+    if (scene.fog) (scene.fog as THREE.FogExp2).color.copy(sky.uHorizon.value).lerp(sky.uDeep.value, 0.3);
+    /* The light rides with the camera, up and to the left, so every object is shaded the same way wherever the rail turns. */
+    if (lamp.current) {
+      lamp.current.position.copy(camera.position).addScaledVector(UP, 14).addScaledVector(v.side, -9);
+      lamp.current.target.position.copy(v.p).addScaledVector(v.t, 6);
+      lamp.current.target.updateMatrixWorld();
+    }
   });
   return (
     <>
-      <hemisphereLight ref={hemi} intensity={1.5} />
-      <directionalLight ref={sun} position={[SUN.x * 40, SUN.y * 40 + 14, SUN.z * 40]} intensity={1.5} />
-      <directionalLight position={[6, 12, 10]} intensity={0.5} />
+      <ambientLight intensity={1.5} />
+      <directionalLight ref={lamp} intensity={1.75} />
+      {/* A dark shell a little larger than the marble gives it a drawn outline. */}
+      <mesh ref={edge} scale={1.09}>
+        <sphereGeometry args={[R, 24, 16]} />
+        <meshBasicMaterial color="#0b0a1c" side={THREE.BackSide} toneMapped={false} fog={false} />
+      </mesh>
       <mesh ref={ball}>
-        <sphereGeometry args={[R, 64, 40]} />
+        <sphereGeometry args={[R, 40, 28]} />
         <shaderMaterial
-          uniforms={{ ...sky, uBand: band }}
+          uniforms={sky}
           vertexShader={WORLD}
           fragmentShader={`${SKY}
-            uniform vec3 uBand; varying vec3 vW; varying vec3 vN; varying vec3 vO;
+            varying vec3 vN; varying vec3 vO;
             void main() {
-              vec3 N = normalize(vN);
-              vec3 V = normalize(cameraPosition - vW);
-              vec3 Rf = reflect(-V, N);
-              float fres = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-              float stripe = smoothstep(0.21, 0.17, abs(vO.y));
-              vec3 body = mix(vec3(0.97, 0.94, 0.88), uTop * 0.9, stripe);
-              float lit = 0.55 + 0.3 * max(dot(N, uSun), 0.0) + 0.15 * N.y;
-              float mirror = mix(0.66, 1.0, fres) * (1.0 - stripe * 0.5);
-              vec3 c = mix(body * lit, sky(Rf), mirror);
-              c += uGlow * pow(max(dot(Rf, uSun), 0.0), 140.0) * 1.1;
+              /* Lit from the camera's upper left in three flat tones, with one square of shine. */
+              vec3 N = normalize(mat3(viewMatrix) * normalize(vN));
+              float l = dot(N, normalize(vec3(-0.45, 0.7, 0.55))) + (bayer4(gl_FragCoord.xy) - 0.5) * 0.1;
+              float tone = l > 0.55 ? 1.0 : (l > 0.05 ? 0.8 : 0.58);
+              vec3 body = mix(vec3(0.97, 0.94, 0.88), uTop, step(abs(vO.y), 0.19));
+              vec3 c = body * tone;
+              if (dot(N, normalize(vec3(-0.5, 0.62, 0.6))) > 0.97) c = vec3(1.0);
               gl_FragColor = vec4(c, 1.0);
               #include <colorspace_fragment>
             }`}
@@ -411,43 +459,25 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
   );
 }
 
-export default function Scene({ progress, wide, lite, onReady }: { progress: RefObject<number>; wide: RefObject<boolean>; lite: boolean; onReady: () => void }) {
-  /* Draw a little softer when the frame rate stays low, and go back up when it recovers. After a second drop, stay soft.
-     The first seconds are ignored, because shaders compile then and every machine is slow. */
-  const [sharp, setSharp] = useState(true);
-  const born = useRef(0);
-  const drops = useRef(0);
-  const isSharp = useRef(true);
-  const soften = () => {
-    if (!isSharp.current || !born.current || performance.now() - born.current < 6000) return;
-    drops.current++;
-    isSharp.current = false;
-    setSharp(false);
-  };
-  const sharpen = () => {
-    if (isSharp.current || drops.current > 1) return;
-    isSharp.current = true;
-    setSharp(true);
-  };
+export default function Scene({ progress, wide, onReady }: { progress: RefObject<number>; wide: RefObject<boolean>; onReady: () => void }) {
+  /* The picture is drawn small and scaled up by a whole number, so every pixel stays a clean square: 2 on a phone, 3 on a laptop, 4 on a big screen. */
+  const [px, setPx] = useState(3);
+  useEffect(() => {
+    const fit = () => setPx(Math.min(4, Math.max(2, Math.round(Math.sqrt(innerWidth * innerHeight) / 330))));
+    fit();
+    addEventListener("resize", fit);
+    return () => removeEventListener("resize", fit);
+  }, []);
   return (
-    <Canvas
-      flat
-      dpr={[1, sharp ? (lite ? 1.5 : 2) : 1.25]}
-      camera={{ fov: 42, near: 0.1, far: 2000, position: [0, 24, 14] }}
-      gl={{ antialias: true, powerPreference: "high-performance" }}
-      onCreated={() => {
-        born.current = performance.now();
-        requestAnimationFrame(onReady);
-      }}
-    >
-      <PerformanceMonitor bounds={() => [38, 55]} onDecline={soften} onIncline={sharpen} />
-      <fogExp2 attach="fog" args={[stops[0]!.horizon, 0.0075]} />
+    <Canvas flat dpr={1 / px} camera={{ fov: 42, near: 0.1, far: 2000, position: [0, 24, 14] }} gl={{ antialias: false, powerPreference: "high-performance" }} onCreated={() => requestAnimationFrame(onReady)}>
+      <fogExp2 attach="fog" args={[stops[0]!.horizon, 0.0055]} />
       <Sky />
       <Water />
       <Rail />
       <Marble progress={progress} wide={wide} />
+      <CinchMark />
       <Suspense fallback={null}>
-        <Screens />
+        <MetaOrthoMark />
       </Suspense>
       <Crew />
       <Ice />

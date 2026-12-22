@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import SystemMap from "@/components/SystemMap";
 import { Contact, SiteHeader } from "@/components/Site";
-import type { CSSProperties } from "react";
 import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
 
@@ -26,8 +25,9 @@ export default function CinchPage() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="dusk" style={{ "--accent": "#ffa477" } as CSSProperties}>
+      <main id="main" className="dusk" data-app="cinch">
         <Hero
+          logo="cinch"
           title="Cinch"
           lead="A live iOS app that plans outfits from the clothes you own. I designed, built, shipped and run it alone."
           figures={[

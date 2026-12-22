@@ -8,16 +8,23 @@ import { CatmullRomCurve3, Vector3 } from "three";
 
 export type StopId = "intro" | "cinch" | "metaortho" | "agents" | "glacwell" | "wired" | "kc" | "end";
 
-/** Each stop has its own sky: the color overhead, the color at the horizon, and one accent. */
-export const stops: { id: StopId; top: string; horizon: string; accent: string }[] = [
-  { id: "intro", top: "#151b45", horizon: "#e8897c", accent: "#ffb38a" },
-  { id: "cinch", top: "#2b1748", horizon: "#ff9d6c", accent: "#ffa477" },
-  { id: "metaortho", top: "#0c2c40", horizon: "#63d2c0", accent: "#7fe3d2" },
-  { id: "agents", top: "#1c1654", horizon: "#9a8bff", accent: "#b6a9ff" },
-  { id: "glacwell", top: "#0d2a56", horizon: "#9ad9f4", accent: "#a9e2f7" },
-  { id: "wired", top: "#3a1346", horizon: "#ff86b8", accent: "#ffa6cc" },
-  { id: "kc", top: "#2c1a40", horizon: "#f2b15a", accent: "#f7c074" },
-  { id: "end", top: "#101533", horizon: "#f08e9f", accent: "#ffa9b5" },
+/**
+ * Each stop is a level, colored by the app it shows: the color overhead, the color at
+ * the horizon, the dark of the water, and one accent for the numbers.
+ * Cinch is its icon's burgundy, tan and black. MetaOrtho is its logo's navy. The agent
+ * work is Office Hours blue. King & Company is its navy and gold. Glacwell and the
+ * integrations have no brand of their own, so they get ice and terminal green.
+ * app/globals.css repeats top, horizon and accent as --tint, --glow and --hue. Change both together.
+ */
+export const stops: { id: StopId; top: string; horizon: string; deep: string; accent: string }[] = [
+  { id: "intro", top: "#17153f", horizon: "#ff7a59", deep: "#0c0b26", accent: "#ffc857" },
+  { id: "cinch", top: "#4a1a1d", horizon: "#cbbba5", deep: "#1a1a17", accent: "#f0e2cc" },
+  { id: "metaortho", top: "#0a2633", horizon: "#4a9bc0", deep: "#061820", accent: "#8fd0ee" },
+  { id: "agents", top: "#131a55", horizon: "#4d6dff", deep: "#0a0e33", accent: "#c5d0ff" },
+  { id: "glacwell", top: "#0b2a4a", horizon: "#8fd8f2", deep: "#06192e", accent: "#e6f8ff" },
+  { id: "wired", top: "#05261e", horizon: "#25c281", deep: "#021510", accent: "#b9ffd9" },
+  { id: "kc", top: "#03203d", horizon: "#c8a45a", deep: "#021629", accent: "#ecd193" },
+  { id: "end", top: "#17153f", horizon: "#ff7a59", deep: "#0c0b26", accent: "#ffc857" },
 ];
 
 export const UP = new Vector3(0, 1, 0);

@@ -4,32 +4,37 @@ Branch `claude/vibrant-meitner-tdx0cv`, December 22, 2026.
 
 ## Where things stand
 
-The site was redesigned after Nelson's feedback: too much text, too complicated, black and white, "AI slop". The rules now are in `DESIGN.md`. In short: one rail over still water at dusk, numbers first, few words.
+The site is now a clean vintage video game. Nelson asked for three things on December 22, 2026: logos instead of home page screenshots, each stop colored by the app it shows, and a vintage game look that stays clean. The rules are in `DESIGN.md`.
 
-- **The ride** is slower and simpler. One marble, one rail, eight stops, one object beside each stop. The sky changes color per stop. Play takes about 13 seconds per leg and slows at each stop.
-- **Each stop** shows a name, one line and one or two numbers: 290,000 lines and 1 engineer for Cinch, 28 biomarkers into 1 score for MetaOrtho, 4 skills and 11+ versions in 30 days for the agent systems, 3 agent jobs and 1 human for Glacwell, 15 outside services.
-- **Removed from the ride:** sending requests, the load test, the counter, breaking a gate, sound, the command menu, the wall of screens, the numbered stops. The checkpoint commit `d5a87bd` is the last version that had them.
-- **Detail pages** (`/cinch`, `/metaortho`, `/agents`) lead with three big numbers, then the product, then a grid of numbers. The long prose and the stack tables are still there, inside a closed "in full" section.
-- **Color:** ink blue and warm paper, with one accent per page that matches its stop. No pure black or white.
+- **The look:** the 3D scene is drawn at a half, a third or a quarter of the screen and scaled up with hard pixels. The sky is flat bands with a striped sun, the water mirrors it, objects have three tones of shade. Titles, numbers and buttons are set in Geist Pixel Square (`app/fonts/geist-pixel-square.woff2`, from the `geist` package, SIL Open Font License). Corners are square and shadows are solid.
+- **Colors per app:** Cinch is its icon's burgundy, tan and black. MetaOrtho is its logo's navy with blue. The agent work is Office Hours blue. King & Company is its site's navy and gold. Glacwell and Integrations have no brand, so they are ice blue and terminal green. Start and Contact are indigo, orange and gold. The detail pages carry the same colors.
+- **Logos:** the Cinch stop is the app icon built as a 3D tile. The MetaOrtho stop is its monogram, extruded from `public/logos/metaortho-navy.svg`. Both logos also sit beside the name in the card and at the top of their pages. The two home page screenshots are gone from `/metaortho`.
+- **Each stop** still shows a name, one line and one or two numbers, now inside a dialog box. The numbers are unchanged.
+- **The ride itself** is unchanged: one marble, one rail, eight stops, Play at about 13 seconds per leg.
 
 ## Where the code is
 
-- `lib/ride.ts`: the rail, the stops and each stop's three sky colors.
-- `components/ride/Scene.tsx`: sky, water, rail, marble, the object beside each stop, the camera.
+- `lib/ride.ts`: the rail, the stops and each level's four colors.
+- `components/ride/Scene.tsx`: sky, water, rail, marble, the logo objects, the camera, the pixel size.
 - `components/ride/Ride.tsx`: the cards (`cards`), the count-up, play, keys (Space, arrows, 1 to 8), stop links.
-- `components/Teardown.tsx`: `Hero`, `Figures`, `More` for the detail pages.
-- `app/globals.css`: tokens at the top, the ride's styles, then the detail pages.
+- `components/Teardown.tsx`: `Hero` (with `logo`), `Figures`, `More` for the detail pages.
+- `app/globals.css`: tokens and per-app page colors at the top, the ride's styles, then the detail pages.
 
 ## Checked
 
 - `tsc --noEmit` and a production build pass.
-- Every stop viewed at 1440x900 and 375x812 in the app's browser. No sideways scroll on the ride or on `/cinch` at 375. No console errors from the current build.
+- Every stop viewed at 1440x900 on the dev server and on the production build. Start, Cinch, MetaOrtho, Integrations and Contact viewed at 375x812, plus `/cinch` and `/text`. No sideways scroll at 375.
+- The production build logs no errors. It logs one warning from react-three-fiber about `THREE.Clock`, which is theirs.
 
 ## Not done
 
-- Not checked on a real phone. Frame rate was not measured for the new scene. It draws far less than the old one, which held 60 on this Mac.
-- The numbers are engineering numbers, counted from the repositories. Nelson decided on December 22, 2026 to keep them rather than swap in outcome numbers.
-- `/text` (the fallback for reduced motion and no WebGL) has the new colors but still the old amount of text.
+- Not checked on a real phone, and frame rate was not measured. The scene now draws about a ninth of the pixels it did, so it should be lighter.
+- King & Company has no logo on the ride. Its logo is not in the repo. The stop uses its navy and gold and keeps the gold gate. To add it, put the file in `public/logos`.
+- Glacwell has no logo in the repo either. It keeps the block of ice.
+- The Office Hours logo is in `public/logos` but is not shown. The agents level only uses its blue.
+- `public/metaortho/home.jpg` and `consult.jpg` are no longer used by any page. They are still in the repo.
+- `/text` has the new look but still the old amount of text.
+- The numbers are engineering numbers, counted from the repositories. Nelson decided on December 22, 2026 to keep them.
 - No third-party 3D service is used. The scene is three.js in the browser.
 
 ## Run it
