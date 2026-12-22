@@ -87,8 +87,15 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   const [sel, setSel] = useState(0);
   const [sound, setSound] = useState(false);
   const audio = useRef<{ ctx: AudioContext; last: number } | null>(null);
+  /* What the visitor sent themselves, apart from the background traffic. */
+  const sent = useRef(0);
+  const tally = useRef<HTMLParagraphElement>(null);
+  const gateHit = useRef(0);
+  const stopNow = useRef(0);
   const send = (n = 1) => {
-    load.current.queue = Math.min(load.current.queue + n, 240);
+    const room = Math.max(0, 240 - load.current.queue);
+    sent.current += Math.min(n, room);
+    load.current.queue += Math.min(n, room);
   };
   /* Holding the Request button sends a steady stream. */
   const stream = useRef<{ wait?: ReturnType<typeof setTimeout>; run?: ReturnType<typeof setInterval> }>({});
@@ -106,10 +113,12 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   const [out, setOut] = useState(-1);
   const gateNow = useRef(-1);
   /* Take one integration down for a few seconds. Requests that reach it wait, then go through. */
-  const breakGate = () => {
-    const g = gateNow.current >= 0 ? gateNow.current : Math.floor(WIRES / 2);
+  const breakGate = (which?: number) => {
+    const g = which ?? (gateNow.current >= 0 ? gateNow.current : Math.floor(WIRES / 2));
+    gateHit.current = performance.now();
     load.current.down[g] = OUTAGE;
-    if (load.current.flying + load.current.queue < 30) send(40);
+    /* Make sure there is traffic to see it. These are not counted as sent by the visitor. */
+    if (load.current.flying + load.current.queue < 30) load.current.queue += 40;
   };
   const linked = useRef(false);
   const [chase, setChase] = useState(false);
@@ -222,8 +231,22 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       gateNow.current = near;
       setGate(near);
       roll(meter.current, "retry", load.current.retried);
+      if (tally.current) {
+        const yours = sent.current;
+        tally.current.textContent = `${served.toLocaleString("en-US")} ${served === 1 ? "request has" : "requests have"} landed here this visit. ${yours === 0 ? "None were yours yet. Press R." : `You sent ${yours.toLocaleString("en-US")}.`}`;
+      }
       setOut(load.current.down.findIndex((d) => d > 0));
     }, 120);
+    return () => clearInterval(id);
+  }, [mode]);
+
+  /* A little traffic of its own, so every stop is alive before anyone clicks. */
+  useEffect(() => {
+    if (mode !== "3d") return;
+    load.current.breakGate = (g) => breakGate(g);
+    const id = setInterval(() => {
+      if (!document.hidden && load.current.queue + load.current.flying < 10) load.current.queue++;
+    }, 1300);
     return () => clearInterval(id);
   }, [mode]);
 
@@ -272,6 +295,10 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       if (e.key === "c" || e.key === "C") setChase((c) => !c);
       if (e.key === "m" || e.key === "M") setSound((v) => !v);
       if (e.key === "b" || e.key === "B") breakGate();
+      /* 1 to 8 jump to a stop. Left and right step between stops. */
+      if (/^[1-8]$/.test(e.key)) goTo(Number(e.key) - 1);
+      if (e.key === "ArrowRight") goTo(Math.min(stops.length - 1, stopNow.current + 1));
+      if (e.key === "ArrowLeft") goTo(Math.max(0, stopNow.current - 1));
       if (e.key === "r" || e.key === "R") send();
       if (e.key === "l" || e.key === "L") send(BURST);
       if (e.key === " ") {
@@ -280,7 +307,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       }
     };
     addEventListener("keydown", key);
-    console.info("%cNelson Saenz%c\nOne curve, and every marble is a request. R sends one, L runs a load test, C switches camera, M turns sound on, B breaks a gate, Space rides, Cmd K jumps.\nSource: https://github.com/nelsonsaenz1/nelsonsaenz-site", "font: 600 20px system-ui", "font: 13px system-ui");
+    console.info("%cNelson Saenz%c\nOne curve, and every marble is a request. R sends one, L runs a load test, C switches camera, M turns sound on, B breaks a gate, Space rides, 1 to 8 and the arrows change stop, Cmd K jumps.\nSource: https://github.com/nelsonsaenz1/nelsonsaenz-site", "font: 600 20px system-ui", "font: 13px system-ui");
     return () => removeEventListener("keydown", key);
   }, [mode]);
 
@@ -296,6 +323,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
 
   const id = stops[stop]!.id;
   const card = all[id];
+  stopNow.current = stop;
 
   /* Everything the menu can do: jump to a stop, or press one of the controls. */
   const commands: { label: string; hint: string; run: () => void }[] = [
@@ -325,7 +353,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   return (
     <div ref={track} className="ride" style={{ height: "1250svh" }}>
       <div className="sticky top-0 h-svh overflow-hidden">
-        <div className="absolute inset-0" aria-hidden onClick={() => send()}>
+        <div className="absolute inset-0" aria-hidden onClick={() => { if (performance.now() - gateHit.current > 80) send(); }}>
           {mode === "3d" && <Scene progress={progress} pov={pov} lite={lite} load={load} onReady={() => setReady(true)} />}
         </div>
         <div className="ride-poster" data-ready={ready} aria-hidden>
@@ -369,12 +397,14 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
             <p className="ride-fact ride-gate" key={gate}>
               <span className="code">{String(gate + 1).padStart(2, "0")}</span> <strong>{integrations[gate]![0]}.</strong> {integrations[gate]![1]}.
             </p>
+          ) : id === "end" ? (
+            <p className="ride-fact" ref={tally} />
           ) : (
             card.fact && <p className="ride-fact">{card.fact}</p>
           )}
           {id === "wired" && (
             <p className="mt-5">
-              <button type="button" onClick={breakGate} disabled={out >= 0} className="btn cursor-pointer" title="Take this integration down for a few seconds (B)">
+              <button type="button" onClick={() => breakGate()} disabled={out >= 0} className="btn cursor-pointer" title="Take this integration down for a few seconds (B)">
                 {out >= 0 ? "Recovering" : "Break this gate"}
               </button>
             </p>

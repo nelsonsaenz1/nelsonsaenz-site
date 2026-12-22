@@ -1,9 +1,9 @@
 "use client";
 
-import { Billboard, Edges, RoundedBox, Stars, useTexture } from "@react-three/drei";
+import { Billboard, Edges, PerformanceMonitor, RoundedBox, Stars, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
-import { Suspense, useLayoutEffect, useMemo, useRef, type RefObject } from "react";
+import { Suspense, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { integrations } from "@/lib/content";
 import { BROWSER, FUNNEL, GATES, LOOP, PAD, PHONE, TOWER, WIRES, BEAT, beatT, camera as keys, curve, span, stops, wireAt, type Load } from "@/lib/ride";
@@ -597,6 +597,18 @@ function Switchboard({ load }: { load: RefObject<Load> }) {
         const row = ROWS[i % 3]!;
         return (
           <group key={i} position={wireAt(i)}>
+            {/* An unseen block around the gate, so it is easy to click. Clicking a gate breaks it. */}
+            <mesh
+              onClick={(e) => {
+                e.stopPropagation();
+                load.current.breakGate?.(i);
+              }}
+              onPointerOver={() => { document.body.style.cursor = "pointer"; }}
+              onPointerOut={() => { document.body.style.cursor = ""; }}
+            >
+              <boxGeometry args={[3, 3, 1.4]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
             <mesh rotation={[0, 0, Math.PI / 4]}>
               <torusGeometry args={[1.5, 0.035, 6, 4]} />
               <meshBasicMaterial ref={(m) => { rings.current[i] = m; }} toneMapped={false} />
@@ -701,8 +713,29 @@ function Launch() {
 }
 
 export default function Scene({ progress, pov, lite, load, onReady }: { progress: RefObject<number>; pov: RefObject<boolean>; lite: boolean; load: RefObject<Load>; onReady: () => void }) {
+  /* Draw a little softer when the frame rate stays low, and go back up when it recovers. After a second drop, stay soft.
+     The first seconds are ignored, because shaders compile then and every machine is slow. */
+  const [sharp, setSharp] = useState(true);
+  const born = useRef(0);
+  const drops = useRef(0);
+  const isSharp = useRef(true);
+  const soften = () => {
+    if (!isSharp.current || !born.current || performance.now() - born.current < 6000) return;
+    drops.current++;
+    isSharp.current = false;
+    setSharp(false);
+  };
+  const sharpen = () => {
+    if (isSharp.current || drops.current > 1) return;
+    isSharp.current = true;
+    setSharp(true);
+  };
   return (
-    <Canvas dpr={[1, lite ? 1.5 : 1.75]} camera={{ fov: 46, near: 0.1, far: 400, position: [0, 42.5, 17] }} gl={{ antialias: !lite, powerPreference: "high-performance" }} onCreated={() => requestAnimationFrame(onReady)}>
+    <Canvas dpr={[1, sharp ? (lite ? 1.5 : 1.75) : 1.25]} camera={{ fov: 46, near: 0.1, far: 400, position: [0, 42.5, 17] }} gl={{ antialias: !lite, powerPreference: "high-performance" }} onCreated={() => {
+      born.current = performance.now();
+      requestAnimationFrame(onReady);
+    }}>
+      <PerformanceMonitor bounds={() => [38, 55]} onDecline={soften} onIncline={sharpen} />
       <color attach="background" args={["#040407"]} />
       <fog attach="fog" args={["#040407", 38, 160]} />
       <ambientLight intensity={0.6} />

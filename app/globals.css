@@ -196,7 +196,8 @@ li:last-child > .ride-dot::before { left: auto; right: 0; }
 .ride-dock { position: absolute; z-index: 10; right: var(--gutter); bottom: calc(4.75rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-3); }
 .ride-hud { text-align: right; line-height: 1.6; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.75rem; letter-spacing: 0.06em; color: #8b8b94; white-space: pre; font-variant-numeric: tabular-nums; }
 @media (max-width: 48rem) {
-  .ride-hud { display: none; }
+  .ride-hud { order: 2; white-space: nowrap; font-size: 0.6875rem; letter-spacing: 0.03em; line-height: 1; }
+  .ride-hud > span:last-child { display: none; }
   .ride-dock { top: 4.5rem; bottom: auto; }
 }
 /* Phones. The chip's own display rule beats the utility class, so hide the desktop-only chips here. */

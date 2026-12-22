@@ -146,6 +146,8 @@ export type Load = {
   /** Seconds each integration gate stays down. Zero means it is up. */
   down: Float32Array;
   onBeat?: (i: number) => void;
+  /** Set by the page. The scene calls it when a gate is clicked. */
+  breakGate?: (g: number) => void;
 };
 /** How long a broken gate stays down, in seconds. */
 export const OUTAGE = 7;
