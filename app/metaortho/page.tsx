@@ -15,8 +15,8 @@ const pipeline = [
   ["Assessment", "A typed question graph that branches as you answer"],
   ["Scoring", "Plain rules that map answers to a tier and flags"],
   ["Postgres", "Submissions stored under row-level security"],
-  ["Edge function", "Fired by a database webhook on every insert"],
-  ["Slack and email", "Physicians are alerted and the patient gets a reply"],
+  ["Edge function", "Fired by a database webhook when someone asks for a consult"],
+  ["Slack and email", "The team is alerted, and people who opt in get a welcome email"],
 ];
 
 export default function MetaOrthoPage() {
@@ -31,7 +31,7 @@ export default function MetaOrthoPage() {
           figures={[
             ["28", "biomarkers rolled into one 0 to 100 score"],
             ["6", "body systems behind that score"],
-            ["19,000", "lines of TypeScript"],
+            ["14,800", "lines of TypeScript"],
           ]}
           links={[
             { label: "Try the assessment", href: `${links.metaortho}/assessment` },
@@ -50,7 +50,7 @@ export default function MetaOrthoPage() {
           />
         </Section>
 
-        <Section title="From an answer to a physician’s inbox" intro="The path one assessment takes.">
+        <Section title="From an answer to a consult request" intro="The path from the first question to a request the team sees.">
           <ol className="grid gap-3 md:grid-cols-5">
             {pipeline.map(([name, sub], i) => (
               <li key={name} className="node !min-h-0 !p-4">
@@ -70,7 +70,7 @@ export default function MetaOrthoPage() {
             />
             <div>
               <h3 className="t-sub">One question per screen</h3>
-              <p className="mute mt-3 max-w-[40ch]">The graph decides what to ask next. Recorded in October 2026 with example answers.</p>
+              <p className="mute mt-3 max-w-[40ch]">The graph decides what to ask next. Recorded in December 2026 with example answers.</p>
             </div>
           </div>
         </Section>
