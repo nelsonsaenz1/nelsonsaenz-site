@@ -7,16 +7,16 @@ import { center, curve, LEN, R, ringAt, RINGS, stops, UP, WATER } from "@/lib/ri
 import { blocked, mix } from "./kit";
 import { boards, GATE, WARM, world } from "./world";
 import { live, signs, UNIT } from "./signs";
-import { FADE, HAZE, hazed, rig, sky, SKY, TONES } from "./state";
+import { FADE, HAZE, hazed, rig, sky, SKY, surfaced, TONES } from "./state";
 
 /**
  * Draws the places and the few things in them that move. Each moving thing has
  * one job and they take turns, so nothing on the ride competes with the marble.
  */
 
-/* Shared by every mesh of a kind. Both fade into the sky with distance. */
-const LIT = hazed(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: TONES }));
-const BRIGHT = hazed(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }));
+/* Shared by every mesh of a kind. All fade into the sky with distance, and the first two draw what each box is made of. */
+const LIT = surfaced(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: TONES }));
+const BRIGHT = surfaced(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), true);
 const GLOW = hazed(new THREE.MeshBasicMaterial({ toneMapped: false }));
 const GOLD = hazed(new THREE.MeshToonMaterial({ color: stops[6]!.horizon, gradientMap: TONES }));
 const lit = <primitive object={LIT} attach="material" />;
@@ -110,7 +110,7 @@ function Lamps({ tall }: { tall: boolean }) {
   });
   return (
     <instancedMesh ref={ref} args={[undefined, undefined, spots.length]} frustumCulled={false}>
-      <boxGeometry args={[0.32, 0.32, 0.32]} />
+      <boxGeometry args={[0.24, 0.34, 0.24]} />
       {glow}
     </instancedMesh>
   );
@@ -180,7 +180,7 @@ function Hoops({ tall }: { tall: boolean }) {
   return (
     <>
       <instancedMesh ref={hoops} args={[undefined, undefined, RINGS]} frustumCulled={false}>
-        <torusGeometry args={[1.25, 0.055, 4, 28]} />
+        <torusGeometry args={[1.25, 0.055, 10, 64]} />
         {glow}
       </instancedMesh>
       <instancedMesh ref={wires} args={[undefined, undefined, RINGS]} frustumCulled={false}>
@@ -196,7 +196,7 @@ function Gate() {
   const { position, quaternion } = useMemo(() => ({ position: curve.getPointAt(GATE), quaternion: new THREE.Quaternion().setFromUnitVectors(FORWARD, curve.getTangentAt(GATE)) }), []);
   return (
     <mesh position={position} quaternion={quaternion}>
-      <torusGeometry args={[3.2, 0.17, 4, 40]} />
+      <torusGeometry args={[3.2, 0.17, 12, 96]} />
       <primitive object={GOLD} attach="material" />
     </mesh>
   );
@@ -215,7 +215,7 @@ function Train() {
   });
   return (
     <group ref={ref}>
-      <mesh geometry={t.cars}>{lit}</mesh>
+      <mesh geometry={t.cars} castShadow>{lit}</mesh>
       <mesh geometry={t.lit}>{bright}</mesh>
     </group>
   );
@@ -245,9 +245,9 @@ function Robots() {
   });
   return (
     <>
-      <mesh ref={scout} geometry={r.scout.geometry} position={r.scout.at}>{lit}</mesh>
-      <mesh ref={climber} geometry={r.climber.geometry} position={r.climber.at}>{lit}</mesh>
-      <mesh ref={carrier} geometry={r.carrier.geometry} position={r.carrier.from}>{lit}</mesh>
+      <mesh castShadow ref={scout} geometry={r.scout.geometry} position={r.scout.at}>{lit}</mesh>
+      <mesh castShadow ref={climber} geometry={r.climber.geometry} position={r.climber.at}>{lit}</mesh>
+      <mesh castShadow ref={carrier} geometry={r.carrier.geometry} position={r.carrier.from}>{lit}</mesh>
     </>
   );
 }
@@ -283,9 +283,13 @@ export function Places({ tall }: { tall: boolean }) {
   const b = boards(tall);
   return (
     <>
-      <mesh geometry={w.solid} frustumCulled={false}>{lit}</mesh>
-      <mesh geometry={w.glow} frustumCulled={false}>{bright}</mesh>
-      <mesh geometry={b.solid} frustumCulled={false}>{lit}</mesh>
+      {w.parts.map((part, i) => (
+        <group key={i}>
+          <mesh geometry={part.solid} castShadow receiveShadow>{lit}</mesh>
+          <mesh geometry={part.glow}>{bright}</mesh>
+        </group>
+      ))}
+      <mesh geometry={b.solid} frustumCulled={false} castShadow receiveShadow>{lit}</mesh>
       <Skyline />
       <Screens />
       <Lamps tall={tall} />

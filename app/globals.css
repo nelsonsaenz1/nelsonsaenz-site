@@ -205,10 +205,8 @@ body {
 }
 .ride-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 600ms steps(6); }
 .ride-canvas[data-ready="true"] { opacity: 1; }
-/* The picture is drawn small. Scaled up, each of its pixels stays a hard square. */
-.ride-canvas canvas { image-rendering: pixelated; }
 
-/* The signs are page elements, so they stay sharp while the world behind them is in big pixels. The scene lays each one on its board with one matrix, so its top left corner is the origin. Nothing here moves or changes a logo. */
+/* The signs are page elements. The scene lays each one on its board with one matrix, so its top left corner is the origin. Nothing here moves or changes a logo. */
 .ride-signs { position: absolute; inset: 0; z-index: 1; isolation: isolate; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 600ms steps(6); }
 .ride-signs[data-ready="true"] { opacity: 1; }
 .sign { position: absolute; left: 0; top: 0; transform-origin: 0 0; visibility: hidden; pointer-events: auto; color: #0b0a1c; }
@@ -218,7 +216,12 @@ body {
 .sign-art[data-mark] { background: var(--ink); mask: var(--mark) center / contain no-repeat; }
 .sign-word { font-family: var(--font-pixel); font-weight: 500; font-size: 64px; line-height: 1; text-transform: uppercase; white-space: nowrap; }
 .sign[data-kind="named"] .sign-art { height: 86%; }
+.sign[data-name="Banner"] .sign-art { width: 100%; aspect-ratio: auto; background-size: cover; }
 .sign[data-kind="named"] .sign-word { font-size: 58px; }
+/* Office Hours: a dark sign lit from inside. The mark keeps its own color and shape. The light is in the board and the lettering. */
+.sign[data-name="Office Hours"] { gap: 40px; color: #f4f1ff; background: radial-gradient(ellipse at 50% 50%, #1c2470 0%, #0b0a1c 78%); box-shadow: inset 0 0 0 5px #4d6dff, inset 0 0 0 9px #0b0a1c, inset 0 0 46px #4d6dff88; }
+.sign[data-name="Office Hours"] .sign-art { height: 64%; }
+.sign[data-name="Office Hours"] .sign-word { font-size: 84px; letter-spacing: 0.06em; text-shadow: 0 0 18px #7f97ff, 0 0 44px #4d6dffcc; }
 .sign[data-kind="word"] .sign-word { font-size: 78px; letter-spacing: 0.04em; }
 /* A service with no icon shows its name, small enough to fit its plate. */
 .sign[data-name][data-kind="word"]:not([data-name="Glacwell"]) .sign-word { line-height: 1.08; letter-spacing: 0; white-space: normal; text-align: center; }

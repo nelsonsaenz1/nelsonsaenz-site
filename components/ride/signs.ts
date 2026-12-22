@@ -3,8 +3,8 @@ import { integrations, links } from "@/lib/content";
 import { RINGS } from "@/lib/ride";
 
 /**
- * What is printed on the signs along the ride. The world is drawn in big pixels,
- * but a logo should be exact, so each one is a normal page element that the scene
+ * What is printed on the signs along the ride. A logo should be exact, so each
+ * one is a normal page element that the scene
  * lays flat on its board every frame, in true perspective. `Ride` puts the elements
  * on the page, `Scene` moves them, and `world.ts` says where each board stands.
  * A logo is shown as its owner draws it. It is never tinted and never animated.
@@ -39,13 +39,17 @@ export type Sign = {
  */
 const ICONS = [null, null, null, "supabase", "openrouter", null, "expo", "posthog", null, "rakuten", "pinterest", "resend", null, "githubactions", "vercel"];
 const INK = "#0b1f19";
+/** True when public/banner.jpg exists. `next.config.ts` checks. */
+export const BANNER = process.env.NEXT_PUBLIC_BANNER === "1";
 
 export const signs: Sign[] = [
   { id: "cinch", name: "Cinch", w: 4.4, h: 4.4, art: { kind: "image", src: "/cinch/icon.png" }, href: "/cinch" },
   { id: "cinch-tile", name: "Cinch", w: 1.02, h: 1.02, art: { kind: "image", src: "/cinch/icon.png" } },
   { id: "metaortho", name: "MetaOrtho", w: 6.6, h: 3.5, art: { kind: "dial", src: "/logos/metaortho-navy.svg", ink: "#0a2633" }, href: "/metaortho" },
-  { id: "officehours", name: "Office Hours", w: 5.6, h: 1.45, art: { kind: "named", src: "/logos/officehours.svg", ink: "#4d6dff", text: "Office Hours" }, href: "/agents" },
-  { id: "glacwell", name: "Glacwell", w: 4.6, h: 0.95, art: { kind: "word", text: "Glacwell" } },
+  /* A wide picture of my own, on a rooftop billboard. It is only there when the file is. */
+  ...(BANNER ? [{ id: "banner", name: "Banner", w: 12, h: 3, art: { kind: "image", src: "/banner.jpg" } } satisfies Sign] : []),
+  { id: "officehours", name: "Office Hours", w: 8.2, h: 1.9, art: { kind: "named", src: "/logos/officehours.svg", ink: "#4d6dff", text: "Office Hours" }, href: "/agents" },
+  { id: "glacwell", name: "Glacwell", w: 5.2, h: 1.07, art: { kind: "word", text: "Glacwell" } },
   ...Array.from({ length: RINGS }, (_, i): Sign => {
     const name = integrations[i]![0];
     const icon = ICONS[i];

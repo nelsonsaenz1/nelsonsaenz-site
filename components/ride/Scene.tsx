@@ -9,10 +9,11 @@ import { live } from "./signs";
 import { HAZE, hazed, mist, palette, rig, sky, SKY, TONES } from "./state";
 
 /**
- * One rail over still water, drawn the way an old console would draw it: a small
- * picture scaled up with hard pixels, a sky in flat bands, three tones of shade.
- * The sky is a formula, so the water reflects it exactly and its colors can change
- * from level to level. The places along the rail are in `Places.tsx`.
+ * One rail over still water, drawn at the screen's full sharpness. The light is
+ * flat, in three tones, like a drawing, and it casts real shadows, so a window
+ * sits back in its wall and a cornice throws a line under itself. The sky is a
+ * formula, so the water reflects it exactly and its colors can change from level
+ * to level. The places along the rail are in `Places.tsx`.
  */
 
 const CREAM = "#e9dcc0";
@@ -71,18 +72,20 @@ function Water() {
             vec3 toEye = cameraPosition - vW;
             float d = length(toEye);
             vec3 V = toEye / d;
-            /* A mirror, with each row of pixels slid a little sideways. */
+            /* A mirror, stirred by low ripples that run across the rail. They flatten out with distance, before they could shimmer. */
             vec3 Rf = reflect(-V, vec3(0.0, 1.0, 0.0));
-            Rf.x += sin(floor(gl_FragCoord.y) * 0.9 + uTime * 1.2) * 0.018;
+            float calm = 1.0 - smoothstep(0.25, 1.1, fwidth(vW.z) * 1.7);
+            Rf.x += (sin(vW.z * 1.7 + uTime * 1.1) * 0.6 + sin(vW.z * 3.9 + vW.x * 0.6 - uTime * 0.8) * 0.4) * 0.02 * calm;
             vec3 c = blend(uDeep, sky(normalize(Rf), gl_FragCoord.xy), 0.4);
             /* Glints: short dashes on the surface that blink on and off. */
-            vec2 cell = floor(vec2(vW.x * 0.3, vW.z * 1.2));
+            vec2 g = vec2(vW.x * 0.3, vW.z * 1.2);
+            vec2 cell = floor(g);
             float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-            float on = step(0.972, h) * step(0.5, fract(h * 37.0 + uTime * 0.3)) * smoothstep(110.0, 24.0, d);
+            vec2 in2 = abs(fract(g) - 0.5);
+            float on = step(0.972, h) * step(0.5, fract(h * 37.0 + uTime * 0.3)) * smoothstep(110.0, 24.0, d) * (1.0 - smoothstep(0.3, 0.5, in2.x)) * (1.0 - smoothstep(0.2, 0.45, in2.y));
             c = mix(c, uGlow, on * 0.7);
-            /* Far water steps toward the horizon's color. */
+            /* Far water takes the horizon's color. */
             float f = 1.0 - exp(-d * 0.0034);
-            f = floor(f * 5.0 + 0.5 + (bayer4(gl_FragCoord.xy) - 0.5) * 0.22) / 5.0;
             gl_FragColor = vec4(blend(c, blend(uHorizon, uDeep, 0.6), clamp(f, 0.0, 1.0)), 1.0);
             #include <colorspace_fragment>
           }`}
@@ -130,8 +133,8 @@ function Rail() {
       }
     }
     return {
-      left: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a), n * 2, 0.09, 4),
-      right: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(b), n * 2, 0.09, 4),
+      left: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(a), n * 2, 0.09, 10),
+      right: new THREE.TubeGeometry(new THREE.CatmullRomCurve3(b), n * 2, 0.09, 10),
       ties: tieM,
       posts: postM,
     };
@@ -149,13 +152,13 @@ function Rail() {
   const frame = toon(FRAME);
   return (
     <group>
-      <mesh geometry={left}>{mat}</mesh>
-      <mesh geometry={right}>{mat}</mesh>
-      <instancedMesh ref={tieRef} args={[undefined, undefined, ties.length]} frustumCulled={false}>
+      <mesh geometry={left} castShadow receiveShadow>{mat}</mesh>
+      <mesh geometry={right} castShadow receiveShadow>{mat}</mesh>
+      <instancedMesh ref={tieRef} args={[undefined, undefined, ties.length]} frustumCulled={false} castShadow receiveShadow>
         <boxGeometry args={[0.84, 0.08, 0.14]} />
         {frame}
       </instancedMesh>
-      <instancedMesh ref={postRef} args={[undefined, undefined, posts.length]} frustumCulled={false}>
+      <instancedMesh ref={postRef} args={[undefined, undefined, posts.length]} frustumCulled={false} castShadow receiveShadow>
         <boxGeometry args={[0.14, 1, 0.14]} />
         {frame}
       </instancedMesh>
@@ -217,7 +220,7 @@ function Sparks() {
 }
 
 /** The marble, the camera that follows it, and the light, all driven from one place each frame. */
-function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObject<boolean> }) {
+function Marble({ progress, wide, shadows }: { progress: RefObject<number>; wide: RefObject<boolean>; shadows: number }) {
   const ball = useRef<THREE.Mesh>(null);
   const edge = useRef<THREE.Mesh>(null);
   const shade = useRef<THREE.Mesh>(null);
@@ -227,6 +230,7 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
       p: new THREE.Vector3(),
       t: new THREE.Vector3(),
       side: new THREE.Vector3(),
+      sun: new THREE.Vector3(),
       axis: new THREE.Vector3(),
       eye: new THREE.Vector3(),
       look: new THREE.Vector3(),
@@ -317,44 +321,49 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
     sky.uGlow.value.copy(a.accent).lerp(b.accent, mix);
     sky.uDeep.value.copy(a.deep).lerp(b.deep, mix);
     sky.uTime.value = clock.elapsedTime;
-    sky.uPx.value = ((camera as THREE.PerspectiveCamera).fov * Math.PI) / 180 / gl.domElement.height;
+    sky.uPx.value = (((camera as THREE.PerspectiveCamera).fov * Math.PI) / 180 / gl.domElement.clientHeight) * 1.5;
     mist.copy(sky.uHorizon.value).lerp(sky.uDeep.value, 0.3);
     if (scene.fog) (scene.fog as THREE.FogExp2).color.copy(mist);
-    /* The light rides with the camera, up and to the left, so every object is shaded the same way wherever the rail turns. */
+    /* The light rides with the camera, up and to the left, so every object is shaded the same way wherever the rail turns. Its shadows cover the stretch of the world around the marble. */
     if (lamp.current) {
-      lamp.current.position.copy(camera.position).addScaledVector(UP, 14).addScaledVector(v.side, -9);
-      lamp.current.target.position.copy(v.p).addScaledVector(v.t, 6);
+      v.sun.copy(v.p).addScaledVector(v.t, 6).sub(camera.position).addScaledVector(UP, -14).addScaledVector(v.side, 9).normalize();
+      lamp.current.target.position.copy(v.p).addScaledVector(v.t, 26);
+      lamp.current.position.copy(lamp.current.target.position).addScaledVector(v.sun, -150);
       lamp.current.target.updateMatrixWorld();
     }
   });
   return (
     <>
       <ambientLight intensity={1.5} />
-      <directionalLight ref={lamp} intensity={1.75} />
+      <directionalLight ref={lamp} intensity={1.75} castShadow={shadows > 0} shadow-mapSize={[shadows || 1024, shadows || 1024]} shadow-bias={-0.0004} shadow-normalBias={0.035}>
+        <orthographicCamera attach="shadow-camera" args={[-52, 52, 46, -46, 20, 320]} />
+      </directionalLight>
       <mesh ref={shade}>
         <circleGeometry args={[0.5, 20]} />
         <meshBasicMaterial color="#0b0a1c" transparent opacity={0.45} depthWrite={false} toneMapped={false} fog={false} />
       </mesh>
       {/* A dark shell a little larger than the marble gives it a drawn outline. */}
       <mesh ref={edge} scale={1.09}>
-        <sphereGeometry args={[R, 24, 16]} />
+        <sphereGeometry args={[R, 48, 32]} />
         <meshBasicMaterial color="#0b0a1c" side={THREE.BackSide} toneMapped={false} fog={false} />
       </mesh>
-      <mesh ref={ball}>
-        <sphereGeometry args={[R, 40, 28]} />
+      <mesh ref={ball} castShadow>
+        <sphereGeometry args={[R, 64, 40]} />
         <shaderMaterial
           uniforms={sky}
           vertexShader={WORLD}
           fragmentShader={`${SKY}
             varying vec3 vN; varying vec3 vO;
             void main() {
-              /* Lit from the camera's upper left in three flat tones, with one square of shine. */
+              /* Lit from the camera's upper left, with a rim of sky on the dark side and one point of shine. */
               vec3 N = normalize(mat3(viewMatrix) * normalize(vN));
-              float l = dot(N, normalize(vec3(-0.45, 0.7, 0.55))) + (bayer4(gl_FragCoord.xy) - 0.5) * 0.1;
-              float tone = l > 0.55 ? 1.0 : (l > 0.05 ? 0.8 : 0.58);
-              vec3 body = mix(vec3(0.97, 0.94, 0.88), uTop, step(abs(vO.y), 0.19));
+              float l = dot(N, normalize(vec3(-0.45, 0.7, 0.55)));
+              float tone = mix(0.56, 1.0, smoothstep(-0.25, 0.75, l));
+              float stripe = 1.0 - smoothstep(0.17, 0.2, abs(vO.y));
+              vec3 body = mix(vec3(0.97, 0.94, 0.88), uTop, stripe);
               vec3 c = body * tone;
-              if (dot(N, normalize(vec3(-0.5, 0.62, 0.6))) > 0.97) c = vec3(1.0);
+              c += uHorizon * 0.22 * pow(1.0 - max(N.z, 0.0), 3.0);
+              c = mix(c, vec3(1.0), smoothstep(0.955, 0.985, dot(N, normalize(vec3(-0.5, 0.62, 0.6)))));
               gl_FragColor = vec4(c, 1.0);
               #include <colorspace_fragment>
             }`}
@@ -364,7 +373,7 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
   );
 }
 
-/** Watches the frame rate. If the device cannot keep up, it asks for bigger pixels, which cost less to draw. */
+/** Watches the frame rate. If the device cannot keep up, it asks for a lighter picture. */
 function Pace({ onSlow }: { onSlow: () => void }) {
   const st = useRef({ t: 0, n: 0, slow: 0 });
   useFrame((_, delta) => {
@@ -384,14 +393,14 @@ function Pace({ onSlow }: { onSlow: () => void }) {
 }
 
 export default function Scene({ progress, wide, onReady }: { progress: RefObject<number>; wide: RefObject<boolean>; onReady: () => void }) {
-  /* The picture is drawn small and scaled up by a whole number, so every pixel stays a clean square: 2 on a phone, 3 on a laptop, 4 on a big screen. A slow device gets one or two sizes bigger, and remembers it. */
-  const [px, setPx] = useState(3);
-  const [extra, setExtra] = useState(0);
+  /* The picture is drawn at the screen's own sharpness, up to two drawn pixels for each one on the page. A device that cannot keep up gets a lighter picture in two steps, and remembers it: first softer shadows and fewer pixels, then no shadows. */
+  const [sharp, setSharp] = useState(1);
+  const [light, setLight] = useState(0);
   const [tall, setTall] = useState(false);
   useEffect(() => {
-    setExtra(Math.min(2, Number(localStorage.getItem("ride-pixels")) || 0));
+    setLight(Math.min(2, Number(localStorage.getItem("ride-light")) || 0));
     const fit = () => {
-      setPx(Math.min(4, Math.max(2, Math.round(Math.sqrt(innerWidth * innerHeight) / 330))));
+      setSharp(Math.min(2, devicePixelRatio || 1));
       setTall(innerWidth <= innerHeight);
     };
     fit();
@@ -399,18 +408,20 @@ export default function Scene({ progress, wide, onReady }: { progress: RefObject
     return () => removeEventListener("resize", fit);
   }, []);
   const slower = () =>
-    setExtra((e) => {
+    setLight((e) => {
       const next = Math.min(2, e + 1);
-      localStorage.setItem("ride-pixels", String(next));
+      localStorage.setItem("ride-light", String(next));
       return next;
     });
+  const dpr = light === 0 ? sharp : light === 1 ? Math.min(sharp, 1.5) : Math.min(sharp, 1);
+  const shadows = light === 2 ? 0 : light === 1 || tall ? 2048 : 4096;
   return (
-    <Canvas flat dpr={1 / (px + extra)} camera={{ fov: 42, near: 0.1, far: 2000, position: [0, 24, 14] }} gl={{ antialias: false, powerPreference: "high-performance" }} onCreated={() => requestAnimationFrame(onReady)}>
+    <Canvas flat shadows="soft" dpr={dpr} camera={{ fov: 42, near: 0.1, far: 2000, position: [0, 24, 14] }} gl={{ antialias: true, powerPreference: "high-performance" }} onCreated={() => requestAnimationFrame(onReady)}>
       <fogExp2 attach="fog" args={[stops[0]!.horizon, HAZE]} />
       <Sky />
       <Water />
       <Rail />
-      <Marble progress={progress} wide={wide} />
+      <Marble progress={progress} wide={wide} shadows={shadows} />
       <Places tall={tall} />
       <Signs tall={tall} />
       <Fireworks />

@@ -2,9 +2,10 @@ import * as THREE from "three";
 import { curve, LEN, UP, WATER } from "@/lib/ride";
 
 /**
- * The building kit. Every place on the ride is made of plain boxes, and all the
- * boxes of one kind are joined into a single mesh colored per corner, so a whole
- * street costs one draw. The picture is drawn small, so boxes are all it needs.
+ * The building kit. Every place on the ride is made of boxes, tens of thousands
+ * of them, and all the boxes of one kind are joined into a single mesh, so a whole
+ * street costs one draw. Each box carries its color and what it is made of, and
+ * the surface shader in `state.ts` draws the bricks, stones or planks on it.
  */
 
 /** A level patch to build on. x runs to the right of the rail, y up, z along it. */
@@ -34,6 +35,20 @@ export function sub(f: Frame, dx: number, dy: number, dz: number, turn = 0): Fra
   return { o, y: f.y, ...turned(f.x, f.z, turn) };
 }
 
+/** A patch tipped over about its own z, the way a clock hand turns. Arch stones, braces and stair rails are built on these. */
+export function tilt(f: Frame, dx: number, dy: number, dz: number, angle: number): Frame {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return { o: point(f, dx, dy, dz), x: f.x.clone().multiplyScalar(c).addScaledVector(f.y, s), y: f.y.clone().multiplyScalar(c).addScaledVector(f.x, -s), z: f.z };
+}
+
+/** A patch tipped about its own x, like a ramp: awnings and pitched roofs. */
+export function ramp(f: Frame, dx: number, dy: number, dz: number, angle: number): Frame {
+  const c = Math.cos(angle);
+  const s = Math.sin(angle);
+  return { o: point(f, dx, dy, dz), x: f.x, y: f.y.clone().multiplyScalar(c).addScaledVector(f.z, s), z: f.z.clone().multiplyScalar(c).addScaledVector(f.y, -s) };
+}
+
 /** A point inside a patch. */
 export const point = (f: Frame, dx: number, dy: number, dz: number) => f.o.clone().addScaledVector(f.x, dx).addScaledVector(f.y, dy).addScaledVector(f.z, dz);
 
@@ -54,6 +69,19 @@ export const dice = (seed: number) => {
 };
 
 const PAIRS = [[-1, -1], [1, -1], [1, 1], [-1, 1]] as const;
+/* For each face of a box, the two directions that run across it. On a side face the second one is up. */
+const ACROSS = [[2, 1], [0, 2], [0, 1]] as const;
+
+/** What a box is made of. The surface shader draws each differently. */
+export const PLAIN = 0;
+export const BRICK = 1;
+export const STONE = 2;
+export const COBBLE = 3;
+export const PLANK = 4;
+export const ICE = 5;
+export const GLASS = 6;
+/** Plain, with no line drawn along its edges. */
+export const FLAT = 7;
 
 /** A box big enough to hide a sign: its middle, its three directions, and half its size along each. */
 export type Block = { c: THREE.Vector3; axes: THREE.Vector3[]; half: number[]; reach: number };
@@ -86,50 +114,109 @@ export function blocked(b: Block, a: THREE.Vector3, to: THREE.Vector3) {
 export class Build {
   /** The boxes in this build that are big enough to hide a sign. */
   blocks: Block[] = [];
-  private pos: number[] = [];
-  private nor: number[] = [];
-  private col: number[] = [];
-  private uv: number[] = [];
+  /** How many boxes it holds. */
+  count = 0;
+  private n = 0;
+  private m = 0;
+  private cap = 4096;
+  private pos = new Float32Array(this.cap * 3);
+  private nor = new Int8Array(this.cap * 3);
+  private col = new Uint16Array(this.cap * 3);
+  private face = new Float32Array(this.cap * 4);
+  private made = new Uint8Array(this.cap * 2);
+  private idx = new Uint32Array((this.cap * 3) / 2);
 
-  /** A box centered at a spot in a patch: w across, h up, d along. */
-  box(f: Frame, cx: number, cy: number, cz: number, w: number, h: number, d: number, color: string) {
+  private grow() {
+    this.cap *= 2;
+    const more = <T extends Float32Array | Int8Array | Uint16Array | Uint8Array | Uint32Array>(old: T, size: number) => {
+      const next = new (old.constructor as new (n: number) => T)(size);
+      next.set(old);
+      return next;
+    };
+    this.pos = more(this.pos, this.cap * 3);
+    this.nor = more(this.nor, this.cap * 3);
+    this.col = more(this.col, this.cap * 3);
+    this.face = more(this.face, this.cap * 4);
+    this.made = more(this.made, this.cap * 2);
+    this.idx = more(this.idx, (this.cap * 3) / 2);
+  }
+
+  /** A box centered at a spot in a patch: w across, h up, d along. `kind` is what it is made of, and `seed` makes one window differ from the next. */
+  box(f: Frame, cx: number, cy: number, cz: number, w: number, h: number, d: number, color: string, kind = PLAIN, seed = 0) {
+    if (this.n + 24 > this.cap) this.grow();
     const c = tone(color);
-    const axes = [f.x, f.y, f.z];
-    const half = [w / 2, h / 2, d / 2];
-    const mid = point(f, cx, cy, cz);
-    if ([w, h, d].sort((p, q) => p - q)[1]! >= 1.5) this.blocks.push({ c: mid, axes: axes.map((a) => a.clone()), half, reach: Math.hypot(w, h, d) / 2 });
-    const ab = new THREE.Vector3();
-    const ac = new THREE.Vector3();
+    const A = [f.x, f.y, f.z];
+    const H = [w / 2, h / 2, d / 2];
+    const mx = f.o.x + f.x.x * cx + f.y.x * cy + f.z.x * cz;
+    const my = f.o.y + f.x.y * cx + f.y.y * cy + f.z.y * cz;
+    const mz = f.o.z + f.x.z * cx + f.y.z * cy + f.z.z * cz;
+    if (w + h + d - Math.max(w, h, d) - Math.min(w, h, d) >= 1.8) this.blocks.push({ c: new THREE.Vector3(mx, my, mz), axes: A.map((a) => a.clone()), half: H, reach: Math.hypot(w, h, d) / 2 });
+    const { pos, nor, col, face, made, idx } = this;
     for (let a = 0; a < 3; a++) {
-      const b = (a + 1) % 3;
-      const e = (a + 2) % 3;
+      const [b, e] = ACROSS[a]!;
+      const X = A[a]!;
+      const B = A[b]!;
+      const E = A[e]!;
+      /* Wind each face so it shows from outside, whichever way the patch is turned. */
+      const out = (B.y * E.z - B.z * E.y) * X.x + (B.z * E.x - B.x * E.z) * X.y + (B.x * E.y - B.y * E.x) * X.z;
       for (const s of [-1, 1]) {
-        const n = axes[a]!.clone().multiplyScalar(s);
-        const q = PAIRS.map(([i, j]) => mid.clone().addScaledVector(axes[a]!, s * half[a]!).addScaledVector(axes[b]!, i * half[b]!).addScaledVector(axes[e]!, j * half[e]!));
-        /* Wind each face so it shows from outside, whichever way the patch is turned. */
-        const flip = ab.subVectors(q[1]!, q[0]!).cross(ac.subVectors(q[2]!, q[0]!)).dot(n) < 0;
-        for (const k of flip ? [0, 2, 1, 0, 3, 2] : [0, 1, 2, 0, 2, 3]) {
-          this.pos.push(q[k]!.x, q[k]!.y, q[k]!.z);
-          this.nor.push(n.x, n.y, n.z);
-          this.col.push(c.r, c.g, c.b);
-          this.uv.push(PAIRS[k]![0] * 0.5 + 0.5, PAIRS[k]![1] * 0.5 + 0.5);
+        const base = this.n;
+        for (const [i, j] of PAIRS) {
+          const o = this.n * 3;
+          pos[o] = mx + X.x * s * H[a]! + B.x * i * H[b]! + E.x * j * H[e]!;
+          pos[o + 1] = my + X.y * s * H[a]! + B.y * i * H[b]! + E.y * j * H[e]!;
+          pos[o + 2] = mz + X.z * s * H[a]! + B.z * i * H[b]! + E.z * j * H[e]!;
+          nor[o] = Math.round(X.x * s * 127);
+          nor[o + 1] = Math.round(X.y * s * 127);
+          nor[o + 2] = Math.round(X.z * s * 127);
+          col[o] = Math.round(c.r * 65535);
+          col[o + 1] = Math.round(c.g * 65535);
+          col[o + 2] = Math.round(c.b * 65535);
+          /* Where this corner is on its face, and how big the face is, so the shader can draw a line along every edge. */
+          const q = this.n * 4;
+          face[q] = (i + 1) * H[b]!;
+          face[q + 1] = (j + 1) * H[e]!;
+          face[q + 2] = 2 * H[b]!;
+          face[q + 3] = 2 * H[e]!;
+          made[this.n * 2] = kind;
+          made[this.n * 2 + 1] = seed & 255;
+          this.n++;
         }
+        idx.set(out * s < 0 ? [base, base + 2, base + 1, base, base + 3, base + 2] : [base, base + 1, base + 2, base, base + 2, base + 3], this.m);
+        this.m += 6;
       }
     }
+    this.count++;
   }
 
   /** A box whose top is at a height in the patch and whose foot stands in the water. */
-  pile(f: Frame, cx: number, cz: number, w: number, d: number, top: number, color: string) {
+  pile(f: Frame, cx: number, cz: number, w: number, d: number, top: number, color: string, kind = PLAIN) {
     const h = f.o.y + top - (WATER - 0.8);
-    this.box(f, cx, top - h / 2, cz, w, h, d, color);
+    this.box(f, cx, top - h / 2, cz, w, h, d, color, kind);
   }
 
-  /** A flat sheet facing back down the rail, w across and h up, with a number carried on every corner. */
+  geometry() {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute("position", new THREE.BufferAttribute(this.pos.slice(0, this.n * 3), 3));
+    g.setAttribute("normal", new THREE.BufferAttribute(this.nor.slice(0, this.n * 3), 3, true));
+    g.setAttribute("color", new THREE.BufferAttribute(this.col.slice(0, this.n * 3), 3, true));
+    g.setAttribute("face", new THREE.BufferAttribute(this.face.slice(0, this.n * 4), 4));
+    g.setAttribute("made", new THREE.BufferAttribute(this.made.slice(0, this.n * 2), 2));
+    g.setIndex(new THREE.BufferAttribute(this.idx.slice(0, this.m), 1));
+    return g;
+  }
+}
+
+/** Flat sheets facing back down the rail, each with a number carried on every corner. The code screens are drawn on these. */
+export class Sheets {
+  private pos: number[] = [];
+  private col: number[] = [];
+  private uv: number[] = [];
+
   sheet(f: Frame, cx: number, cy: number, cz: number, w: number, h: number, mark: number) {
     const q = PAIRS.map(([i, j]) => point(f, cx + (i * w) / 2, cy + (j * h) / 2, cz));
     for (const k of [0, 1, 2, 0, 2, 3]) {
       this.pos.push(q[k]!.x, q[k]!.y, q[k]!.z);
-      this.nor.push(-f.z.x, 0, -f.z.z);
       this.col.push(mark, w, h);
       this.uv.push(PAIRS[k]![0] * 0.5 + 0.5, PAIRS[k]![1] * 0.5 + 0.5);
     }
@@ -138,7 +225,6 @@ export class Build {
   geometry() {
     const g = new THREE.BufferGeometry();
     g.setAttribute("position", new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute("normal", new THREE.Float32BufferAttribute(this.nor, 3));
     g.setAttribute("color", new THREE.Float32BufferAttribute(this.col, 3));
     g.setAttribute("uv", new THREE.Float32BufferAttribute(this.uv, 2));
     return g;

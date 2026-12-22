@@ -1,6 +1,6 @@
 # Plan: a ride through real places
 
-Status on December 22, 2026: built on the branch `claude/ride-places`. `docs/HANDOFF.md` says what was checked and what was left out.
+Status on December 22, 2026: built on the branch `claude/ride-places`. `docs/HANDOFF.md` says what was checked and what was left out. Later the same day the big-pixel look was dropped for full sharpness and far more detail, at Nelson's request. Where this plan says "pixel look", `DESIGN.md` now says otherwise and wins.
 
 Written 2026-12-22. Nothing in this plan is built yet. The site today is the checkpoint in commit `ce564d1`.
 
