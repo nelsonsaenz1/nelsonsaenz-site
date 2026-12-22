@@ -9,7 +9,6 @@ export const links = {
   appStore: "https://apps.apple.com/us/app/cinch-outfit-planner-closet/id6798479578",
   cinchSite: "https://cinchstyle.com",
   metaortho: "https://metaortho.com",
-  metaorthoCode: "https://github.com/nelsonsaenz1/metaortho",
   kingCompany: "https://kingcompanyconsulting.com",
   officeHours: "https://officehours.com",
 };
