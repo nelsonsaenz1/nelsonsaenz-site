@@ -1,10 +1,12 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { A } from "@/components/Link";
 import { links, role, type JobStage } from "@/lib/content";
 import { center, stopAt, stops, type StopId } from "@/lib/ride";
+
+import { CODE, live, stickers } from "./stickers";
 
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
 
@@ -199,8 +201,13 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   /* Keys: Space starts and stops the ride, the arrows step between stops, 1 to 8 jump to one. */
   useEffect(() => {
     if (mode !== "3d") return;
+    const typed: string[] = [];
     const key = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest("a, button, input, textarea")) return;
+      /* The old cheat code turns on party mode for a while: every logo dances and the sky runs through every level. */
+      typed.push(e.key.length === 1 ? e.key.toLowerCase() : e.key);
+      if (typed.length > CODE.length) typed.shift();
+      if (typed.join() === CODE.join()) live.party = performance.now() + 14000;
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target instanceof Element && e.target.closest("a, button, input, textarea"))) return;
       if (/^[1-8]$/.test(e.key)) goTo(Number(e.key) - 1);
       else if (e.key === "ArrowRight") goTo(Math.min(stops.length - 1, stopNow.current + 1));
       else if (e.key === "ArrowLeft") goTo(Math.max(0, stopNow.current - 1));
@@ -212,6 +219,8 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       setAuto(false);
     };
     addEventListener("keydown", key);
+    /* A note for anyone who opens the console. */
+    console.log("%cHi. On the ride, try: up up down down left right left right B A", "font: 13px ui-monospace, monospace");
     return () => removeEventListener("keydown", key);
   }, [mode]);
 
@@ -224,9 +233,35 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
 
   return (
     <div ref={track} className="ride" data-stop={id} style={{ height: `${stops.length * 130}svh` }}>
-      <div className="ride-view">
+      {/* A click or tap on the open view makes the marble hop. */}
+      <div className="ride-view" onPointerDown={(e) => { if (!(e.target as Element).closest("a, button, .ride-card")) live.hop = performance.now(); }}>
         <div className="ride-canvas" data-ready={ready} aria-hidden>
           {mode === "3d" && <Scene progress={progress} wide={wide} onReady={() => setReady(true)} />}
+        </div>
+
+        {/* Logos along the rail. They are page elements, so they stay sharp. The scene moves them every frame. */}
+        <div className="ride-stickers" data-ready={ready} aria-hidden>
+          {stickers.map((s, i) => {
+            const face =
+              s.art.kind === "word" ? (
+                <span className="sticker-face" data-art="word">{s.art.text}</span>
+              ) : s.art.kind === "image" ? (
+                <span className="sticker-face" style={{ backgroundImage: `url(${s.art.src})` }} />
+              ) : (
+                <span className="sticker-face" data-art="mark" style={{ "--mark": `url(${s.art.src})`, "--mark-ink": s.art.ink } as CSSProperties} />
+              );
+            return (
+              <div key={s.id} ref={(el) => { live.els[i] = el; }} className="sticker" data-size={s.ring === undefined ? "big" : "small"} data-name={s.name}>
+                {s.href ? (
+                  <a href={s.href} tabIndex={-1} {...(s.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
+                    {face}
+                  </a>
+                ) : (
+                  face
+                )}
+              </div>
+            );
+          })}
         </div>
 
         <header className="ride-top">

@@ -32,9 +32,24 @@ Square corners everywhere. Shadows are solid and offset, never blurred (`--drop`
 - The sky, the water and the marble all use one `sky()` shader function, so they agree. Bands are flat with a thin dithered seam. Colors are blended the way the eye reads them (`blend()`), or the light color swamps the dark one.
 - Objects use three tones of light (`toon`) from a lamp that rides with the camera.
 
+## Logos
+- The world is in big pixels. Logos are not. Each logo along the rail is a normal page element on a cream tile with a dark edge and a solid shadow, and the scene moves it into place every frame (`components/ride/stickers.ts`, `Stickers` in `Scene.tsx`). So a logo is always exact, at any size.
+- A logo is the real mark. Cinch, MetaOrtho and Office Hours come from `public/cinch` and `public/logos`. The service logos in `public/logos/si` come from Simple Icons 16.41.0 (CC0). The marks belong to their owners. Three services have no icon in that set (Superwall, Open-Meteo, Slack), so their tiles show the name in type. Apple's three do too: the tiles move, and Apple does not allow its marks to be animated.
+- Tiles are one ink on cream. A tile takes the level's accent color while the marble passes it.
+
+## Play
+Small things that move, each with one job. None of them adds a control.
+- The logo at the current stop sways a little. It pops and throws sparks when the marble arrives.
+- The fifteen service logos line the hoops like signs along a road. They do a wave while the marble waits, and each hops as the marble goes through its hoop. Hover one to read its name.
+- A click or tap on open sky makes the marble hop.
+- One-pixel stars blink, and every few seconds one falls.
+- At the last stop a rocket climbs out of the water every couple of seconds, leaves a trail and bursts. Nowhere else.
+- The marble rests on top of two rails. The rails are a shade under its white, the frame under them is darker, and its shadow stays on the rails when it hops.
+- The old cheat code (up up down down left right left right B A) starts party mode for 14 seconds. The console says so.
+
 ## Parts
 - **The ride** (`components/ride`, rail in `lib/ride.ts`): one gentle curve, eight stops.
-- **One object per stop:** the Cinch icon as a tile with three discs, the MetaOrtho monogram cut from its own SVG, the Office Hours logo on a tile for the agent work, a block of ice for Glacwell, fifteen hoops for the fifteen outside services, one gold gate for King & Company. Logos, not screenshots. On a tall screen they move in over the rail and shrink (`Beside`).
+- **One thing per stop:** the logo for Cinch, MetaOrtho and the agent work (Office Hours), a block of ice for Glacwell, fifteen hoops with fifteen service logos for the integrations, one gold gate for King & Company, the GitHub logo at the end. Logos, not screenshots. On a tall screen they move in over the rail and shrink.
 - **Dialog box** (`cards` in `Ride.tsx`): a solid panel with a light border. Logo and name, one line, at most two numbers, at most two buttons. It fades out between stops and the numbers count up on arrival like a score.
 - **Rail of squares:** one per stop, with the current stop named. Play rides the whole line and slows at each stop.
 - **Figures** (`Figures` in `components/Teardown.tsx`): a number and one short line. Detail pages lead with the app's logo and three numbers, then a grid of the rest.
@@ -53,4 +68,5 @@ Square corners everywhere. Shadows are solid and offset, never blurred (`--drop`
 - No portrait. No clothing or product styling as the site's concept.
 - Plain American English, no em dashes.
 - The marble never snaps. Small interface motion moves in steps. Reduced motion gets the text version.
-- No sound, no counters, no menus on the ride. If a new idea adds a control, it probably does not belong.
+- No sound, no counters, no menus on the ride. Fun is welcome if it needs no instructions and no new control.
+- One thing dances at a time. Everything else stays calm.
