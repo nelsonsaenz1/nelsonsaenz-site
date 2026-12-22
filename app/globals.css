@@ -198,3 +198,34 @@ li:last-child > .ride-dot::before { left: auto; right: 0; }
   .ride-hud { display: none; }
   .ride-dock { top: 4.5rem; bottom: auto; }
 }
+
+/* Shown until the 3D scene has drawn its first frame, so the page never opens on plain black. */
+.ride-poster { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity 900ms var(--ease-out); background: radial-gradient(40rem 26rem at 50% 46%, #a78bfa1f, transparent 70%); }
+.ride-poster[data-ready="true"] { opacity: 0; }
+.ride-poster > span { grid-area: 1 / 1; width: min(46vmin, 22rem); aspect-ratio: 1; border-radius: 999px; border: 1px solid #ffffff59; animation: poster 2.4s var(--ease-out) infinite; }
+.ride-poster > span:nth-child(2) { animation-delay: 0.8s; }
+.ride-poster > span:nth-child(3) { animation-delay: 1.6s; }
+@keyframes poster { from { scale: 0.2; opacity: 0; } 30% { opacity: 1; } to { scale: 1; opacity: 0; } }
+
+/* Counter wheels. Each digit is a column of 0 to 9 that slides to the one it shows. */
+.odo { display: inline-flex; }
+.odo-d { display: inline-block; height: 1lh; overflow: hidden; }
+.odo-d > span { display: block; white-space: pre; transition: translate 420ms var(--ease-out); }
+
+/* A beam that circles the stop you are on. */
+.ride-dot[aria-current="step"]::after { content: ""; position: absolute; left: -0.3rem; top: -0.3rem; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: conic-gradient(from 0deg, transparent 0 70%, var(--c)); mask: radial-gradient(closest-side, transparent 78%, #000 80%); animation: beam 1.8s linear infinite; }
+li:last-child > .ride-dot[aria-current="step"]::after { left: auto; right: -0.3rem; }
+@keyframes beam { to { rotate: 1turn; } }
+
+/* Command menu. */
+.ride-menu { margin: 14vh auto auto; width: min(34rem, calc(100vw - 2 * var(--gutter))); padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: #0c0c10f2; color: var(--text); backdrop-filter: blur(18px); box-shadow: 0 30px 80px -20px #000; overflow: hidden; }
+.ride-menu::backdrop { background: #04040799; backdrop-filter: blur(3px); }
+.ride-menu[open] { animation: menu-in 220ms var(--ease-out) both; }
+@keyframes menu-in { from { opacity: 0; translate: 0 -8px; scale: 0.98; } }
+.ride-menu input { width: 100%; padding: var(--sp-4) var(--sp-6); background: transparent; border-bottom: 1px solid var(--line); font-size: 1.0625rem; outline: none; }
+.ride-menu input::placeholder { color: var(--dim); }
+.ride-menu ul { max-height: 46vh; overflow-y: auto; padding: var(--sp-2); }
+.ride-menu li > button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: 2.75rem; padding: 0 var(--sp-4); border-radius: var(--r-md); cursor: pointer; text-align: left; transition: background-color 120ms; }
+.ride-menu li > button:hover, .ride-menu li > button:focus-visible, .ride-menu li:first-child > button { background: var(--raise); }
+.ride-menu-hint { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.75rem; letter-spacing: 0.06em; color: var(--dim); }
+.ride-menu-none { padding: var(--sp-4); color: var(--mute); }

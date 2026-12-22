@@ -12,6 +12,25 @@ const Scene = dynamic(() => import("./Scene"), { ssr: false });
 const RAIL: Record<StopId, string> = { intro: "Start", cinch: "Cinch", metaortho: "MetaOrtho", agents: "Agents", glacwell: "Glacwell", wired: "Integrations", kc: "King & Co", end: "Contact" };
 const BURST = 120;
 
+/** Digits that roll like a counter wheel. The interval below moves each wheel by hand. */
+function Odo({ n, id }: { n: number; id: string }) {
+  return (
+    <span className="odo" data-odo={id}>
+      {Array.from({ length: n }, (_, i) => (
+        <span key={i} className="odo-d">
+          <span>{"0\n1\n2\n3\n4\n5\n6\n7\n8\n9"}</span>
+        </span>
+      ))}
+    </span>
+  );
+}
+const roll = (root: HTMLElement | null, id: string, value: number) => {
+  const wheels = root?.querySelectorAll<HTMLElement>(`[data-odo="${id}"] > .odo-d > span`);
+  if (!wheels) return;
+  const text = String(Math.min(value, 10 ** wheels.length - 1)).padStart(wheels.length, "0");
+  wheels.forEach((w, i) => { w.style.translate = `0 -${text[i]}lh`; });
+};
+
 type Card = { title: string; line: string; fact?: string; actions?: { label: string; href: string }[] };
 
 function cards(stage: JobStage): Record<StopId, Card> {
@@ -59,6 +78,9 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   const hud = useRef<HTMLSpanElement>(null);
   const load = useRef<Load>({ queue: 0, flying: 0, served: 0 });
   const meter = useRef<HTMLSpanElement>(null);
+  const menu = useRef<HTMLDialogElement>(null);
+  const [ready, setReady] = useState(false);
+  const [find, setFind] = useState("");
   const send = (n = 1) => {
     load.current.queue = Math.min(load.current.queue + n, 240);
   };
@@ -130,7 +152,8 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     if (mode !== "3d") return;
     const id = setInterval(() => {
       const { flying, queue, served } = load.current;
-      if (meter.current) meter.current.textContent = `${String(flying + queue).padStart(3, "0")} in flight  ${String(served).padStart(4, "0")} served`;
+      roll(meter.current, "fly", flying + queue);
+      roll(meter.current, "done", served);
     }, 120);
     return () => clearInterval(id);
   }, [mode]);
@@ -139,7 +162,14 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   useEffect(() => {
     if (mode !== "3d") return;
     const key = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest("a, button, input, textarea")) return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") {
+        e.preventDefault();
+        setFind("");
+        if (menu.current?.open) menu.current.close();
+        else menu.current?.showModal();
+        return;
+      }
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest("a, button, input, textarea, dialog")) return;
       if (e.key === "c" || e.key === "C") setChase((c) => !c);
       if (e.key === "r" || e.key === "R") send();
       if (e.key === "l" || e.key === "L") send(BURST);
@@ -149,7 +179,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       }
     };
     addEventListener("keydown", key);
-    console.info("%cNelson Saenz%c\nOne curve, and every marble is a request. R sends one, L runs a load test, C switches camera, Space rides.\nSource: https://github.com/nelsonsaenz1/nelsonsaenz-site", "font: 600 20px system-ui", "font: 13px system-ui");
+    console.info("%cNelson Saenz%c\nOne curve, and every marble is a request. R sends one, L runs a load test, C switches camera, Space rides, Cmd K jumps.\nSource: https://github.com/nelsonsaenz1/nelsonsaenz-site", "font: 600 20px system-ui", "font: 13px system-ui");
     return () => removeEventListener("keydown", key);
   }, [mode]);
 
@@ -166,11 +196,32 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   const id = stops[stop]!.id;
   const card = all[id];
 
+  /* Everything the menu can do: jump to a stop, or press one of the controls. */
+  const commands: { label: string; hint: string; run: () => void }[] = [
+    ...stops.map((s, i) => ({ label: RAIL[s.id], hint: `Stop ${i + 1}`, run: () => goTo(i) })),
+    { label: "Send a request", hint: "R", run: () => send() },
+    { label: "Run a load test", hint: "L", run: () => send(BURST) },
+    { label: chase ? "Wide camera" : "Chase camera", hint: "C", run: () => setChase((c) => !c) },
+    { label: auto ? "Stop the ride" : "Ride it", hint: "Space", run: () => setAuto((a) => !a) },
+    { label: "Text version", hint: "Page", run: () => location.assign("/text") },
+    { label: "Resume", hint: "PDF", run: () => window.open(links.resume, "_blank", "noopener") },
+  ];
+  const shown = commands.filter((c) => c.label.toLowerCase().includes(find.trim().toLowerCase()));
+  const pick = (run: () => void) => {
+    menu.current?.close();
+    run();
+  };
+
   return (
     <div ref={track} className="ride" style={{ height: "1250svh" }}>
       <div className="sticky top-0 h-svh overflow-hidden">
         <div className="absolute inset-0" aria-hidden onClick={() => send()}>
-          {mode === "3d" && <Scene progress={progress} pov={pov} lite={lite} load={load} />}
+          {mode === "3d" && <Scene progress={progress} pov={pov} lite={lite} load={load} onReady={() => setReady(true)} />}
+        </div>
+        <div className="ride-poster" data-ready={ready} aria-hidden>
+          <span />
+          <span />
+          <span />
         </div>
         <div className="ride-scrim" aria-hidden />
 
@@ -181,6 +232,9 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
           <nav aria-label="Main" className="flex items-center gap-2">
             <button type="button" onClick={() => setChase((c) => !c)} aria-pressed={chase} className="ride-chip cursor-pointer max-sm:hidden">
               {chase ? "Wide cam" : "Chase cam"}
+            </button>
+            <button type="button" onClick={() => { setFind(""); menu.current?.showModal(); }} className="ride-chip cursor-pointer max-sm:hidden" aria-label="Open the command menu">
+              <kbd className="font-mono text-[0.8125rem]">⌘K</kbd>
             </button>
             <A href="/text" className="ride-chip max-sm:hidden">
               Text version
@@ -225,7 +279,10 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
 
         <div className="ride-dock">
           <p className="ride-hud" aria-hidden>
-            <span ref={meter}>000 in flight  0000 served</span>
+            <span ref={meter}>
+              <Odo n={3} id="fly" /> in flight{"  "}
+              <Odo n={4} id="done" /> served
+            </span>
             {"\n"}
             <span ref={hud} />
           </p>
@@ -238,6 +295,28 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
             </button>
           </p>
         </div>
+
+        <dialog ref={menu} className="ride-menu" aria-label="Command menu" onClick={(e) => { if (e.target === e.currentTarget) menu.current?.close(); }}>
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (shown[0]) pick(shown[0].run);
+            }}
+          >
+            <input value={find} onChange={(e) => setFind(e.target.value)} placeholder="Jump to a stop or run a command" aria-label="Search commands" autoFocus />
+          </form>
+          <ul>
+            {shown.map((c) => (
+              <li key={c.label}>
+                <button type="button" onClick={() => pick(c.run)}>
+                  <span>{c.label}</span>
+                  <span className="ride-menu-hint">{c.hint}</span>
+                </button>
+              </li>
+            ))}
+            {shown.length === 0 && <li className="ride-menu-none">Nothing matches.</li>}
+          </ul>
+        </dialog>
 
         <nav aria-label="Stops on the ride" className="ride-rail">
           <span className="ride-rail-line" aria-hidden>

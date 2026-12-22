@@ -579,9 +579,9 @@ function Launch() {
   );
 }
 
-export default function Scene({ progress, pov, lite, load }: { progress: RefObject<number>; pov: RefObject<boolean>; lite: boolean; load: RefObject<Load> }) {
+export default function Scene({ progress, pov, lite, load, onReady }: { progress: RefObject<number>; pov: RefObject<boolean>; lite: boolean; load: RefObject<Load>; onReady: () => void }) {
   return (
-    <Canvas dpr={[1, lite ? 1.5 : 1.75]} camera={{ fov: 46, near: 0.1, far: 400, position: [0, 42.5, 17] }} gl={{ antialias: !lite, powerPreference: "high-performance" }}>
+    <Canvas dpr={[1, lite ? 1.5 : 1.75]} camera={{ fov: 46, near: 0.1, far: 400, position: [0, 42.5, 17] }} gl={{ antialias: !lite, powerPreference: "high-performance" }} onCreated={() => requestAnimationFrame(onReady)}>
       <color attach="background" args={["#040407"]} />
       <fog attach="fog" args={["#040407", 38, 160]} />
       <ambientLight intensity={0.6} />

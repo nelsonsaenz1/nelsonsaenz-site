@@ -120,9 +120,9 @@ export const camera: Key[] = [
   { t: at("wired", 0.05), pos: [13, 1.5, -166] },
   { t: at("wired", 0.5), pos: [15, 0.5, -190] },
   { t: at("wired", 0.95), pos: [13, 0, -214] },
-  { t: at("kc", 0.3), pos: [-16, 1, -168 + D], focus: new Vector3(7, 5, -190 + D), w: 0.42 },
-  { t: at("kc", 0.7), pos: [-24, 4, -184 + D], focus: new Vector3(7, 4, -190 + D), w: 0.42 },
-  { t: at("kc", 1), pos: [-21, 2, -204 + D], focus: new Vector3(7, 3, -190 + D), w: 0.35 },
+  { t: at("kc", 0.3), pos: [-16, 1, -168 + D], focus: new Vector3(7, -1, -190 + D), w: 0.42 },
+  { t: at("kc", 0.7), pos: [-24, 4, -184 + D], focus: new Vector3(7, -2, -190 + D), w: 0.42 },
+  { t: at("kc", 1), pos: [-21, 2, -204 + D], focus: new Vector3(7, -2, -190 + D), w: 0.35 },
   { t: at("end", 0.4), pos: [0, -4, -211 + D], focus: PAD, w: 0.5 },
   { t: 1, pos: [0, -3.2, -216.5 + D], focus: PAD, w: 0.8 },
 ];

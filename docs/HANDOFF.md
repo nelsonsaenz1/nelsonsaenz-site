@@ -22,12 +22,21 @@ The home page is still the 3D marble run, with one new idea on top: **every marb
 - Ridden at 1211x908 and 375x812 in the app's browser on the Mac. No console errors from the current build.
 - About 31 frames a second in the dev build with 240 marbles in flight on the Integrations stop. Not measured on a production build or on a real phone.
 
+## Second pass, same day
+
+- **First paint:** pulsing rings and a faint glow show until the 3D scene draws its first frame.
+- **Counter:** the digits roll like wheels.
+- **Rail:** a beam circles the stop you are on.
+- **Command menu:** Cmd K, or the chip in the header. Jump to any stop or run any control. Enter runs the first match.
+- **King & Company:** the camera now keeps the marble in the middle of the screen.
+- **`DESIGN.md` and `PRODUCT.md`** rewritten to describe the ride.
+
 ## Not done
 
-- `DESIGN.md` and `PRODUCT.md` describe the older system-map site. They were left alone. They need a rewrite or the ride needs pulling back.
-- The first paint is black until the 3D chunk loads. A lightweight poster would fix it.
-- On King & Company the marble sits low and the counter can sit over the track.
-- Ideas still open are listed at the end of "What was built from this" in `docs/inspiration.md`.
+- No arrow-key movement inside the command menu. Tab and Enter work.
+- The agent gates and the other set pieces do not react to passing marbles. Only the integration gates do.
+- Frame rate is not measured on a production build or a real phone.
+- Still open from the research: a curved arc of project images, sound.
 
 ## Run it
 

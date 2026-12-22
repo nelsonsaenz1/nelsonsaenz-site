@@ -79,7 +79,9 @@ The home page after this pass, in the order the ideas above are ranked:
 - **A different arrangement on phones:** safe-area insets on the card, rail and dock, the request buttons moved under the header, the camera chip hidden.
 - **A two-part label per scene:** the mono `06 / 08` line with the stop's color.
 
-Not done yet: rolling digits on the counter, a border beam on the active stop, a command menu, the curved arc of project images.
+- **Rolling digits** on the request counter, **a beam** around the active stop, and **a command menu** on Cmd K.
+
+Not done yet: the curved arc of project images, sound.
 
 ## Strongest ideas for this site
 
