@@ -6,7 +6,7 @@ import { CatmullRomCurve3, Vector3 } from "three";
  * with more control points gets more scroll, which is where the ride lingers.
  */
 
-export type StopId = "intro" | "cinch" | "metaortho" | "agents" | "glacwell" | "kc" | "end";
+export type StopId = "intro" | "cinch" | "metaortho" | "agents" | "glacwell" | "wired" | "kc" | "end";
 
 const pts: Vector3[] = [];
 const marks = {} as Record<StopId, [number, number]>;
@@ -22,8 +22,15 @@ export const PHONE = new Vector3(0, 22.6, -34);
 export const LOOP = new Vector3(0, 19.5, -68);
 export const BROWSER = new Vector3(-10, 20.5, -73);
 export const FUNNEL = new Vector3(0, 10, -152);
-export const TOWER = new Vector3(7, -5, -190);
-export const PAD = new Vector3(0, -8.3, -226);
+/** The switchboard pushes everything after it this far down the line. */
+const D = -52;
+export const TOWER = new Vector3(7, -5, -190 + D);
+export const PAD = new Vector3(0, -8.3, -226 + D);
+/** One gate per outside service, three units apart. */
+export const WIRES = 15;
+export const wireAt = (i: number): [number, number, number] => [Math.sin(i * 1.1) * 0.9, -3.4 - i * 0.04, -172 - i * 3];
+/** Control point index of each gate, filled in as the track is laid. */
+const wirePts: number[] = [];
 export const GATES: [number, number, number][] = [[3, 12, -100], [-3, 11.5, -110], [3, 11, -120], [-2, 10.5, -130]];
 
 section("intro", () => {
@@ -52,16 +59,28 @@ section("glacwell", () => {
   }
   add(-0.5, -1, -157); add(0, -3, -163);
 });
+section("wired", () => {
+  add(0, -3.2, -168);
+  for (let i = 0; i < WIRES; i++) {
+    wirePts.push(pts.length);
+    add(...wireAt(i));
+  }
+  add(0, -4, -218);
+});
 section("kc", () => {
-  add(0, -4, -170); add(0, -4.5, -174); add(0, -5, -178); add(-2.5, -5.2, -182); add(-4, -5.5, -186); add(-3.8, -5.8, -191); add(-2.5, -6, -196); add(-1, -6.3, -201); add(0, -6.5, -206);
+  add(0, -4, -170 + D); add(0, -4.5, -174 + D); add(0, -5, -178 + D); add(-2.5, -5.2, -182 + D); add(-4, -5.5, -186 + D); add(-3.8, -5.8, -191 + D); add(-2.5, -6, -196 + D); add(-1, -6.3, -201 + D); add(0, -6.5, -206 + D);
 });
 section("end", () => {
-  add(0, -7, -214); add(0, -7.5, -220); add(0, -7.9, -224); add(0, -8, -225.5); add(0, -8, -226);
+  add(0, -7, -214 + D); add(0, -7.5, -220 + D); add(0, -7.9, -224 + D); add(0, -8, -225.5 + D); add(0, -8, -226 + D);
 });
 
 export const curve = new CatmullRomCurve3(pts, false, "centripetal");
 
+curve.arcLengthDivisions = 3000;
+
 const last = pts.length - 1;
+/** Where each gate sits on the ride, as t. */
+export const wireT = wirePts.map((i) => i / last);
 /** Where each stop begins and ends on the ride, as t. */
 export const span = Object.fromEntries(Object.entries(marks).map(([id, [a, b]]) => [id, [a / last, b / last]])) as Record<StopId, [number, number]>;
 /** A point inside a stop: at(“cinch”, 0.5) is halfway round the phone. */
@@ -73,6 +92,7 @@ export const stops: { id: StopId; color: string }[] = [
   { id: "metaortho", color: "#2dd4bf" },
   { id: "agents", color: "#fbbf24" },
   { id: "glacwell", color: "#7dd3fc" },
+  { id: "wired", color: "#86efac" },
   { id: "kc", color: "#f5d490" },
   { id: "end", color: "#ffffff" },
 ];
@@ -97,9 +117,15 @@ export const camera: Key[] = [
   { t: at("glacwell", 0.12), pos: [0, 27, -137], focus: new Vector3(0, 3, -152), w: 0.75 },
   { t: at("glacwell", 0.85), pos: [9, 15, -137], focus: new Vector3(0, 3, -152), w: 0.6 },
   { t: at("glacwell", 1), pos: [9, 1, -155] },
-  { t: at("kc", 0.3), pos: [-16, 1, -168], focus: new Vector3(7, 5, -190), w: 0.6 },
-  { t: at("kc", 0.7), pos: [-24, 4, -184], focus: new Vector3(7, 4, -190), w: 0.6 },
-  { t: at("kc", 1), pos: [-21, 2, -204], focus: new Vector3(7, 3, -190), w: 0.45 },
-  { t: at("end", 0.4), pos: [0, -4, -211], focus: PAD, w: 0.5 },
-  { t: 1, pos: [0, -3.2, -216.5], focus: PAD, w: 0.8 },
+  { t: at("wired", 0.05), pos: [13, 1.5, -166] },
+  { t: at("wired", 0.5), pos: [15, 0.5, -190] },
+  { t: at("wired", 0.95), pos: [13, 0, -214] },
+  { t: at("kc", 0.3), pos: [-16, 1, -168 + D], focus: new Vector3(7, 5, -190 + D), w: 0.42 },
+  { t: at("kc", 0.7), pos: [-24, 4, -184 + D], focus: new Vector3(7, 4, -190 + D), w: 0.42 },
+  { t: at("kc", 1), pos: [-21, 2, -204 + D], focus: new Vector3(7, 3, -190 + D), w: 0.35 },
+  { t: at("end", 0.4), pos: [0, -4, -211 + D], focus: PAD, w: 0.5 },
+  { t: 1, pos: [0, -3.2, -216.5 + D], focus: PAD, w: 0.8 },
 ];
+
+/** What the page and the scene share about the requests in flight. */
+export type Load = { queue: number; flying: number; served: number };

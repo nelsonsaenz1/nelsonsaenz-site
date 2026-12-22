@@ -16,6 +16,15 @@
   --s1: #5ee7ff;
   --s2: #a78bfa;
 
+  /* Spacing: one 4px unit, a short scale. */
+  --sp-1: 0.25rem;
+  --sp-2: 0.5rem;
+  --sp-3: 0.75rem;
+  --sp-4: 1rem;
+  --sp-6: 1.5rem;
+  --sp-8: 2rem;
+  --sp-12: 3rem;
+
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --gutter: clamp(1.25rem, 4vw, 3.5rem);
   --r-lg: 16px;
@@ -161,16 +170,19 @@ body {
 
 .ride { background: #040407; }
 .ride-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, #040407e6 0%, #04040700 42%), linear-gradient(to bottom, #04040799 0%, #04040700 16%); }
-.ride-chip { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; border-radius: 999px; border: 1px solid #ffffff26; background: #0a0a0e99; backdrop-filter: blur(10px); font-size: 0.9375rem; font-weight: 500; transition: border-color 160ms; }
+.ride-chip { display: inline-flex; align-items: center; white-space: nowrap; min-height: 2.5rem; padding: 0 1rem; border-radius: 999px; border: 1px solid #ffffff26; background: #0a0a0e99; backdrop-filter: blur(10px); font-size: 0.9375rem; font-weight: 500; transition: border-color 160ms; }
 .ride-chip:hover { border-color: #ffffff66; }
 
-.ride-card { position: absolute; z-index: 10; left: var(--gutter); right: var(--gutter); bottom: clamp(5.5rem, 13vh, 8rem); max-width: 40rem; animation: card-in 700ms var(--ease-out) both; }
-.ride-title { font-size: clamp(3rem, 8.5vw, 7.5rem); line-height: 0.92; letter-spacing: -0.055em; font-weight: 600; text-shadow: 0 2px 40px #000a; }
+.ride-card { position: absolute; z-index: 10; left: var(--gutter); right: var(--gutter); bottom: calc(clamp(5.5rem, 13vh, 8rem) + env(safe-area-inset-bottom)); max-width: 36rem; pointer-events: none; animation: card-in 700ms var(--ease-out) both; }
+.ride-eyebrow { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.8125rem; letter-spacing: 0.08em; color: #c9c9d2; font-variant-numeric: tabular-nums; }
+.ride-eyebrow::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--c); box-shadow: 0 0 12px 1px var(--c); }
+.ride-title { font-size: clamp(2.75rem, 6.6vw, 5.75rem); line-height: 0.92; letter-spacing: -0.055em; font-weight: 600; text-shadow: 0 2px 40px #000a; }
 .ride-line { margin-top: 1.1rem; font-size: clamp(1.1875rem, 1.9vw, 1.625rem); line-height: 1.3; letter-spacing: -0.02em; max-width: 26ch; text-shadow: 0 1px 20px #000c; }
 .ride-fact { margin-top: 0.6rem; color: #c9c9d2; font-size: clamp(1rem, 1.25vw, 1.125rem); text-shadow: 0 1px 20px #000c; }
 @keyframes card-in { from { opacity: 0; translate: 0 18px; filter: blur(8px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
 
-.ride-rail { position: absolute; z-index: 10; left: var(--gutter); right: var(--gutter); bottom: 1.5rem; }
+.ride-card a, .ride-card button { pointer-events: auto; }
+.ride-rail { position: absolute; z-index: 10; left: var(--gutter); right: var(--gutter); bottom: calc(var(--sp-6) + env(safe-area-inset-bottom)); }
 .ride-rail-line { position: absolute; left: 0.35rem; right: 0.35rem; top: 0.4rem; height: 1px; background: #ffffff26; }
 .ride-rail-line > span { position: absolute; inset: 0; background: #fff; transform-origin: left; scale: 0 1; }
 .ride-dot { position: relative; display: block; padding-top: 1.35rem; min-width: 1.5rem; min-height: 2.75rem; cursor: pointer; color: #8b8b94; font-size: 0.8125rem; font-weight: 500; transition: color 200ms; }
@@ -180,5 +192,9 @@ li:last-child > .ride-dot::before { left: auto; right: 0; }
 .ride-dot:hover { color: #fff; }
 .ride-dot[aria-current="step"] { color: #fff; }
 .ride-dot[aria-current="step"]::before { background: var(--c); border-color: var(--c); box-shadow: 0 0 16px 2px var(--c); }
-.ride-hud { position: absolute; z-index: 10; right: var(--gutter); bottom: 4.75rem; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.75rem; letter-spacing: 0.06em; color: #8b8b94; white-space: pre; font-variant-numeric: tabular-nums; }
-@media (max-width: 48rem) { .ride-hud { display: none; } }
+.ride-dock { position: absolute; z-index: 10; right: var(--gutter); bottom: calc(4.75rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-3); }
+.ride-hud { text-align: right; line-height: 1.6; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.75rem; letter-spacing: 0.06em; color: #8b8b94; white-space: pre; font-variant-numeric: tabular-nums; }
+@media (max-width: 48rem) {
+  .ride-hud { display: none; }
+  .ride-dock { top: 4.5rem; bottom: auto; }
+}

@@ -55,6 +55,32 @@ https://x.com/viktoroddy/status/2045492112054165813
 
 Viktor Oddy's 18 minute tutorial on building animated, award-style sites with Claude Design and Opus. The post has no links and I did not watch the video, so there are no techniques to report from it. Worth watching by hand.
 
+## Second pass: the accounts behind the posts
+
+- **@maxinspo:** about 50 recent posts read. Almost all are link lists, and the same dozen sites repeat. The ones worth keeping are in the table below.
+- **@jackluos3lpo:** about 40 recent posts read. The design manuals post is the only one about design. The rest are AI deals and free credits, so nothing more to take.
+
+| Link | What it is | Worth using |
+| --- | --- | --- |
+| [Scrolltide](https://scrolltide.co) | 210 scroll-driven templates and 165 components, many of them 3D sites, sold as prompts. Stack named on the page: GSAP, three.js, shaders, Lenis. | The category itself: a 3D site where scroll is the only control. Its marquee of the stack is a cheap way to say what a thing is built with. |
+| [Scroll Shaders](https://scrollshaders.com) | 117 looping WebGL backgrounds in 11 styles: mesh, grain, dither, liquid metal, fluted glass, halftone, ASCII. | "Every loop closes": the last frame lands on the first. Grain and dither as texture instead of more glow. |
+| [UI Moments](https://guanmo-ai.github.io/ui-moments/) | An open-source gallery of 325 small interactions, filterable by tap, drag, type, loading. MIT. | Odometer stepper, magnet grid, ripple pad. A "Pause motion" switch in the header is a good idea for any motion-heavy page. |
+| [React Bits](https://reactbits.dev) | 239 free animated React components with live editors. | The hero shows the code and a live preset panel side by side. Showing the knobs is more convincing than showing the result. |
+
+Named often but not opened: navbar.gallery, footer.design, cta.gallery, 60fps.design, land-book.com, easings.net, lawsofux.com, motionsites.ai, and the agent skills by Emil Kowalski, Vercel and Impeccable (the first two are already in `.agents/skills`).
+
+## What was built from this
+
+The home page after this pass, in the order the ideas above are ranked:
+
+- **Show the real thing, and let people touch it.** Every marble is now a request. Click, press R or press Request to send one down the track. Load test sends 120. A counter shows how many are in flight and served.
+- **Real interfaces at the stops.** A new Integrations stop: 15 gates, one per outside service from `lib/content.ts`, each with its name. A gate lights when a marble passes through it.
+- **A spacing scale as tokens** (`--sp-1` to `--sp-12`, 4px unit) in `app/globals.css`, used by the new overlay parts.
+- **A different arrangement on phones:** safe-area insets on the card, rail and dock, the request buttons moved under the header, the camera chip hidden.
+- **A two-part label per scene:** the mono `06 / 08` line with the stop's color.
+
+Not done yet: rolling digits on the counter, a border beam on the active stop, a command menu, the curved arc of project images.
+
 ## Strongest ideas for this site
 
 1. **A spacing scale as tokens.** Pick one base unit (4px) and a short scale, put it in `app/globals.css`, and move every gap in the ride overlay and `/text` onto it. All six manuals agree on this, and it is the cheapest change with the widest effect.

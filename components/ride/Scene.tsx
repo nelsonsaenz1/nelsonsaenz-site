@@ -1,11 +1,12 @@
 "use client";
 
-import { Edges, RoundedBox, Stars, useTexture } from "@react-three/drei";
+import { Billboard, Edges, RoundedBox, Stars, useTexture } from "@react-three/drei";
 import { Canvas, useFrame, useThree } from "@react-three/fiber";
 import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
-import { useMemo, useRef, type RefObject } from "react";
+import { useLayoutEffect, useMemo, useRef, type RefObject } from "react";
 import * as THREE from "three";
-import { BROWSER, FUNNEL, GATES, LOOP, PAD, PHONE, TOWER, at, camera as keys, curve, span, stops } from "@/lib/ride";
+import { integrations } from "@/lib/content";
+import { BROWSER, FUNNEL, GATES, LOOP, PAD, PHONE, TOWER, WIRES, camera as keys, curve, span, stops, wireAt, wireT, type Load } from "@/lib/ride";
 
 const hot = (hex: string, gain = 2.6) => new THREE.Color(hex).multiplyScalar(gain);
 const smooth = (x: number) => x * x * (3 - 2 * x);
@@ -363,6 +364,176 @@ function Funnel() {
   );
 }
 
+/** How brightly each integration gate is lit. A marble passing through sets it to 1 and it fades. */
+const lit = new Float32Array(WIRES);
+
+/** Distance along the track, 0 to 1, for a point given as t. */
+function uOfT(t: number) {
+  let lo = 0;
+  let hi = 1;
+  for (let i = 0; i < 14; i++) {
+    const mid = (lo + hi) / 2;
+    if (curve.getUtoTmapping(mid, 0) < t) lo = mid;
+    else hi = mid;
+  }
+  return (lo + hi) / 2;
+}
+
+/**
+ * The requests. Each one is a marble dropped on the track a little behind the lead marble.
+ * Speed comes from height alone, as if it had rolled from the top, so they slow on climbs and run on drops.
+ */
+function Swarm({ progress, load, max }: { progress: RefObject<number>; load: RefObject<Load>; max: number }) {
+  const mesh = useRef<THREE.InstancedMesh>(null);
+  const sim = useMemo(() => ({ s: new Float32Array(max), v: new Float32Array(max), t: new Float32Array(max), on: new Uint8Array(max), L: curve.getLength(), gap: 0, m: new THREE.Matrix4(), p: new THREE.Vector3(), c: new THREE.Color() }), [max]);
+
+  useLayoutEffect(() => {
+    const im = mesh.current;
+    if (!im) return;
+    sim.m.makeScale(0, 0, 0);
+    for (let i = 0; i < max; i++) {
+      im.setMatrixAt(i, sim.m);
+      im.setColorAt(i, sim.c.set("#ffffff"));
+    }
+    im.instanceMatrix.needsUpdate = true;
+  }, [max, sim]);
+
+  useFrame((_, raw) => {
+    const im = mesh.current;
+    if (!im) return;
+    const dt = Math.min(raw, 0.05);
+    const q = load.current;
+    sim.gap -= dt;
+    if (q.queue > 0 && sim.gap <= 0) {
+      const i = sim.on.indexOf(0);
+      if (i >= 0) {
+        sim.s[i] = Math.max(0, uOfT(progress.current) * sim.L - 20 - Math.random() * 5);
+        sim.v[i] = 14;
+        sim.t[i] = -1;
+        sim.on[i] = 1;
+        q.queue--;
+      }
+      sim.gap = 0.07;
+    }
+    const [wFrom, wTo] = span.wired;
+    let flying = 0;
+    for (let i = 0; i < max; i++) {
+      if (!sim.on[i]) continue;
+      sim.s[i]! += sim.v[i]! * dt;
+      const u = sim.s[i]! / sim.L;
+      if (u >= 1) {
+        sim.on[i] = 0;
+        q.served++;
+        im.setMatrixAt(i, sim.m.makeScale(0, 0, 0));
+        continue;
+      }
+      const t = curve.getUtoTmapping(u, 0);
+      curve.getPoint(t, sim.p);
+      const want = THREE.MathUtils.clamp(Math.sqrt(12 * Math.max(0, 41 - sim.p.y)), 8, 26);
+      sim.v[i]! += (want - sim.v[i]!) * Math.min(1, dt * 3);
+      const prev = sim.t[i]!;
+      if (t > wFrom && prev < wTo) for (let g = 0; g < WIRES; g++) if (prev < wireT[g]! && t >= wireT[g]!) lit[g] = 1;
+      sim.t[i] = t;
+      const grow = Math.min(1, (1 - u) * 60);
+      im.setMatrixAt(i, sim.m.makeScale(grow, grow, grow).setPosition(sim.p));
+      im.setColorAt(i, railColor(t, sim.c).multiplyScalar(2.4));
+      flying++;
+    }
+    q.flying = flying;
+    im.instanceMatrix.needsUpdate = true;
+    if (im.instanceColor) im.instanceColor.needsUpdate = true;
+  });
+
+  return (
+    <instancedMesh ref={mesh} args={[undefined, undefined, max]} frustumCulled={false}>
+      <sphereGeometry args={[0.2, 14, 14]} />
+      <meshBasicMaterial toneMapped={false} />
+    </instancedMesh>
+  );
+}
+
+/** A name plate drawn onto a canvas, so the scene needs no font files. */
+function plate(name: string, where: string) {
+  const c = document.createElement("canvas");
+  c.width = 640;
+  c.height = 176;
+  const x = c.getContext("2d")!;
+  const family = getComputedStyle(document.body).fontFamily;
+  let size = 60;
+  do {
+    x.font = `600 ${size}px ${family}`;
+    size -= 2;
+  } while (x.measureText(name).width > 620 && size > 26);
+  x.fillStyle = "#ffffff";
+  x.textBaseline = "alphabetic";
+  x.fillText(name, 4, 84);
+  x.font = `500 34px ${family}`;
+  x.fillStyle = "#86efac";
+  x.fillText(where, 4, 140);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+const ROWS = [2.3, 3.8, 5.3];
+
+/** The switchboard: one gate per outside service. A gate lights when a marble passes through it. */
+function Switchboard({ progress }: { progress: RefObject<number> }) {
+  const plates = useMemo(() => integrations.slice(0, WIRES).map(([name, , where]) => plate(name, where)), []);
+  const rings = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const names = useRef<(THREE.MeshBasicMaterial | null)[]>([]);
+  const wires = useRef<(THREE.LineBasicMaterial | null)[]>([]);
+  const lines = useMemo(
+    () => Array.from({ length: WIRES }, (_, i) => {
+      const row = ROWS[i % 3]!;
+      return new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0, Math.sign(row) * 1.45, 0), new THREE.Vector3(-3.4, row - Math.sign(row) * 0.5, 0)]);
+    }),
+    [],
+  );
+  const state = useMemo(() => ({ prev: 0, base: new THREE.Color("#86efac") }), []);
+  useFrame((_, dt) => {
+    const now = progress.current;
+    const lo = Math.min(state.prev, now);
+    const hi = Math.max(state.prev, now);
+    state.prev = now;
+    const fade = Math.exp(-dt * 0.8);
+    for (let g = 0; g < WIRES; g++) {
+      if (lo <= wireT[g]! && wireT[g]! <= hi && hi - lo < 0.2) lit[g] = 1;
+      lit[g]! *= fade;
+      const k = lit[g]!;
+      rings.current[g]?.color.copy(state.base).multiplyScalar(0.35 + k * 3);
+      wires.current[g]?.color.copy(state.base).multiplyScalar(0.25 + k * 2);
+      const n = names.current[g];
+      if (n) n.opacity = 0.42 + k * 0.58;
+    }
+  });
+  return (
+    <>
+      {Array.from({ length: WIRES }, (_, i) => {
+        const row = ROWS[i % 3]!;
+        return (
+          <group key={i} position={wireAt(i)}>
+            <mesh rotation={[0, 0, Math.PI / 4]}>
+              <torusGeometry args={[1.5, 0.035, 6, 4]} />
+              <meshBasicMaterial ref={(m) => { rings.current[i] = m; }} toneMapped={false} />
+            </mesh>
+            <lineSegments geometry={lines[i]}>
+              <lineBasicMaterial ref={(m) => { wires.current[i] = m; }} toneMapped={false} />
+            </lineSegments>
+            <Billboard position={[-3.4, row, 0]}>
+              <mesh position={[-1.9, 0, 0]}>
+                <planeGeometry args={[4.2, 1.155]} />
+                <meshBasicMaterial ref={(m) => { names.current[i] = m; }} map={plates[i]} transparent depthWrite={false} toneMapped={false} />
+              </mesh>
+            </Billboard>
+          </group>
+        );
+      })}
+    </>
+  );
+}
+
 function Tower() {
   const slabs: [number, number, number][] = [[0, 26, 0], [4.2, 17, -2.5], [-3.6, 12, -3.5]];
   return (
@@ -408,14 +579,14 @@ function Launch() {
   );
 }
 
-export default function Scene({ progress, pov, lite }: { progress: RefObject<number>; pov: RefObject<boolean>; lite: boolean }) {
+export default function Scene({ progress, pov, lite, load }: { progress: RefObject<number>; pov: RefObject<boolean>; lite: boolean; load: RefObject<Load> }) {
   return (
     <Canvas dpr={[1, lite ? 1.5 : 1.75]} camera={{ fov: 46, near: 0.1, far: 400, position: [0, 42.5, 17] }} gl={{ antialias: !lite, powerPreference: "high-performance" }}>
       <color attach="background" args={["#040407"]} />
-      <fog attach="fog" args={["#040407", 38, 150]} />
+      <fog attach="fog" args={["#040407", 38, 160]} />
       <ambientLight intensity={0.6} />
       <directionalLight position={[6, 12, 8]} intensity={1.6} />
-      <group position={[0, 15, -110]}>
+      <group position={[0, 15, -135]}>
         <Stars radius={170} depth={60} count={lite ? 3000 : 6500} factor={6} saturation={0} fade speed={0.6} />
       </group>
       <Track />
@@ -425,8 +596,10 @@ export default function Scene({ progress, pov, lite }: { progress: RefObject<num
       <Agents progress={progress} />
       <Mesh />
       <Funnel />
+      <Switchboard progress={progress} />
       <Tower />
       <Pad />
+      <Swarm progress={progress} load={load} max={lite ? 90 : 260} />
       <Marble progress={progress} pov={pov} />
       <EffectComposer multisampling={0}>
         <Bloom mipmapBlur intensity={lite ? 0.8 : 1.05} luminanceThreshold={1} luminanceSmoothing={0.25} radius={0.72} />

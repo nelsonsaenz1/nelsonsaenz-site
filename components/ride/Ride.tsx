@@ -4,15 +4,19 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { A } from "@/components/Link";
 import { links, type JobStage } from "@/lib/content";
-import { curve, span, stopAt, stops, type StopId } from "@/lib/ride";
+import { curve, span, stopAt, stops, type Load, type StopId } from "@/lib/ride";
 
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
+
+/** Short names for the rail, where eight stops share one line. */
+const RAIL: Record<StopId, string> = { intro: "Start", cinch: "Cinch", metaortho: "MetaOrtho", agents: "Agents", glacwell: "Glacwell", wired: "Integrations", kc: "King & Co", end: "Contact" };
+const BURST = 120;
 
 type Card = { title: string; line: string; fact?: string; actions?: { label: string; href: string }[] };
 
 function cards(stage: JobStage): Record<StopId, Card> {
   return {
-    intro: { title: "Nelson Saenz", line: "I build systems end to end. Follow one marble through all of them." },
+    intro: { title: "Nelson Saenz", line: "I build systems end to end. Every marble is a request. Follow one through all of them." },
     cinch: {
       title: "Cinch",
       line: "A live iOS app I built and run alone.",
@@ -31,6 +35,7 @@ function cards(stage: JobStage): Record<StopId, Card> {
       fact: "4 production skills. 11+ versions in 30 days.",
     },
     glacwell: { title: "Glacwell", line: "An online store operated by AI agents.", fact: "Research, ads and daily operations." },
+    wired: { title: "Integrations", line: "15 outside services wired into what I run.", fact: "Each gate is a real one. Send a request and watch them light." },
     kc: {
       title: "King & Company",
       line: stage === "started" ? "Forward deployed engineer. I build AI systems inside client teams." : "Next: forward deployed engineer, from January 2027.",
@@ -51,7 +56,12 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   const bar = useRef<HTMLSpanElement>(null);
   const riding = useRef(0);
   const pov = useRef(false);
-  const hud = useRef<HTMLParagraphElement>(null);
+  const hud = useRef<HTMLSpanElement>(null);
+  const load = useRef<Load>({ queue: 0, flying: 0, served: 0 });
+  const meter = useRef<HTMLSpanElement>(null);
+  const send = (n = 1) => {
+    load.current.queue = Math.min(load.current.queue + n, 240);
+  };
   const [chase, setChase] = useState(false);
   const [stop, setStop] = useState(0);
   const [mode, setMode] = useState<"wait" | "3d" | "plain">("wait");
@@ -97,7 +107,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       if (!el) return;
       const dt = Math.min(64, now - prev);
       prev = now;
-      scrollBy(0, ((el.offsetHeight - innerHeight) / 52000) * dt);
+      scrollBy(0, ((el.offsetHeight - innerHeight) / 60000) * dt);
       if (progress.current >= 0.999) return setAuto(false);
       riding.current = requestAnimationFrame(tick);
     };
@@ -115,19 +125,31 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     pov.current = chase;
   }, [chase]);
 
+  /* The request counter is written straight to the page, a few times a second. */
+  useEffect(() => {
+    if (mode !== "3d") return;
+    const id = setInterval(() => {
+      const { flying, queue, served } = load.current;
+      if (meter.current) meter.current.textContent = `${String(flying + queue).padStart(3, "0")} in flight  ${String(served).padStart(4, "0")} served`;
+    }, 120);
+    return () => clearInterval(id);
+  }, [mode]);
+
   /* Keys: C switches camera, Space starts and stops the ride. */
   useEffect(() => {
     if (mode !== "3d") return;
     const key = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest("a, button, input, textarea")) return;
       if (e.key === "c" || e.key === "C") setChase((c) => !c);
+      if (e.key === "r" || e.key === "R") send();
+      if (e.key === "l" || e.key === "L") send(BURST);
       if (e.key === " ") {
         e.preventDefault();
         setAuto((a) => !a);
       }
     };
     addEventListener("keydown", key);
-    console.info("%cNelson Saenz%c\nOne curve, one marble, about 400 lines of three.js. C switches camera, Space rides.\nSource: https://github.com/nelsonsaenz1/nelsonsaenz-site", "font: 600 20px system-ui", "font: 13px system-ui");
+    console.info("%cNelson Saenz%c\nOne curve, and every marble is a request. R sends one, L runs a load test, C switches camera, Space rides.\nSource: https://github.com/nelsonsaenz1/nelsonsaenz-site", "font: 600 20px system-ui", "font: 13px system-ui");
     return () => removeEventListener("keydown", key);
   }, [mode]);
 
@@ -145,19 +167,19 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   const card = all[id];
 
   return (
-    <div ref={track} className="ride" style={{ height: "1100svh" }}>
+    <div ref={track} className="ride" style={{ height: "1250svh" }}>
       <div className="sticky top-0 h-svh overflow-hidden">
-        <div className="absolute inset-0" aria-hidden>
-          {mode === "3d" && <Scene progress={progress} pov={pov} lite={lite} />}
+        <div className="absolute inset-0" aria-hidden onClick={() => send()}>
+          {mode === "3d" && <Scene progress={progress} pov={pov} lite={lite} load={load} />}
         </div>
         <div className="ride-scrim" aria-hidden />
 
         <header className="absolute inset-x-0 top-0 z-10 flex items-center justify-between px-[var(--gutter)] pt-5">
-          <button type="button" onClick={() => goTo(0)} className="cursor-pointer text-[1.0625rem] font-semibold tracking-[-0.02em]">
+          <button type="button" onClick={() => goTo(0)} className="cursor-pointer whitespace-nowrap text-[1.0625rem] font-semibold tracking-[-0.02em]">
             Nelson Saenz
           </button>
           <nav aria-label="Main" className="flex items-center gap-2">
-            <button type="button" onClick={() => setChase((c) => !c)} aria-pressed={chase} className="ride-chip cursor-pointer">
+            <button type="button" onClick={() => setChase((c) => !c)} aria-pressed={chase} className="ride-chip cursor-pointer max-sm:hidden">
               {chase ? "Wide cam" : "Chase cam"}
             </button>
             <A href="/text" className="ride-chip max-sm:hidden">
@@ -170,6 +192,9 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
         </header>
 
         <section key={id} className="ride-card" aria-live="polite">
+          <p className="ride-eyebrow" style={{ "--c": stops[stop]!.color } as React.CSSProperties}>
+            {String(stop + 1).padStart(2, "0")} / {String(stops.length).padStart(2, "0")}
+          </p>
           {id === "intro" ? <h1 className="ride-title">{card.title}</h1> : <h2 className="ride-title">{card.title}</h2>}
           <p className="ride-line">{card.line}</p>
           {card.fact && <p className="ride-fact">{card.fact}</p>}
@@ -181,7 +206,10 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
                 </svg>
                 Ride it
               </button>
-              <span className="mute t-small">or scroll</span>
+              <button type="button" onClick={() => send()} className="btn cursor-pointer">
+                Send a request
+              </button>
+              <span className="mute t-small max-sm:hidden">or scroll</span>
             </p>
           )}
           {card.actions && (
@@ -195,7 +223,21 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
           )}
         </section>
 
-        <p ref={hud} className="ride-hud" aria-hidden />
+        <div className="ride-dock">
+          <p className="ride-hud" aria-hidden>
+            <span ref={meter}>000 in flight  0000 served</span>
+            {"\n"}
+            <span ref={hud} />
+          </p>
+          <p className="flex gap-2">
+            <button type="button" onClick={() => send()} className="ride-chip cursor-pointer" title="Send one request (R)">
+              Request
+            </button>
+            <button type="button" onClick={() => send(BURST)} className="ride-chip cursor-pointer" title={`Send ${BURST} requests (L)`}>
+              Load test
+            </button>
+          </p>
+        </div>
 
         <nav aria-label="Stops on the ride" className="ride-rail">
           <span className="ride-rail-line" aria-hidden>
@@ -205,7 +247,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
             {stops.map((s, i) => (
               <li key={s.id}>
                 <button type="button" onClick={() => goTo(i)} aria-current={i === stop ? "step" : undefined} className="ride-dot" style={{ "--c": s.color } as React.CSSProperties}>
-                  <span className="max-md:sr-only">{i === 0 ? "Start" : i === stops.length - 1 ? "Contact" : all[s.id].title}</span>
+                  <span className="max-lg:sr-only">{RAIL[s.id]}</span>
                 </button>
               </li>
             ))}
