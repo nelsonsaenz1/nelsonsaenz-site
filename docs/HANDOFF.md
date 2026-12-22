@@ -58,7 +58,7 @@ The home page is still the 3D marble run, with one new idea on top: **every marb
 
 - **Agents page** at `/agents`, linked from the Agents stop ("How they work"), the text version and the sitemap. Page in `app/agents/page.tsx`, the two demos in `components/AgentDemos.tsx`.
 - It has a seven-step run of a brief becoming a project that plays on a button, a crew diagram where picking an agent plays the handoff with a log, the Glacwell jobs with one human overseer, and how the systems are built.
-- Every fact comes from `systems` in `lib/content.ts`. **Nelson should check these lines, which were written to fill the gaps:** the one-line description of each run step in `RUN`, the order of the run steps, "Picks it up, decides who" on the orchestrator, the claim that each skill version came from running it on real work, and "Designed and built all three".
+- Every fact comes from `systems` in `lib/content.ts`. Nelson confirmed on December 22, 2026 that these lines, written to fill the gaps, are accurate: the one-line description of each run step in `RUN`, the order of the run steps, "Picks it up, decides who" on the orchestrator, the claim that each skill version came from running it on real work, and "Designed and built all three".
 - Both demos are labeled as demonstrations. No timings, costs or client data are shown, because the repo has none.
 - The crew diagram was not screenshotted at phone width. The page has no sideways scroll at 375.
 
