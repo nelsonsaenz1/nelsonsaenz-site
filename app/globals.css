@@ -291,6 +291,10 @@ body {
   .ride-name { font-size: 0.875rem; }
   .ride-top nav { column-gap: 0.75rem; }
   .ride-link { font-size: 0.875rem; }
+  /* On a narrow screen the sun and the rail pass right behind these words, so each gets a solid plate. */
+  .ride-name, .ride-link { padding: 0.2rem 0.4rem; background: var(--ink); text-shadow: none; }
+  .ride-name { margin-left: -0.4rem; }
+  .ride-dot[aria-current="step"] > span { padding: 0.15rem 0.4rem; background: var(--ink); text-shadow: none; }
 }
 
 /* ---------- Detail pages: numbers first ---------- */
