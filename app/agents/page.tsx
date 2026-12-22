@@ -32,7 +32,7 @@ export default function AgentsPage() {
           ]}
         />
 
-        <Section title="A brief becomes a project" intro="The Office Hours agent system. A raw client brief goes in, and a platform-ready project comes out in minutes.">
+        <Section title="A brief becomes a project" logo="officehours" intro="The Office Hours agent system. A raw client brief goes in, and a platform-ready project comes out in minutes.">
           <BriefRun />
           <p className="mute t-small mt-4">This shows the order of a run. It is not a recording, and it holds no client data.</p>
         </Section>

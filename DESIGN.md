@@ -34,7 +34,7 @@ Square corners everywhere. Shadows are solid and offset, never blurred (`--drop`
 
 ## Parts
 - **The ride** (`components/ride`, rail in `lib/ride.ts`): one gentle curve, eight stops.
-- **One object per stop:** the Cinch icon as a tile with three discs, the MetaOrtho monogram cut from its own SVG, four faceted balls for the agent crew, a block of ice for Glacwell, fifteen hoops for the fifteen outside services, one gold gate for King & Company. Logos, not screenshots. On a tall screen they move in over the rail and shrink (`Beside`).
+- **One object per stop:** the Cinch icon as a tile with three discs, the MetaOrtho monogram cut from its own SVG, the Office Hours logo on a tile for the agent work, a block of ice for Glacwell, fifteen hoops for the fifteen outside services, one gold gate for King & Company. Logos, not screenshots. On a tall screen they move in over the rail and shrink (`Beside`).
 - **Dialog box** (`cards` in `Ride.tsx`): a solid panel with a light border. Logo and name, one line, at most two numbers, at most two buttons. It fades out between stops and the numbers count up on arrival like a score.
 - **Rail of squares:** one per stop, with the current stop named. Play rides the whole line and slows at each stop.
 - **Figures** (`Figures` in `components/Teardown.tsx`): a number and one short line. Detail pages lead with the app's logo and three numbers, then a grid of the rest.

@@ -33,14 +33,6 @@ const TONES = new THREE.DataTexture(new Uint8Array([118, 188, 255]), 3, 1, THREE
 TONES.minFilter = TONES.magFilter = THREE.NearestFilter;
 TONES.needsUpdate = true;
 const toon = (color: string) => <meshToonMaterial color={color} gradientMap={TONES} />;
-/** A ball with flat faces, the way early 3D drew one. */
-const facets = (radius: number) => {
-  const g = new THREE.IcosahedronGeometry(radius, 1);
-  g.computeVertexNormals();
-  return g;
-};
-const BIG = facets(0.7);
-const SMALL = facets(0.4);
 
 const SKY = /* glsl */ `
   uniform vec3 uTop; uniform vec3 uHorizon; uniform vec3 uGlow; uniform vec3 uDeep; uniform vec3 uSun;
@@ -270,30 +262,28 @@ function MetaOrthoMark() {
   );
 }
 
-/** Four agents: one in the middle and three it hands work to. */
-function Crew() {
-  const ref = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    if (ref.current) ref.current.rotation.y = clock.elapsedTime * 0.25;
-  });
+/** The agent work, under the Office Hours logo: its own outline in its own blue, on a tile. */
+function OfficeHoursMark() {
+  const svg = useLoader(SVGLoader, "/logos/officehours.svg");
+  const shape = useMemo(() => {
+    const g = new THREE.ShapeGeometry(svg.paths.flatMap((p) => p.toShapes()), 6);
+    g.center();
+    g.computeBoundingBox();
+    const k = 3.25 / (g.boundingBox!.max.y - g.boundingBox!.min.y);
+    // An SVG counts down the page, so the outline is flipped to stand upright.
+    g.scale(k, -k, k);
+    return g;
+  }, [svg]);
   return (
-    <Beside stop={3} lift={3.2}>
-      <group ref={ref} rotation-x={0.35}>
-        <mesh geometry={BIG}>
-          {toon(stops[3]!.top)}
+    <Beside stop={3} out={4.3} lift={2.9}>
+      <Float speed={0.45}>
+        <RoundedBox args={[4.5, 4.5, 0.4]} radius={0.2} smoothness={2} scale={0.86}>
+          {toon("#f5f3ee")}
+        </RoundedBox>
+        <mesh geometry={shape} position={[0, 0, 0.2]}>
+          <meshBasicMaterial color={stops[3]!.horizon} side={THREE.DoubleSide} toneMapped={false} />
         </mesh>
-        {[0, 1, 2].map((i) => (
-          <group key={i} rotation-y={(i / 3) * Math.PI * 2}>
-            <mesh position={[1.9, 0, 0]} geometry={SMALL}>
-              {toon(CREAM)}
-            </mesh>
-            <mesh position={[0.95, 0, 0]} rotation-z={Math.PI / 2}>
-              <boxGeometry args={[0.07, 1.0, 0.07]} />
-              {toon(CREAM)}
-            </mesh>
-          </group>
-        ))}
-      </group>
+      </Float>
     </Beside>
   );
 }
@@ -479,7 +469,9 @@ export default function Scene({ progress, wide, onReady }: { progress: RefObject
       <Suspense fallback={null}>
         <MetaOrthoMark />
       </Suspense>
-      <Crew />
+      <Suspense fallback={null}>
+        <OfficeHoursMark />
+      </Suspense>
       <Ice />
       <Hoops />
       <Gate />

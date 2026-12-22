@@ -16,7 +16,7 @@ const slug = (id: StopId) => RAIL[id].toLowerCase().replace(/[^a-z]+/g, "-");
 const LEG = 13;
 
 type Stat = { n: number; unit?: string; label: string };
-type Card = { title: string; line: string; logo?: "cinch" | "metaortho"; stats?: Stat[]; actions?: { label: string; href: string }[] };
+type Card = { title: string; line: string; logo?: "cinch" | "metaortho" | "officehours"; stats?: Stat[]; actions?: { label: string; href: string }[] };
 
 /** Every number here is counted from a repository or stated in lib/content.ts. */
 function cards(stage: JobStage): Record<StopId, Card> {
@@ -38,6 +38,7 @@ function cards(stage: JobStage): Record<StopId, Card> {
     },
     agents: {
       title: "Agent systems",
+      logo: "officehours",
       line: "AI agents that run my team’s projects.",
       stats: [{ n: 4, label: "skills in production" }, { n: 11, unit: "+", label: "versions in 30 days" }],
       actions: [{ label: "See how they work", href: "/agents" }],

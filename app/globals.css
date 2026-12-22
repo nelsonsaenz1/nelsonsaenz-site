@@ -230,6 +230,7 @@ body {
 .ride-logo { flex: none; display: block; height: 2.5rem; }
 .ride-logo[data-logo="cinch"] { width: 2.5rem; background: url(/cinch/icon.png) center / cover; }
 .ride-logo[data-logo="metaortho"] { width: 4.1rem; height: 2.3rem; background: var(--paper); mask: url(/logos/metaortho.svg) center / contain no-repeat; }
+.ride-logo[data-logo="officehours"], .sec-logo[data-logo="officehours"] { flex: none; display: block; width: 2.5rem; height: 2.5rem; background: #f5f3ee url(/logos/officehours.svg) center / auto 80% no-repeat; }
 .ride-title { font-size: clamp(1.5rem, 2.4vw, 2.125rem); line-height: 1.08; letter-spacing: 0; }
 .ride[data-stop="intro"] .ride-title, .ride[data-stop="end"] .ride-title { font-size: clamp(2.25rem, 5.4vw, 4.25rem); line-height: 1.02; text-shadow: 0.06em 0.06em 0 color-mix(in oklab, var(--glow) 55%, #000); }
 .ride-line { margin-top: 0.55rem; max-width: 34ch; font-size: clamp(1.0625rem, 1.4vw, 1.25rem); line-height: 1.35; color: color-mix(in oklab, var(--paper) 86%, var(--glow)); }

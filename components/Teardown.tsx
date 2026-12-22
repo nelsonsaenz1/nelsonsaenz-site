@@ -49,12 +49,15 @@ export function More({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-export function Section({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+export function Section({ title, intro, logo, children }: { title: string; intro?: string; logo?: "officehours"; children: ReactNode }) {
   return (
     <section className="rule">
       <div className="wrap py-[clamp(2.5rem,5vw,4rem)]">
         <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2">
-          <h2 className="t-title">{title}</h2>
+          <div className="flex items-center gap-3">
+            {logo && <span className="sec-logo" data-logo={logo} aria-hidden />}
+            <h2 className="t-title">{title}</h2>
+          </div>
           {intro && <p className="mute max-w-[52ch]">{intro}</p>}
         </div>
         <div className="mt-8">{children}</div>

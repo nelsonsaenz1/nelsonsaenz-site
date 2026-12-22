@@ -8,7 +8,7 @@ The site is now a clean vintage video game. Nelson asked for three things on Dec
 
 - **The look:** the 3D scene is drawn at a half, a third or a quarter of the screen and scaled up with hard pixels. The sky is flat bands with a striped sun, the water mirrors it, objects have three tones of shade. Titles, numbers and buttons are set in Geist Pixel Square (`app/fonts/geist-pixel-square.woff2`, from the `geist` package, SIL Open Font License). Corners are square and shadows are solid.
 - **Colors per app:** Cinch is its icon's burgundy, tan and black. MetaOrtho is its logo's navy with blue. The agent work is Office Hours blue. King & Company is its site's navy and gold. Glacwell and Integrations have no brand, so they are ice blue and terminal green. Start and Contact are indigo, orange and gold. The detail pages carry the same colors.
-- **Logos:** the Cinch stop is the app icon built as a 3D tile. The MetaOrtho stop is its monogram, extruded from `public/logos/metaortho-navy.svg`. Both logos also sit beside the name in the card and at the top of their pages. The two home page screenshots are gone from `/metaortho`.
+- **Logos:** the Cinch stop is the app icon built as a 3D tile. The MetaOrtho stop is its monogram, extruded from `public/logos/metaortho-navy.svg`. Both logos also sit beside the name in the card and at the top of their pages. The Agents stop is the Office Hours logo on a tile, and the logo also marks the Office Hours section of `/agents`. The two home page screenshots are gone from `/metaortho`.
 - **Each stop** still shows a name, one line and one or two numbers, now inside a dialog box. The numbers are unchanged.
 - **The ride itself** is unchanged: one marble, one rail, eight stops, Play at about 13 seconds per leg.
 
@@ -31,7 +31,6 @@ The site is now a clean vintage video game. Nelson asked for three things on Dec
 - Not checked on a real phone, and frame rate was not measured. The scene now draws about a ninth of the pixels it did, so it should be lighter.
 - King & Company has no logo on the ride. Its logo is not in the repo. The stop uses its navy and gold and keeps the gold gate. To add it, put the file in `public/logos`.
 - Glacwell has no logo in the repo either. It keeps the block of ice.
-- The Office Hours logo is in `public/logos` but is not shown. The agents level only uses its blue.
 - `public/metaortho/home.jpg` and `consult.jpg` are no longer used by any page. They are still in the repo.
 - `/text` has the new look but still the old amount of text.
 - The numbers are engineering numbers, counted from the repositories. Nelson decided on December 22, 2026 to keep them.
