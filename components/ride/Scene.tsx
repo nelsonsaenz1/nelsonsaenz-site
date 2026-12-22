@@ -188,17 +188,30 @@ function Screen({ url, w, h }: { url: string; w: number; h: number }) {
   );
 }
 
-function Phone() {
+const SCREENS = [1, 2, 3, 4, 5, 6].map((n) => `/cinch/screen-${n}.jpg`);
+
+function Phone({ progress }: { progress: RefObject<number> }) {
   const g = useRef<THREE.Group>(null);
+  const face = useRef<THREE.MeshBasicMaterial>(null);
+  const maps = useTexture(SCREENS);
+  useMemo(() => maps.forEach((m) => { m.colorSpace = THREE.SRGBColorSpace; m.anisotropy = 8; }), [maps]);
   useFrame(({ clock }) => {
     if (g.current) g.current.position.y = PHONE.y + Math.sin(clock.elapsedTime * 0.8) * 0.15;
+    /* One screen per sixth of the orbit. */
+    const [from, to] = span.cinch;
+    const f = THREE.MathUtils.clamp((progress.current - from) / (to - from), 0, 0.999);
+    const next = maps[Math.floor(f * maps.length)]!;
+    if (face.current && face.current.map !== next) face.current.map = next;
   });
   return (
     <group ref={g} position={PHONE} rotation={[0, 0.22, 0]}>
       <RoundedBox args={[4.7, 9.9, 0.42]} radius={0.5} smoothness={6}>
         <meshLambertMaterial color="#17171c" />
       </RoundedBox>
-      <Screen url="/cinch/screen-1.jpg" w={4.3} h={9.35} />
+      <mesh position={[0, 0, 0.23]}>
+        <planeGeometry args={[4.3, 9.35]} />
+        <meshBasicMaterial ref={face} map={maps[0]} toneMapped={false} />
+      </mesh>
       <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -5.6, 0]}>
         <torusGeometry args={[6.5, 0.02, 8, 120]} />
         <meshBasicMaterial color={hot("#a78bfa", 1.6)} toneMapped={false} />
@@ -228,6 +241,53 @@ function Loop() {
           );
         })}
       </group>
+    </>
+  );
+}
+
+/** The network the agents work in: nodes, links, and messages moving along the links. */
+function Mesh() {
+  const { nodes, links, line } = useMemo(() => {
+    const nodes: THREE.Vector3[] = [];
+    for (let i = 0; i < 22; i++) {
+      const side = i % 2 ? 1 : -1;
+      nodes.push(new THREE.Vector3(side * (5.5 + ((i * 37) % 7)), 8 + ((i * 53) % 11), -92 - i * 2.1));
+    }
+    const links: [number, number][] = [];
+    nodes.forEach((_, i) => {
+      if (i + 1 < nodes.length) links.push([i, i + 1]);
+      if (i + 2 < nodes.length) links.push([i, i + 2]);
+      if (i % 3 === 0 && i + 5 < nodes.length) links.push([i, i + 5]);
+    });
+    const line = new THREE.BufferGeometry().setFromPoints(links.flatMap(([a, b]) => [nodes[a]!, nodes[b]!]));
+    return { nodes, links, line };
+  }, []);
+  const pulses = useRef<(THREE.Mesh | null)[]>([]);
+  useFrame(({ clock }) => {
+    pulses.current.forEach((m, i) => {
+      if (!m) return;
+      const [a, b] = links[(i * 3) % links.length]!;
+      const f = (clock.elapsedTime * 0.45 + i * 0.37) % 1;
+      m.position.lerpVectors(nodes[a]!, nodes[b]!, f);
+    });
+  });
+  return (
+    <>
+      <lineSegments geometry={line}>
+        <lineBasicMaterial color={hot("#fbbf24", 0.5)} transparent opacity={0.45} toneMapped={false} />
+      </lineSegments>
+      {nodes.map((n, i) => (
+        <mesh key={i} position={n}>
+          <octahedronGeometry args={[0.28, 0]} />
+          <meshBasicMaterial color={hot(i % 4 === 0 ? "#fb7185" : i % 4 === 2 ? "#60a5fa" : "#fbbf24", 2)} toneMapped={false} />
+        </mesh>
+      ))}
+      {Array.from({ length: 16 }, (_, i) => (
+        <mesh key={i} ref={(m) => { pulses.current[i] = m; }}>
+          <sphereGeometry args={[0.1, 10, 10]} />
+          <meshBasicMaterial color={hot("#ffffff", 3)} toneMapped={false} />
+        </mesh>
+      ))}
     </>
   );
 }
@@ -360,9 +420,10 @@ export default function Scene({ progress, pov, lite }: { progress: RefObject<num
       </group>
       <Track />
       <Launch />
-      <Phone />
+      <Phone progress={progress} />
       <Loop />
       <Agents progress={progress} />
+      <Mesh />
       <Funnel />
       <Tower />
       <Pad />
