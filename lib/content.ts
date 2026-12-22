@@ -99,7 +99,7 @@ export function experience(stage: JobStage): Experience[] {
   return [
     {
       company: "King & Company",
-      role: "AI consulting",
+      role: "Forward deployed engineer, AI consulting",
       period: stage === "started" ? "2027 to now" : "From January 2027",
       body: "Building AI workflows and systems inside client teams.",
     },
