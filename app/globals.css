@@ -180,3 +180,5 @@ li:last-child > .ride-dot::before { left: auto; right: 0; }
 .ride-dot:hover { color: #fff; }
 .ride-dot[aria-current="step"] { color: #fff; }
 .ride-dot[aria-current="step"]::before { background: var(--c); border-color: var(--c); box-shadow: 0 0 16px 2px var(--c); }
+.ride-hud { position: absolute; z-index: 10; right: var(--gutter); bottom: 4.75rem; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.75rem; letter-spacing: 0.06em; color: #8b8b94; white-space: pre; font-variant-numeric: tabular-nums; }
+@media (max-width: 48rem) { .ride-hud { display: none; } }

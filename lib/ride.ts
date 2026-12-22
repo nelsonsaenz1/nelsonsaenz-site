@@ -97,8 +97,9 @@ export const camera: Key[] = [
   { t: at("glacwell", 0.12), pos: [0, 27, -137], focus: new Vector3(0, 3, -152), w: 0.75 },
   { t: at("glacwell", 0.85), pos: [9, 15, -137], focus: new Vector3(0, 3, -152), w: 0.6 },
   { t: at("glacwell", 1), pos: [9, 1, -155] },
-  { t: at("kc", 0.3), pos: [-11, -1, -170], focus: new Vector3(7, 3, -190), w: 0.55 },
-  { t: at("kc", 1), pos: [-9, -3, -198], focus: new Vector3(7, 1, -190), w: 0.35 },
+  { t: at("kc", 0.3), pos: [-16, 1, -168], focus: new Vector3(7, 5, -190), w: 0.6 },
+  { t: at("kc", 0.7), pos: [-24, 4, -184], focus: new Vector3(7, 4, -190), w: 0.6 },
+  { t: at("kc", 1), pos: [-21, 2, -204], focus: new Vector3(7, 3, -190), w: 0.45 },
   { t: at("end", 0.4), pos: [0, -4, -211], focus: PAD, w: 0.5 },
   { t: 1, pos: [0, -3.2, -216.5], focus: PAD, w: 0.8 },
 ];

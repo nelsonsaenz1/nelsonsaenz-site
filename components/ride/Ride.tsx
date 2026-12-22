@@ -4,7 +4,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { A } from "@/components/Link";
 import { links, type JobStage } from "@/lib/content";
-import { span, stopAt, stops, type StopId } from "@/lib/ride";
+import { curve, span, stopAt, stops, type StopId } from "@/lib/ride";
 
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
 
@@ -50,6 +50,9 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   const progress = useRef(0);
   const bar = useRef<HTMLSpanElement>(null);
   const riding = useRef(0);
+  const pov = useRef(false);
+  const hud = useRef<HTMLParagraphElement>(null);
+  const [chase, setChase] = useState(false);
   const [stop, setStop] = useState(0);
   const [mode, setMode] = useState<"wait" | "3d" | "plain">("wait");
   const [lite, setLite] = useState(false);
@@ -73,6 +76,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       const t = Math.min(1, Math.max(0, (scrollY - el.offsetTop) / max));
       progress.current = t;
       if (bar.current) bar.current.style.scale = `${t} 1`;
+      if (hud.current) hud.current.textContent = `${String(Math.round(t * 100)).padStart(3, "0")}%  ALT ${(curve.getPoint(t).y + 8).toFixed(1)} m`;
       setStop(stopAt(t));
     };
     read();
@@ -99,13 +103,33 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     };
     riding.current = requestAnimationFrame(tick);
     const stopRide = () => setAuto(false);
-    const events = ["wheel", "touchstart", "keydown", "mousedown"] as const;
+    const events = ["wheel", "touchstart", "mousedown"] as const;
     events.forEach((e) => addEventListener(e, stopRide, { passive: true }));
     return () => {
       cancelAnimationFrame(riding.current);
       events.forEach((e) => removeEventListener(e, stopRide));
     };
   }, [auto]);
+
+  useEffect(() => {
+    pov.current = chase;
+  }, [chase]);
+
+  /* Keys: C switches camera, Space starts and stops the ride. */
+  useEffect(() => {
+    if (mode !== "3d") return;
+    const key = (e: KeyboardEvent) => {
+      if (e.metaKey || e.ctrlKey || e.altKey || (e.target as HTMLElement).closest("a, button, input, textarea")) return;
+      if (e.key === "c" || e.key === "C") setChase((c) => !c);
+      if (e.key === " ") {
+        e.preventDefault();
+        setAuto((a) => !a);
+      }
+    };
+    addEventListener("keydown", key);
+    console.info("%cNelson Saenz%c\nOne curve, one marble, about 400 lines of three.js. C switches camera, Space rides.\nSource: https://github.com/nelsonsaenz1/nelsonsaenz-site", "font: 600 20px system-ui", "font: 13px system-ui");
+    return () => removeEventListener("keydown", key);
+  }, [mode]);
 
   const goTo = (i: number) => {
     const el = track.current;
@@ -124,7 +148,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     <div ref={track} className="ride" style={{ height: "1100svh" }}>
       <div className="sticky top-0 h-svh overflow-hidden">
         <div className="absolute inset-0" aria-hidden>
-          {mode === "3d" && <Scene progress={progress} lite={lite} />}
+          {mode === "3d" && <Scene progress={progress} pov={pov} lite={lite} />}
         </div>
         <div className="ride-scrim" aria-hidden />
 
@@ -133,6 +157,9 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
             Nelson Saenz
           </button>
           <nav aria-label="Main" className="flex items-center gap-2">
+            <button type="button" onClick={() => setChase((c) => !c)} aria-pressed={chase} className="ride-chip cursor-pointer">
+              {chase ? "Wide cam" : "Chase cam"}
+            </button>
             <A href="/text" className="ride-chip max-sm:hidden">
               Text version
             </A>
@@ -167,6 +194,8 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
             </p>
           )}
         </section>
+
+        <p ref={hud} className="ride-hud" aria-hidden />
 
         <nav aria-label="Stops on the ride" className="ride-rail">
           <span className="ride-rail-line" aria-hidden>

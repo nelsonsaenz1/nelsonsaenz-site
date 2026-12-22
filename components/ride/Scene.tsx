@@ -90,7 +90,7 @@ function Track() {
   );
 }
 
-function Marble({ progress }: { progress: RefObject<number> }) {
+function Marble({ progress, pov }: { progress: RefObject<number>; pov: RefObject<boolean> }) {
   const ball = useRef<THREE.Mesh>(null);
   const light = useRef<THREE.PointLight>(null);
   const { camera } = useThree();
@@ -98,10 +98,11 @@ function Marble({ progress }: { progress: RefObject<number> }) {
   const chrome = useMemo(matcap, []);
   const tail = useMemo(() => Array.from({ length: 14 }, () => 0), []);
   const tailRefs = useRef<(THREE.Mesh | null)[]>([]);
-  const v = useMemo(() => ({ p: new THREE.Vector3(), cam: new THREE.Vector3(), look: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Color(), first: true }), []);
+  const v = useMemo(() => ({ p: new THREE.Vector3(), cam: new THREE.Vector3(), look: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), tan: new THREE.Vector3(), right: new THREE.Vector3(), speed: 0, mix: 0, c: new THREE.Color(), first: true }), []);
 
-  useFrame((_, dt) => {
+  useFrame(({ pointer }, dt) => {
     const k = 1 - Math.exp(-dt * 5);
+    const before = t.current;
     t.current = v.first ? progress.current : THREE.MathUtils.lerp(t.current, progress.current, k);
     const tt = THREE.MathUtils.clamp(t.current, 0, 1);
     curve.getPoint(tt, v.p);
@@ -111,7 +112,7 @@ function Marble({ progress }: { progress: RefObject<number> }) {
     tailRefs.current.forEach((m, i) => {
       if (!m) return;
       curve.getPoint(Math.max(0, tt - (i + 1) * 0.0011), m.position);
-      m.scale.setScalar(1 - i / 16);
+      m.scale.setScalar((1 - i / 16) * (1 - v.mix) + 0.0001);
     });
     if (light.current) {
       light.current.position.copy(v.p);
@@ -127,11 +128,34 @@ function Marble({ progress }: { progress: RefObject<number> }) {
     v.look.copy(v.p).lerp(A.focus ?? v.p, A.w ?? 0);
     v.a.copy(v.p).lerp(B.focus ?? v.p, B.w ?? 0);
     v.look.lerp(v.a, s);
-    if ((camera as THREE.PerspectiveCamera).aspect < 0.9) v.cam.sub(v.look).multiplyScalar(1.55).add(v.look);
+    const cam = camera as THREE.PerspectiveCamera;
+    if (cam.aspect < 0.9) v.cam.sub(v.look).multiplyScalar(1.55).add(v.look);
+
+    /* Chase cam: sit on the track just behind the marble and look down the rails. */
+    v.mix = THREE.MathUtils.lerp(v.mix, pov.current ? 1 : 0, 1 - Math.exp(-dt * 4));
+    if (v.mix > 0.001) {
+      curve.getTangent(tt, v.tan);
+      curve.getPoint(Math.max(0, tt - 0.006), v.a).addScaledVector(v.tan, -1.2);
+      v.a.y += 1.5;
+      v.cam.lerp(v.a, v.mix);
+      curve.getPoint(Math.min(1, tt + 0.008), v.b);
+      v.look.lerp(v.b, v.mix);
+    }
+
+    /* The pointer leans the camera a little, and speed widens the lens. */
+    v.right.subVectors(v.look, v.cam).cross(camera.up).normalize();
+    v.cam.addScaledVector(v.right, pointer.x * 1.1 * (1 - v.mix * 0.6));
+    v.cam.y += pointer.y * 0.7 * (1 - v.mix * 0.6);
+    v.speed = THREE.MathUtils.lerp(v.speed, Math.abs(t.current - before) / Math.max(dt, 0.001), 1 - Math.exp(-dt * 6));
+    const fov = 46 + v.mix * 22 + Math.min(16, v.speed * 260);
+    if (Math.abs(cam.fov - fov) > 0.05) {
+      cam.fov = THREE.MathUtils.lerp(cam.fov, fov, 1 - Math.exp(-dt * 5));
+      cam.updateProjectionMatrix();
+    }
     if (v.first) {
       camera.position.copy(v.cam);
       v.first = false;
-    } else camera.position.lerp(v.cam, 1 - Math.exp(-dt * 3.2));
+    } else camera.position.lerp(v.cam, 1 - Math.exp(-dt * (3.2 + v.mix * 5)));
     camera.lookAt(v.look);
   });
 
@@ -324,7 +348,7 @@ function Launch() {
   );
 }
 
-export default function Scene({ progress, lite }: { progress: RefObject<number>; lite: boolean }) {
+export default function Scene({ progress, pov, lite }: { progress: RefObject<number>; pov: RefObject<boolean>; lite: boolean }) {
   return (
     <Canvas dpr={[1, lite ? 1.5 : 1.75]} camera={{ fov: 46, near: 0.1, far: 400, position: [0, 42.5, 17] }} gl={{ antialias: !lite, powerPreference: "high-performance" }}>
       <color attach="background" args={["#040407"]} />
@@ -342,7 +366,7 @@ export default function Scene({ progress, lite }: { progress: RefObject<number>;
       <Funnel />
       <Tower />
       <Pad />
-      <Marble progress={progress} />
+      <Marble progress={progress} pov={pov} />
       <EffectComposer multisampling={0}>
         <Bloom mipmapBlur intensity={lite ? 0.8 : 1.05} luminanceThreshold={1} luminanceSmoothing={0.25} radius={0.72} />
         <Vignette eskil={false} offset={0.22} darkness={0.82} />
