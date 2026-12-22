@@ -9,7 +9,6 @@ export const links = {
   appStore: "https://apps.apple.com/us/app/cinch-outfit-planner-closet/id6798479578",
   cinchSite: "https://cinchstyle.com",
   metaortho: "https://metaortho.com",
-  metaorthoCode: "https://github.com/nelsonsaenz1/metaortho",
   kingCompany: "https://kingcompanyconsulting.com",
   officeHours: "https://officehours.com",
 };
@@ -56,7 +55,7 @@ export const systems: System[] = [
   {
     name: "MetaOrtho",
     kind: "GLP-1 care platform, built with two physicians",
-    body: "A branching clinical assessment with tiered risk scoring, a patient portal, booking, and one 0 to 100 score that rolls up 28 biomarkers across six body systems. 19,000 lines of TypeScript. Built, not launched to patients.",
+    body: "A branching clinical assessment with tiered risk scoring, a patient portal, booking, and one 0 to 100 score that rolls up 28 biomarkers across six body systems. 14,800 lines of TypeScript. Built, not launched to patients.",
     stack: "Next.js, Supabase Postgres and auth, edge functions, Resend, Slack webhooks",
     link: { label: "How MetaOrtho is built", href: "/metaortho" },
   },
