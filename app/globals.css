@@ -208,6 +208,28 @@ body {
 /* The picture is drawn small. Scaled up, each of its pixels stays a hard square. */
 .ride-canvas canvas { image-rendering: pixelated; }
 
+/* Logos along the rail are page elements, so they stay sharp while the world behind them is in big pixels. The scene sets each one's place and size. */
+.ride-stickers { position: absolute; inset: 0; z-index: 1; isolation: isolate; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 600ms steps(6); }
+.ride-stickers[data-ready="true"] { opacity: 1; }
+.sticker { position: absolute; left: 0; top: 0; width: 240px; height: 240px; margin: -120px 0 0 -120px; visibility: hidden; pointer-events: auto; }
+.sticker a { display: block; width: 100%; height: 100%; }
+.sticker-face {
+  position: relative; display: grid; place-items: center; width: 100%; height: 100%;
+  background: #f5f3ee center / cover no-repeat; border: 7px solid #0b0a1c; box-shadow: 14px 14px 0 0 rgb(8 7 24 / 0.5);
+  transition: scale 120ms steps(3), rotate 120ms steps(3), background-color 120ms linear;
+}
+.sticker[data-size="small"] .sticker-face { border-width: 14px; box-shadow: 20px 20px 0 0 rgb(8 7 24 / 0.5); }
+.sticker-face[data-art="mark"]::before { content: ""; position: absolute; inset: 15%; background: var(--mark-ink); mask: var(--mark) center / contain no-repeat; }
+.sticker-face[data-art="word"] { padding: 8%; font-family: var(--font-pixel); font-size: 40px; line-height: 1.05; text-transform: uppercase; text-align: center; color: #0b1f19; overflow-wrap: anywhere; }
+/* A logo lights up in its level's color when the marble passes it. */
+.sticker[data-lit] .sticker-face { background-color: var(--hue); }
+.sticker:hover .sticker-face { scale: 1.1; rotate: -4deg; }
+/* Hovering a service logo shows its name. */
+.sticker[data-size="small"]:hover::after {
+  content: attr(data-name); position: absolute; left: 50%; top: 112%; translate: -50% 0; padding: 14px 22px; white-space: nowrap;
+  font-family: var(--font-pixel); font-size: 44px; text-transform: uppercase; color: var(--paper); background: var(--ink); border: 6px solid var(--paper);
+}
+
 .ride-top { position: absolute; z-index: 10; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem var(--gutter); }
 .ride-name { font-family: var(--font-pixel); font-weight: 500; font-size: 1.0625rem; text-transform: uppercase; letter-spacing: 0.02em; text-shadow: 2px 2px 0 var(--ink); }
 .ride-link { font-size: 0.9375rem; color: var(--paper); text-shadow: 1px 1px 0 var(--ink); text-decoration: underline; text-decoration-color: transparent; transition: text-decoration-color 160ms; }

@@ -1,11 +1,10 @@
 "use client";
 
-import { RoundedBox } from "@react-three/drei";
-import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import * as THREE from "three";
-import { SVGLoader } from "three/addons/loaders/SVGLoader.js";
 import { center, curve, LEN, R, ringAt, RINGS, stops, UP, WATER } from "@/lib/ride";
+import { live, stickers } from "./stickers";
 
 /**
  * One rail over still water, drawn the way an old console would draw it: a small
@@ -15,7 +14,11 @@ import { center, curve, LEN, R, ringAt, RINGS, stops, UP, WATER } from "@/lib/ri
  */
 
 const SUN = new THREE.Vector3(-0.22, 0.13, -1).normalize();
-const CREAM = "#f2e8d5";
+const CREAM = "#e9dcc0";
+const FRAME = "#a8997c";
+/** Half the distance between the two rails, and how far below the marble's middle they run, so the marble rests on top of them. */
+const GAUGE = 0.3;
+const DROP = Math.sqrt((R + 0.08) ** 2 - GAUGE ** 2);
 const sky = {
   uTop: { value: new THREE.Color(stops[0]!.top) },
   uHorizon: { value: new THREE.Color(stops[0]!.horizon) },
@@ -23,6 +26,8 @@ const sky = {
   uDeep: { value: new THREE.Color(stops[0]!.deep) },
   uSun: { value: SUN },
   uTime: { value: 0 },
+  /** The angle one drawn pixel covers, so a star can be exactly one pixel. */
+  uPx: { value: 0.003 },
 };
 const palette = stops.map((s) => ({ top: new THREE.Color(s.top), horizon: new THREE.Color(s.horizon), deep: new THREE.Color(s.deep), accent: new THREE.Color(s.accent) }));
 /** Where the marble is, eased toward where the page has scrolled to. */
@@ -41,6 +46,31 @@ const SKY = /* glsl */ `
   float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
   /* Blend two colors the way the eye reads them, so a light color does not swamp a dark one. */
   vec3 blend(vec3 a, vec3 b, float k) { return pow(mix(pow(a, vec3(0.4545)), pow(b, vec3(0.4545)), k), vec3(2.2)); }
+  uniform float uTime; uniform float uPx;
+  /* Stars: about one pixel each, fixed in the sky, blinking slowly. */
+  float stars(vec3 d) {
+    vec2 a = vec2(atan(d.x, -d.z), asin(clamp(d.y, -1.0, 1.0))) * 70.0;
+    vec2 cell = floor(a);
+    float h = fract(sin(dot(cell, vec2(127.1, 311.7))) * 43758.5453);
+    vec2 o = vec2(fract(h * 13.7), fract(h * 91.3)) * 0.6 + 0.2;
+    vec2 off = abs(a - cell - o);
+    float on = step(0.962, h) * step(max(off.x, off.y), uPx * 70.0 * 0.52);
+    return on * step(0.22, fract(h * 57.0 + uTime * (0.12 + 0.3 * fract(h * 7.0))));
+  }
+  /* Every few seconds one star falls: a short streak that crosses the sky and is gone. */
+  float shoot(vec3 d) {
+    float n = floor(uTime / 9.0);
+    float s = fract(uTime / 9.0) / 0.07;
+    if (s > 1.0) return 0.0;
+    float h = fract(sin(n * 91.7) * 43758.5453);
+    vec2 a = vec2(atan(d.x, -d.z), d.y);
+    vec2 dir = normalize(vec2(h > 0.5 ? 1.0 : -1.0, -0.4));
+    vec2 head = vec2(atan(uSun.x, -uSun.z) + (h - 0.5) * 1.1, 0.15 + 0.06 * fract(h * 9.0)) + dir * s * 0.24;
+    vec2 rel = a - head;
+    float along = dot(rel, -dir);
+    float across = abs(rel.x * dir.y - rel.y * dir.x);
+    return step(0.0, along) * step(along, 0.08 * (1.0 - s * 0.5)) * step(across, uPx * 0.8);
+  }
   /* Flat bands from the horizon up, with a thin dithered seam where two meet, and a low sun cut by gaps. */
   vec3 sky(vec3 d, vec2 px) {
     float t = pow(smoothstep(-0.01, 0.23, d.y), 0.85);
@@ -50,6 +80,8 @@ const SKY = /* glsl */ `
     float y = (d.y - uSun.y) / r;
     float gap = step(y, 0.1) * step(fract(y * 3.5), 0.16 + 0.34 * clamp(-y, 0.0, 1.0));
     float disc = step(length(d - uSun), r) * step(0.0, dot(d, uSun)) * (1.0 - gap);
+    c = mix(c, uGlow, stars(d) * step(0.45, q) * (1.0 - disc) * 0.85);
+    c = mix(c, vec3(1.0), shoot(d) * step(0.0, d.y));
     return mix(c, uGlow, disc);
   }
 `;
@@ -96,7 +128,7 @@ function Water() {
         uniforms={sky}
         vertexShader={WORLD}
         fragmentShader={`${SKY}
-          uniform float uTime; varying vec3 vW;
+          varying vec3 vW;
           void main() {
             vec3 toEye = cameraPosition - vW;
             float d = length(toEye);
@@ -133,7 +165,7 @@ function Rail() {
     const up = new THREE.Vector3();
     const q = new THREE.Quaternion();
     const basis = new THREE.Matrix4();
-    const drop = Math.sqrt((R + 0.07) ** 2 - 0.35 ** 2);
+    const drop = DROP;
     for (let i = 0; i <= n; i++) {
       const u = i / n;
       const p = curve.getPointAt(u);
@@ -141,12 +173,12 @@ function Rail() {
       side.crossVectors(t, UP).normalize();
       up.crossVectors(side, t).normalize();
       const base = p.clone().addScaledVector(up, -drop);
-      a.push(base.clone().addScaledVector(side, -0.35));
-      b.push(base.clone().addScaledVector(side, 0.35));
+      a.push(base.clone().addScaledVector(side, -GAUGE));
+      b.push(base.clone().addScaledVector(side, GAUGE));
       if (i % 4 === 0) {
         basis.makeBasis(side, up, t.clone().negate());
         q.setFromRotationMatrix(basis);
-        tieM.push(new THREE.Matrix4().compose(base.clone().addScaledVector(up, -0.06), q, new THREE.Vector3(1, 1, 1)));
+        tieM.push(new THREE.Matrix4().compose(base.clone().addScaledVector(up, -0.13), q, new THREE.Vector3(1, 1, 1)));
       }
       if (i % 36 === 18) {
         const h = base.y - WATER + 1;
@@ -168,18 +200,20 @@ function Rail() {
     if (tieRef.current) tieRef.current.instanceMatrix.needsUpdate = true;
     if (postRef.current) postRef.current.instanceMatrix.needsUpdate = true;
   }, [ties, posts]);
+  /* The rails are a shade under the marble's white and the frame below them is darker again, so the marble reads as the brightest thing on the track. */
   const mat = toon(CREAM);
+  const frame = toon(FRAME);
   return (
     <group>
       <mesh geometry={left}>{mat}</mesh>
       <mesh geometry={right}>{mat}</mesh>
       <instancedMesh ref={tieRef} args={[undefined, undefined, ties.length]} frustumCulled={false}>
-        <boxGeometry args={[0.9, 0.07, 0.14]} />
-        {mat}
+        <boxGeometry args={[0.84, 0.08, 0.14]} />
+        {frame}
       </instancedMesh>
       <instancedMesh ref={postRef} args={[undefined, undefined, posts.length]} frustumCulled={false}>
         <boxGeometry args={[0.14, 1, 0.14]} />
-        {mat}
+        {frame}
       </instancedMesh>
     </group>
   );
@@ -203,88 +237,6 @@ function Beside({ stop, out = 5, lift = 3, children }: { stop: number; out?: num
     <group position={position} quaternion={quaternion} scale={tall ? 0.6 : 1}>
       {children}
     </group>
-  );
-}
-
-/** Lets a thing bob gently so the still stops are not frozen. */
-function Float({ children, speed = 0.5 }: { children: ReactNode; speed?: number }) {
-  const ref = useRef<THREE.Group>(null);
-  useFrame(({ clock }) => {
-    if (!ref.current) return;
-    ref.current.position.y = Math.sin(clock.elapsedTime * speed) * 0.12;
-    ref.current.rotation.y = Math.sin(clock.elapsedTime * speed * 0.7) * 0.06;
-  });
-  return <group ref={ref}>{children}</group>;
-}
-
-/** Cinch, as its app icon: three discs on a cream tile, in the icon's own colors. */
-function CinchMark() {
-  const disc = (x: number, y: number, z: number, color: string) => (
-    <mesh position={[x, y, z]}>
-      <circleGeometry args={[0.79, 40]} />
-      <meshBasicMaterial color={color} toneMapped={false} />
-    </mesh>
-  );
-  return (
-    <Beside stop={1} out={4.3} lift={2.9}>
-      <Float>
-        <RoundedBox args={[4.5, 4.5, 0.4]} radius={0.2} smoothness={2} scale={0.86}>
-          {toon("#f5f3ee")}
-        </RoundedBox>
-        {disc(-0.48, 0.42, 0.19, "#1a1a17")}
-        {disc(0.48, 0.4, 0.2, "#cbbba5")}
-        {disc(0, -0.51, 0.21, "#6e2b2b")}
-      </Float>
-    </Beside>
-  );
-}
-
-/** MetaOrtho, as its monogram: the logo's own outline, given some depth. */
-function MetaOrthoMark() {
-  const svg = useLoader(SVGLoader, "/logos/metaortho-navy.svg");
-  const shape = useMemo(() => {
-    const g = new THREE.ExtrudeGeometry(svg.paths.flatMap((p) => p.toShapes()), { depth: 70, bevelEnabled: false, curveSegments: 8 });
-    g.center();
-    g.computeBoundingBox();
-    const k = 5.4 / (g.boundingBox!.max.x - g.boundingBox!.min.x);
-    g.scale(k, k, k);
-    return g;
-  }, [svg]);
-  return (
-    <Beside stop={2} out={4.6} lift={3.2}>
-      <Float speed={0.4}>
-        {/* An SVG counts down the page, so the shape is turned over to stand upright. */}
-        <mesh geometry={shape} rotation-x={Math.PI}>
-          {toon("#f1e7d0")}
-        </mesh>
-      </Float>
-    </Beside>
-  );
-}
-
-/** The agent work, under the Office Hours logo: its own outline in its own blue, on a tile. */
-function OfficeHoursMark() {
-  const svg = useLoader(SVGLoader, "/logos/officehours.svg");
-  const shape = useMemo(() => {
-    const g = new THREE.ShapeGeometry(svg.paths.flatMap((p) => p.toShapes()), 6);
-    g.center();
-    g.computeBoundingBox();
-    const k = 3.25 / (g.boundingBox!.max.y - g.boundingBox!.min.y);
-    // An SVG counts down the page, so the outline is flipped to stand upright.
-    g.scale(k, -k, k);
-    return g;
-  }, [svg]);
-  return (
-    <Beside stop={3} out={4.3} lift={2.9}>
-      <Float speed={0.45}>
-        <RoundedBox args={[4.5, 4.5, 0.4]} radius={0.2} smoothness={2} scale={0.86}>
-          {toon("#f5f3ee")}
-        </RoundedBox>
-        <mesh geometry={shape} position={[0, 0, 0.2]}>
-          <meshBasicMaterial color={stops[3]!.horizon} side={THREE.DoubleSide} toneMapped={false} />
-        </mesh>
-      </Float>
-    </Beside>
   );
 }
 
@@ -349,10 +301,194 @@ function Gate() {
   );
 }
 
+/** The size a logo is drawn at before the scene scales it. */
+const BASE = 240;
+const FORWARD = new THREE.Vector3(0, 0, 1);
+const WHITE = "#fbf6ec";
+const FIREWORKS = ["#ffc857", "#ff7a59", "#fbf6ec", "#7fe3d2", "#ff9ecb"];
+
+/**
+ * Moves each logo to where its place in the world lands on the screen, and gives
+ * it its moves: a slow bob when idle, a side-to-side dance while the marble rests
+ * at its stop, a pop when the marble arrives, a hop as the marble passes its hoop.
+ * It also sets off the sparks, since it already knows where everything is.
+ */
+function Stickers() {
+  const v = useMemo(() => ({ p: new THREE.Vector3(), t: new THREE.Vector3(), side: new THREE.Vector3() }), []);
+  const state = useMemo(() => stickers.map(() => ({ dance: 0, pop: -10, lit: false, shown: false })), []);
+  const was = useRef({ here: -1, p: 0, next: 0 });
+  const rockets = useRef<{ from: THREE.Vector3; to: THREE.Vector3; t0: number; last: number; color: string }[]>([]);
+  useFrame(({ camera, size, clock }, delta) => {
+    const t = clock.elapsedTime;
+    const dt = Math.min(delta, 0.1);
+    const cam = camera as THREE.PerspectiveCamera;
+    const tall = size.width < size.height * 0.8;
+    const party = performance.now() < live.party;
+    const f = rig.p * (stops.length - 1);
+    const here = Math.abs(f - Math.round(f)) < 0.2 ? Math.round(f) : -1;
+    const w = was.current;
+    const pal = stops[Math.max(0, here)]!;
+
+    /* Arriving at a stop: its logo pops and throws a few sparks. */
+    if (here !== w.here) {
+      if (here > 0) {
+        const own = stickers.findIndex((s) => s.stop === here && s.ring === undefined);
+        if (own >= 0) {
+          state[own]!.pop = t;
+          live.bursts.push({ at: (tall ? stickers[own]!.tall : stickers[own]!.at).clone(), count: 16, speed: 4.2, fall: 7, life: 0.9, size: 0.13, colors: [pal.accent, WHITE, pal.horizon] });
+        }
+      }
+      w.here = here;
+    }
+    /* Going through a hoop: a small puff, like picking something up. */
+    for (let i = 0; i < RINGS; i++) {
+      const u = ringAt(i);
+      if ((w.p - u) * (rig.p - u) < 0) live.bursts.push({ at: curve.getPointAt(u), count: 6, speed: 3, fall: 5, life: 0.55, size: 0.1, colors: [stops[5]!.accent, WHITE] });
+    }
+    w.p = rig.p;
+    /* At the end of the line, and in party mode, a rocket climbs out of the water now and then, leaves a trail and bursts. */
+    if ((here === stops.length - 1 || party) && t > w.next) {
+      w.next = t + (party ? 0.6 : 1.9) + Math.random() * (party ? 0.4 : 1.2);
+      const p = Math.min(1, Math.max(0, rig.p));
+      curve.getPointAt(p, v.p);
+      curve.getTangentAt(p, v.t);
+      v.side.crossVectors(v.t, UP).normalize();
+      const top = v.p.clone().addScaledVector(v.t, 40 + Math.random() * 20).addScaledVector(v.side, (Math.random() - 0.5) * 56).addScaledVector(UP, 3 + Math.random() * 7);
+      rockets.current.push({ from: top.clone().setY(WATER), to: top, t0: t, last: 0, color: FIREWORKS[Math.floor(Math.random() * FIREWORKS.length)]! });
+    }
+    rockets.current = rockets.current.filter((r) => {
+      const k = (t - r.t0) / 1.1;
+      if (k >= 1) {
+        live.bursts.push({ at: r.to, count: 26, speed: 7.5, fall: 3.2, life: 1.6, size: 0.62, colors: [r.color, WHITE] });
+        return false;
+      }
+      /* It slows as it climbs, and drops a spark every few hundredths of a second. */
+      if (t - r.last > 0.035) {
+        r.last = t;
+        live.bursts.push({ at: r.from.clone().lerp(r.to, 1 - (1 - k) ** 2), count: 1, speed: 0.5, fall: 1.5, life: 0.45, size: 0.4, colors: [WHITE, r.color] });
+      }
+      return true;
+    });
+
+    /* The camera was moved earlier this frame, so bring its matrices up to date before measuring against it. */
+    cam.updateMatrixWorld();
+    cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+    const perUnit = size.height / (2 * Math.tan((cam.fov * Math.PI) / 360));
+
+    stickers.forEach((s, i) => {
+      const el = live.els[i];
+      const st = state[i]!;
+      if (!el) return;
+      v.p.copy(tall ? s.tall : s.at).applyMatrix4(cam.matrixWorldInverse);
+      const depth = -v.p.z;
+      const px = ((tall && s.ring === undefined ? 0.6 : 1) * s.size * perUnit) / Math.max(depth, 0.01);
+      const x = size.width / 2 + (v.p.x * perUnit) / depth;
+      const y = size.height / 2 - (v.p.y * perUnit) / depth;
+      /* A logo thins out far away, and lets go as the camera passes it, so it never fills the screen. */
+      const fade = Math.min(1, Math.max(0, 1.7 - depth / 90), Math.max(0, (depth - (s.ring === undefined ? 5 : 4)) / 3));
+      if (depth < 1.5 || px < 5 || fade <= 0.01 || x < -px || x > size.width + px || y < -px || y > size.height + px) {
+        if (st.shown) el.style.visibility = "hidden";
+        st.shown = false;
+        return;
+      }
+      let hop = 0;
+      let tilt = 0;
+      let grow = 1;
+      let lit = false;
+      const want = party || here === s.stop ? 1 : 0;
+      st.dance += (want - st.dance) * (1 - Math.exp(-dt * 5));
+      if (s.ring !== undefined && !party) {
+        /* A hoop's logo hops as the marble goes through, and the row does a wave while the marble waits. */
+        const near = Math.max(0, 1 - Math.abs(ringAt(s.ring) - rig.p) / 0.006);
+        const wave = Math.max(0, Math.sin(t * 2.2 - s.ring * 0.6)) ** 10 * st.dance;
+        const k = Math.max(near, wave);
+        hop = k * 0.3 * px;
+        grow = 1 + 0.25 * k;
+        tilt = Math.sin(t * 0.6 + i) * 2;
+        lit = k > 0.35;
+      } else {
+        /* Lean left, hop, lean right, hop. */
+        const sway = Math.sin(Math.PI * t * 1.3 + i);
+        const idle = Math.sin(t * 0.6 + i);
+        hop = (Math.abs(sway) ** 0.8 * 0.05 * st.dance + (idle * 0.5 + 0.5) * 0.03 * (1 - st.dance)) * px;
+        tilt = sway * 3 * st.dance + idle * 1.5 * (1 - st.dance);
+        const since = t - st.pop;
+        grow = 1 + 0.35 * Math.exp(-since * 5) * Math.cos(since * 13);
+        lit = party;
+      }
+      const k = (px / BASE) * grow;
+      el.style.transform = `translate3d(${x.toFixed(1)}px,${(y - hop).toFixed(1)}px,0) rotate(${tilt.toFixed(2)}deg) scale(${k.toFixed(4)})`;
+      el.style.opacity = fade.toFixed(2);
+      el.style.zIndex = String(2000 - Math.round(depth * 4));
+      if (!st.shown) el.style.visibility = "visible";
+      st.shown = true;
+      if (lit !== st.lit) {
+        el.toggleAttribute("data-lit", lit);
+        st.lit = lit;
+      }
+    });
+  });
+  return null;
+}
+
+/** Sparks: small squares that fly out from a point, fall and go out. Used for arrivals, hoops and fireworks. */
+const SPARKS = 260;
+function Sparks() {
+  const ref = useRef<THREE.InstancedMesh>(null);
+  const parts = useMemo(() => Array.from({ length: SPARKS }, () => ({ p: new THREE.Vector3(), v: new THREE.Vector3(), life: 0, span: 1, size: 0, fall: 0, c: new THREE.Color() })), []);
+  const tmp = useMemo(() => ({ m: new THREE.Matrix4(), q: new THREE.Quaternion(), s: new THREE.Vector3(), next: 0 }), []);
+  useLayoutEffect(() => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    tmp.m.makeScale(0, 0, 0);
+    for (let i = 0; i < SPARKS; i++) {
+      mesh.setMatrixAt(i, tmp.m);
+      mesh.setColorAt(i, parts[i]!.c);
+    }
+  }, [parts, tmp]);
+  useFrame((_, delta) => {
+    const mesh = ref.current;
+    if (!mesh) return;
+    const dt = Math.min(delta, 0.05);
+    for (let b = live.bursts.pop(); b; b = live.bursts.pop()) {
+      for (let n = 0; n < b.count; n++) {
+        const q = parts[tmp.next++ % SPARKS]!;
+        q.p.copy(b.at);
+        q.v.randomDirection().multiplyScalar(b.speed * (0.55 + Math.random() * 0.45));
+        q.v.y += b.speed * 0.25;
+        q.life = q.span = b.life * (0.6 + Math.random() * 0.4);
+        q.size = b.size;
+        q.fall = b.fall;
+        q.c.set(b.colors[Math.floor(Math.random() * b.colors.length)]!);
+      }
+    }
+    parts.forEach((q, i) => {
+      if (q.life > 0) {
+        q.life -= dt;
+        q.v.y -= q.fall * dt;
+        q.p.addScaledVector(q.v, dt);
+      }
+      /* A spark shrinks once near the end, then is gone. */
+      const size = q.life <= 0 ? 0 : q.life / q.span < 0.3 ? q.size * 0.55 : q.size;
+      mesh.setMatrixAt(i, tmp.m.compose(q.p, tmp.q, tmp.s.setScalar(size)));
+      mesh.setColorAt(i, q.c);
+    });
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+  });
+  return (
+    <instancedMesh ref={ref} args={[undefined, undefined, SPARKS]} frustumCulled={false}>
+      <boxGeometry args={[1, 1, 1]} />
+      <meshBasicMaterial toneMapped={false} fog={false} />
+    </instancedMesh>
+  );
+}
+
 /** The marble, the camera that follows it, and the light, all driven from one place each frame. */
 function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObject<boolean> }) {
   const ball = useRef<THREE.Mesh>(null);
   const edge = useRef<THREE.Mesh>(null);
+  const shade = useRef<THREE.Mesh>(null);
   const lamp = useRef<THREE.DirectionalLight>(null);
   const v = useMemo(
     () => ({
@@ -364,11 +500,13 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
       look: new THREE.Vector3(),
       aim: new THREE.Vector3(),
       q: new THREE.Quaternion(),
+      hop: new THREE.Vector3(),
+      up: false,
       first: true,
     }),
     [],
   );
-  useFrame(({ camera, scene, clock }, delta) => {
+  useFrame(({ camera, scene, clock, gl }, delta) => {
     /* Easing by real elapsed time lands in the same place at any frame rate, so a slow device still arrives on time. */
     const dt = Math.min(delta, 1);
     const before = rig.p;
@@ -379,12 +517,25 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
     v.side.crossVectors(v.t, UP).normalize();
 
     /* The marble rolls by exactly the distance it travels. */
+    /* A hop: up and back down in under half a second, with a puff where it lands. */
+    const air = (performance.now() - live.hop) / 420;
+    const lift = air > 0 && air < 1 ? 4 * air * (1 - air) * 1.5 : 0;
+    if (v.up && air >= 1) live.bursts.push({ at: v.p.clone().addScaledVector(UP, -R * 0.6), count: 8, speed: 2.6, fall: 6, life: 0.45, size: 0.09, colors: [CREAM] });
+    v.up = air > 0 && air < 1;
+    v.hop.copy(v.p).addScaledVector(UP, lift);
     if (ball.current) {
-      ball.current.position.copy(v.p);
+      ball.current.position.copy(v.hop);
       v.axis.crossVectors(UP, v.t).normalize();
       ball.current.quaternion.premultiply(v.q.setFromAxisAngle(v.axis, ((rig.p - before) * LEN) / R));
     }
-    edge.current?.position.copy(v.p);
+    edge.current?.position.copy(v.hop);
+    /* Its shadow stays on the rails, and shrinks while the marble is in the air. */
+    if (shade.current) {
+      v.axis.crossVectors(v.side, v.t).normalize();
+      shade.current.position.copy(v.p).addScaledVector(v.axis, -(DROP - 0.1));
+      shade.current.quaternion.setFromUnitVectors(FORWARD, v.axis);
+      shade.current.scale.setScalar(1 - lift * 0.35);
+    }
 
     /* The camera trails behind and a little to the left, so the marble sits right of the words. It opens high and settles in. */
     const w = wide.current;
@@ -400,14 +551,22 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
     /* Each level holds its colors at a stop and changes to the next one in between. */
     const f = p * (stops.length - 1);
     const i = Math.min(stops.length - 2, Math.floor(f));
-    const mix = THREE.MathUtils.smoothstep(f - i, 0.22, 0.78);
-    const a = palette[i]!;
-    const b = palette[i + 1]!;
+    let mix = THREE.MathUtils.smoothstep(f - i, 0.22, 0.78);
+    let a = palette[i]!;
+    let b = palette[i + 1]!;
+    /* Party mode: the sky runs through every level's colors. */
+    if (performance.now() < live.party) {
+      const beat = clock.elapsedTime * 1.4;
+      a = palette[Math.floor(beat) % palette.length]!;
+      b = palette[(Math.floor(beat) + 1) % palette.length]!;
+      mix = THREE.MathUtils.smoothstep(beat % 1, 0.3, 0.7);
+    }
     sky.uTop.value.copy(a.top).lerp(b.top, mix);
     sky.uHorizon.value.copy(a.horizon).lerp(b.horizon, mix);
     sky.uGlow.value.copy(a.accent).lerp(b.accent, mix);
     sky.uDeep.value.copy(a.deep).lerp(b.deep, mix);
     sky.uTime.value = clock.elapsedTime;
+    sky.uPx.value = ((camera as THREE.PerspectiveCamera).fov * Math.PI) / 180 / gl.domElement.height;
     if (scene.fog) (scene.fog as THREE.FogExp2).color.copy(sky.uHorizon.value).lerp(sky.uDeep.value, 0.3);
     /* The light rides with the camera, up and to the left, so every object is shaded the same way wherever the rail turns. */
     if (lamp.current) {
@@ -420,6 +579,10 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
     <>
       <ambientLight intensity={1.5} />
       <directionalLight ref={lamp} intensity={1.75} />
+      <mesh ref={shade}>
+        <circleGeometry args={[0.5, 20]} />
+        <meshBasicMaterial color="#0b0a1c" transparent opacity={0.45} depthWrite={false} toneMapped={false} fog={false} />
+      </mesh>
       {/* A dark shell a little larger than the marble gives it a drawn outline. */}
       <mesh ref={edge} scale={1.09}>
         <sphereGeometry args={[R, 24, 16]} />
@@ -465,13 +628,8 @@ export default function Scene({ progress, wide, onReady }: { progress: RefObject
       <Water />
       <Rail />
       <Marble progress={progress} wide={wide} />
-      <CinchMark />
-      <Suspense fallback={null}>
-        <MetaOrthoMark />
-      </Suspense>
-      <Suspense fallback={null}>
-        <OfficeHoursMark />
-      </Suspense>
+      <Stickers />
+      <Sparks />
       <Ice />
       <Hoops />
       <Gate />
