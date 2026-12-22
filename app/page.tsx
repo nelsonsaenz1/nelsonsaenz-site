@@ -67,8 +67,7 @@ export default function Home() {
             </h2>
             <p className="t-sub mt-6 max-w-[24ch] font-semibold">An iPhone app that tells you what to wear from the clothes you own.</p>
             <p className="mt-6 max-w-[48ch]">
-              You photograph ten pieces and it dresses you every morning. The styling runs on the phone, so it works offline, costs nothing per
-              outfit, and can tell you why it picked what it picked. AI reads the photos and writes the sentence. It doesn’t choose the clothes.
+              You photograph ten pieces and it dresses you every morning. The engine on the phone builds the shortlist, so it works offline and can tell you why it picked what it picked. AI can re-rank that list and explain the pick, but it can’t add a piece that isn’t on it.
             </p>
             <p className="mt-4 max-w-[48ch]">
               I designed it, wrote it and shipped it alone. It holds a 5.0 on the App Store from its first six ratings.

@@ -71,9 +71,7 @@ export default function CinchPage() {
             schema, the AI pipeline, the paywall, the analytics and every release.
           </p>
           <p>
-            One decision shaped the rest. The styling is not an API call. Outfits come from an engine that runs on the phone, so it works offline, costs
-            nothing per outfit, and every pick breaks down into a reason you can argue with. A language model does the two things it’s better at: reading
-            a photo of a garment, and writing a sentence about a look the engine already chose.
+            One decision shaped the rest. The outfits are built on the phone, not by an API call. The engine scores your real clothes and makes a shortlist, so it works offline and every pick breaks down into a reason you can argue with. A language model can then re-rank that shortlist and explain its pick, but it can’t add a garment that isn’t on it.
           </p>
           <p>
             The social side follows the same rule. Every outfit a friend votes on is real, from a real closet, and judged only against that person’s other
@@ -113,8 +111,8 @@ export default function CinchPage() {
               p: "Preferences are a linear model over named features such as hue family, formality and layering. Every thumbs up moves weights you could print out. There are no embeddings and no retraining, so nothing drifts silently.",
             },
             {
-              h: "AI for two jobs only",
-              p: "Tagging a garment from a photo, and one sentence about an outfit the engine already chose. Structured outputs, fallback models, per-person limits, and about $0.0005 per garment.",
+              h: "AI on a short leash",
+              p: "A model tags each garment from its photo, and it can re-rank the engine’s shortlist and write the reason. It answers with IDs from that list, so it can’t invent clothes. Structured outputs, fallback models, per-person limits, and about $0.0005 per garment tagged.",
             },
             {
               h: "Security in the database",
