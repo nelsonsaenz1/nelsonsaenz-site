@@ -1,0 +1,352 @@
+"use client";
+
+import { Edges, RoundedBox, Stars, useTexture } from "@react-three/drei";
+import { Canvas, useFrame, useThree } from "@react-three/fiber";
+import { Bloom, EffectComposer, Vignette } from "@react-three/postprocessing";
+import { useMemo, useRef, type RefObject } from "react";
+import * as THREE from "three";
+import { BROWSER, FUNNEL, GATES, LOOP, PAD, PHONE, TOWER, at, camera as keys, curve, span, stops } from "@/lib/ride";
+
+const hot = (hex: string, gain = 2.6) => new THREE.Color(hex).multiplyScalar(gain);
+const smooth = (x: number) => x * x * (3 - 2 * x);
+
+/** Rail color follows the stop the track is passing through, blended at the joins. */
+function railColor(t: number, out: THREE.Color) {
+  const a = new THREE.Color();
+  out.set(stops[0]!.color);
+  for (const s of stops) {
+    const from = span[s.id][0];
+    const k = THREE.MathUtils.smoothstep(t, from - 0.012, from + 0.012);
+    out.lerp(a.set(s.color), k);
+  }
+  return out;
+}
+
+/** A chrome look painted once onto a small canvas, so the marble needs no lights or reflections. */
+function matcap() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const x = c.getContext("2d")!;
+  const base = x.createRadialGradient(128, 128, 10, 128, 128, 128);
+  base.addColorStop(0, "#3b3b46");
+  base.addColorStop(0.55, "#101016");
+  base.addColorStop(0.86, "#6d6d7c");
+  base.addColorStop(1, "#e9e9f2");
+  x.fillStyle = base;
+  x.fillRect(0, 0, 256, 256);
+  const hi = x.createRadialGradient(92, 78, 2, 92, 78, 70);
+  hi.addColorStop(0, "#ffffff");
+  hi.addColorStop(0.25, "#dcdcea");
+  hi.addColorStop(1, "#ffffff00");
+  x.fillStyle = hi;
+  x.fillRect(0, 0, 256, 256);
+  const low = x.createRadialGradient(170, 190, 2, 170, 190, 60);
+  low.addColorStop(0, "#a78bfaaa");
+  low.addColorStop(1, "#a78bfa00");
+  x.fillStyle = low;
+  x.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function Track() {
+  const rails = useMemo(() => {
+    const N = 2600;
+    const frames = curve.computeFrenetFrames(N, false);
+    const up = new THREE.Vector3(0, 1, 0);
+    const make = (side: number) => {
+      const p: THREE.Vector3[] = [];
+      for (let i = 0; i <= N; i++) {
+        const c = curve.getPoint(i / N);
+        const tan = frames.tangents[i]!;
+        const right = new THREE.Vector3().crossVectors(tan, up);
+        if (right.lengthSq() < 0.02) right.copy(frames.binormals[i]!);
+        right.normalize();
+        const down = new THREE.Vector3().crossVectors(tan, right).normalize();
+        p.push(c.clone().addScaledVector(right, side * 0.3).addScaledVector(down, down.y > 0 ? -0.26 : 0.26));
+      }
+      const geo = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), N, 0.035, 5, false);
+      const col = new Float32Array(geo.attributes.position!.count * 3);
+      const c = new THREE.Color();
+      for (let i = 0; i <= N; i++) {
+        railColor(i / N, c).multiplyScalar(2.4);
+        for (let j = 0; j <= 5; j++) c.toArray(col, (i * 6 + j) * 3);
+      }
+      geo.setAttribute("color", new THREE.BufferAttribute(col, 3));
+      return geo;
+    };
+    return [make(-1), make(1)];
+  }, []);
+
+  return (
+    <>
+      {rails.map((g, i) => (
+        <mesh key={i} geometry={g}>
+          <meshBasicMaterial vertexColors toneMapped={false} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+function Marble({ progress }: { progress: RefObject<number> }) {
+  const ball = useRef<THREE.Mesh>(null);
+  const light = useRef<THREE.PointLight>(null);
+  const { camera } = useThree();
+  const t = useRef(0);
+  const chrome = useMemo(matcap, []);
+  const tail = useMemo(() => Array.from({ length: 14 }, () => 0), []);
+  const tailRefs = useRef<(THREE.Mesh | null)[]>([]);
+  const v = useMemo(() => ({ p: new THREE.Vector3(), cam: new THREE.Vector3(), look: new THREE.Vector3(), a: new THREE.Vector3(), b: new THREE.Vector3(), c: new THREE.Color(), first: true }), []);
+
+  useFrame((_, dt) => {
+    const k = 1 - Math.exp(-dt * 5);
+    t.current = v.first ? progress.current : THREE.MathUtils.lerp(t.current, progress.current, k);
+    const tt = THREE.MathUtils.clamp(t.current, 0, 1);
+    curve.getPoint(tt, v.p);
+    ball.current?.position.copy(v.p);
+    if (ball.current) ball.current.rotation.x -= dt * 6;
+    /* A tail of fading lights on the track just behind the marble. */
+    tailRefs.current.forEach((m, i) => {
+      if (!m) return;
+      curve.getPoint(Math.max(0, tt - (i + 1) * 0.0011), m.position);
+      m.scale.setScalar(1 - i / 16);
+    });
+    if (light.current) {
+      light.current.position.copy(v.p);
+      light.current.color.copy(railColor(tt, v.c));
+    }
+
+    let i = 0;
+    while (i < keys.length - 2 && tt > keys[i + 1]!.t) i++;
+    const A = keys[i]!;
+    const B = keys[i + 1]!;
+    const s = smooth(THREE.MathUtils.clamp((tt - A.t) / (B.t - A.t || 1), 0, 1));
+    v.cam.set(...A.pos).lerp(v.b.set(...B.pos), s);
+    v.look.copy(v.p).lerp(A.focus ?? v.p, A.w ?? 0);
+    v.a.copy(v.p).lerp(B.focus ?? v.p, B.w ?? 0);
+    v.look.lerp(v.a, s);
+    if ((camera as THREE.PerspectiveCamera).aspect < 0.9) v.cam.sub(v.look).multiplyScalar(1.55).add(v.look);
+    if (v.first) {
+      camera.position.copy(v.cam);
+      v.first = false;
+    } else camera.position.lerp(v.cam, 1 - Math.exp(-dt * 3.2));
+    camera.lookAt(v.look);
+  });
+
+  return (
+    <>
+      <mesh ref={ball}>
+        <sphereGeometry args={[0.36, 48, 48]} />
+        <meshMatcapMaterial matcap={chrome} />
+      </mesh>
+      {tail.map((_, i) => (
+        <mesh key={i} ref={(m) => { tailRefs.current[i] = m; }}>
+          <sphereGeometry args={[0.2, 12, 12]} />
+          <meshBasicMaterial color="#ffffff" transparent opacity={0.5 * (1 - i / tail.length)} toneMapped={false} depthWrite={false} />
+        </mesh>
+      ))}
+      <pointLight ref={light} intensity={60} distance={16} decay={2} />
+    </>
+  );
+}
+
+function Screen({ url, w, h }: { url: string; w: number; h: number }) {
+  const map = useTexture(url);
+  map.colorSpace = THREE.SRGBColorSpace;
+  map.anisotropy = 8;
+  return (
+    <mesh position={[0, 0, 0.23]}>
+      <planeGeometry args={[w, h]} />
+      <meshBasicMaterial map={map} toneMapped={false} />
+    </mesh>
+  );
+}
+
+function Phone() {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    if (g.current) g.current.position.y = PHONE.y + Math.sin(clock.elapsedTime * 0.8) * 0.15;
+  });
+  return (
+    <group ref={g} position={PHONE} rotation={[0, 0.22, 0]}>
+      <RoundedBox args={[4.7, 9.9, 0.42]} radius={0.5} smoothness={6}>
+        <meshLambertMaterial color="#17171c" />
+      </RoundedBox>
+      <Screen url="/cinch/screen-1.jpg" w={4.3} h={9.35} />
+      <mesh rotation={[Math.PI / 2, 0, 0]} position={[0, -5.6, 0]}>
+        <torusGeometry args={[6.5, 0.02, 8, 120]} />
+        <meshBasicMaterial color={hot("#a78bfa", 1.6)} toneMapped={false} />
+      </mesh>
+    </group>
+  );
+}
+
+function Loop() {
+  return (
+    <>
+      <group position={BROWSER} rotation={[0, 0.95, 0]}>
+        <RoundedBox args={[12.6, 8.1, 0.36]} radius={0.3} smoothness={4}>
+          <meshLambertMaterial color="#17171c" />
+        </RoundedBox>
+        <Screen url="/metaortho/home.jpg" w={12.1} h={7.56} />
+      </group>
+      {/* The 0 to 100 score, drawn as a dial the loop runs inside. */}
+      <group position={LOOP} rotation={[0, Math.PI / 2, 0]}>
+        {Array.from({ length: 28 }, (_, i) => {
+          const a = (i / 28) * Math.PI * 2;
+          return (
+            <mesh key={i} position={[Math.cos(a) * 7.2, Math.sin(a) * 7.2, 0]} rotation={[0, 0, a]}>
+              <boxGeometry args={[0.7, 0.06, 0.06]} />
+              <meshBasicMaterial color={hot("#2dd4bf", i % 7 === 0 ? 3 : 1.2)} toneMapped={false} />
+            </mesh>
+          );
+        })}
+      </group>
+    </>
+  );
+}
+
+/** Three more lights join the marble and weave through the gates: the agents. */
+function Agents({ progress }: { progress: RefObject<number> }) {
+  const refs = useRef<(THREE.Mesh | null)[]>([]);
+  const [from, to] = span.agents;
+  const p = useMemo(() => new THREE.Vector3(), []);
+  const colors = ["#fbbf24", "#fb7185", "#60a5fa"];
+  useFrame(({ clock }) => {
+    const t = progress.current;
+    const inside = THREE.MathUtils.smoothstep(t, from - 0.02, from + 0.01) * (1 - THREE.MathUtils.smoothstep(t, to - 0.01, to + 0.02));
+    refs.current.forEach((m, i) => {
+      if (!m) return;
+      const lead = (i + 1) * 0.006;
+      curve.getPoint(THREE.MathUtils.clamp(t + lead, 0, 1), p);
+      const ph = clock.elapsedTime * 2.2 + i * 2.1;
+      m.position.set(p.x + Math.cos(ph) * 1.1 * inside, p.y + 0.6 + Math.sin(ph) * 0.7 * inside, p.z);
+      m.scale.setScalar(0.001 + inside);
+    });
+  });
+  return (
+    <>
+      {colors.map((c, i) => (
+        <mesh key={c} ref={(m) => { refs.current[i] = m; }}>
+          <sphereGeometry args={[0.2, 24, 24]} />
+          <meshBasicMaterial color={hot(c, 3)} toneMapped={false} />
+        </mesh>
+      ))}
+      {GATES.map((g, i) => (
+        <mesh key={i} position={[g[0], g[1] + 0.3, g[2]]} rotation={[0, i % 2 ? 0.5 : -0.5, 0]}>
+          <torusGeometry args={[2.3, 0.06, 12, 80]} />
+          <meshBasicMaterial color={hot("#fbbf24", 2.2)} toneMapped={false} />
+        </mesh>
+      ))}
+    </>
+  );
+}
+
+function Funnel() {
+  const shards = useMemo(
+    () => Array.from({ length: 26 }, (_, i) => {
+      const a = i * 2.4;
+      const r = 9.5 + ((i * 37) % 10) * 0.45;
+      return { p: [Math.cos(a) * r, 11 - ((i * 53) % 12), Math.sin(a) * r] as [number, number, number], s: 0.25 + ((i * 17) % 10) * 0.05, r: a };
+    }),
+    [],
+  );
+  const g = useRef<THREE.Group>(null);
+  useFrame((_, dt) => {
+    if (g.current) g.current.rotation.y += dt * 0.05;
+  });
+  return (
+    <group position={[FUNNEL.x, 0, FUNNEL.z]}>
+      <mesh position={[0, 5.2, 0]}>
+        <cylinderGeometry args={[9.2, 1.5, 10.5, 72, 14, true]} />
+        <meshBasicMaterial color={hot("#7dd3fc", 0.55)} wireframe transparent opacity={0.22} toneMapped={false} />
+      </mesh>
+      <mesh position={[0, 10.45, 0]} rotation={[Math.PI / 2, 0, 0]}>
+        <torusGeometry args={[9.2, 0.07, 10, 140]} />
+        <meshBasicMaterial color={hot("#7dd3fc", 2.4)} toneMapped={false} />
+      </mesh>
+      <group ref={g}>
+        {shards.map((s, i) => (
+          <mesh key={i} position={s.p} rotation={[s.r, s.r * 1.7, 0]} scale={s.s}>
+            <octahedronGeometry args={[1, 0]} />
+            <meshLambertMaterial color="#dff3ff" emissive="#7dd3fc" emissiveIntensity={0.3} flatShading />
+          </mesh>
+        ))}
+      </group>
+    </group>
+  );
+}
+
+function Tower() {
+  const slabs: [number, number, number][] = [[0, 26, 0], [4.2, 17, -2.5], [-3.6, 12, -3.5]];
+  return (
+    <group position={TOWER}>
+      {slabs.map(([x, h, z], i) => (
+        <mesh key={i} position={[x, h / 2 - 3, z]}>
+          <boxGeometry args={[3.2, h, 3.2]} />
+          <meshLambertMaterial color="#111116" />
+          <Edges threshold={15} color={hot("#f5d490", 2.2)} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function Pad() {
+  const g = useRef<THREE.Group>(null);
+  useFrame(({ clock }) => {
+    g.current?.children.forEach((c, i) => c.scale.setScalar(1 + Math.sin(clock.elapsedTime * 1.4 - i * 0.6) * 0.035));
+  });
+  return (
+    <group ref={g} position={PAD} rotation={[-Math.PI / 2, 0, 0]}>
+      {[1.1, 2.2, 3.6, 5.4].map((r, i) => (
+        <mesh key={r}>
+          <torusGeometry args={[r, 0.035, 8, 120]} />
+          <meshBasicMaterial color={hot("#ffffff", 2.4 - i * 0.45)} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+function Launch() {
+  return (
+    <group position={[0, 40, 5]}>
+      {[1.3, 2.1].map((r, i) => (
+        <mesh key={r} rotation={[0.25 * i, 0, 0]}>
+          <torusGeometry args={[r, 0.03, 8, 100]} />
+          <meshBasicMaterial color={hot("#ffffff", 2 - i * 0.6)} toneMapped={false} />
+        </mesh>
+      ))}
+    </group>
+  );
+}
+
+export default function Scene({ progress, lite }: { progress: RefObject<number>; lite: boolean }) {
+  return (
+    <Canvas dpr={[1, lite ? 1.5 : 1.75]} camera={{ fov: 46, near: 0.1, far: 400, position: [0, 42.5, 17] }} gl={{ antialias: !lite, powerPreference: "high-performance" }}>
+      <color attach="background" args={["#040407"]} />
+      <fog attach="fog" args={["#040407", 38, 150]} />
+      <ambientLight intensity={0.6} />
+      <directionalLight position={[6, 12, 8]} intensity={1.6} />
+      <group position={[0, 15, -110]}>
+        <Stars radius={170} depth={60} count={lite ? 3000 : 6500} factor={6} saturation={0} fade speed={0.6} />
+      </group>
+      <Track />
+      <Launch />
+      <Phone />
+      <Loop />
+      <Agents progress={progress} />
+      <Funnel />
+      <Tower />
+      <Pad />
+      <Marble progress={progress} />
+      <EffectComposer multisampling={0}>
+        <Bloom mipmapBlur intensity={lite ? 0.8 : 1.05} luminanceThreshold={1} luminanceSmoothing={0.25} radius={0.72} />
+        <Vignette eskil={false} offset={0.22} darkness={0.82} />
+      </EffectComposer>
+    </Canvas>
+  );
+}

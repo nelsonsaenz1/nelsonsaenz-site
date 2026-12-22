@@ -156,3 +156,27 @@ body {
   .runner { display: none; }
   *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
+
+/* ---------- The ride ---------- */
+
+.ride { background: #040407; }
+.ride-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, #040407e6 0%, #04040700 42%), linear-gradient(to bottom, #04040799 0%, #04040700 16%); }
+.ride-chip { display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; border-radius: 999px; border: 1px solid #ffffff26; background: #0a0a0e99; backdrop-filter: blur(10px); font-size: 0.9375rem; font-weight: 500; transition: border-color 160ms; }
+.ride-chip:hover { border-color: #ffffff66; }
+
+.ride-card { position: absolute; z-index: 10; left: var(--gutter); right: var(--gutter); bottom: clamp(5.5rem, 13vh, 8rem); max-width: 40rem; animation: card-in 700ms var(--ease-out) both; }
+.ride-title { font-size: clamp(3rem, 8.5vw, 7.5rem); line-height: 0.92; letter-spacing: -0.055em; font-weight: 600; text-shadow: 0 2px 40px #000a; }
+.ride-line { margin-top: 1.1rem; font-size: clamp(1.1875rem, 1.9vw, 1.625rem); line-height: 1.3; letter-spacing: -0.02em; max-width: 26ch; text-shadow: 0 1px 20px #000c; }
+.ride-fact { margin-top: 0.6rem; color: #c9c9d2; font-size: clamp(1rem, 1.25vw, 1.125rem); text-shadow: 0 1px 20px #000c; }
+@keyframes card-in { from { opacity: 0; translate: 0 18px; filter: blur(8px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
+
+.ride-rail { position: absolute; z-index: 10; left: var(--gutter); right: var(--gutter); bottom: 1.5rem; }
+.ride-rail-line { position: absolute; left: 0.35rem; right: 0.35rem; top: 0.4rem; height: 1px; background: #ffffff26; }
+.ride-rail-line > span { position: absolute; inset: 0; background: #fff; transform-origin: left; scale: 0 1; }
+.ride-dot { position: relative; display: block; padding-top: 1.35rem; min-width: 1.5rem; min-height: 2.75rem; cursor: pointer; color: #8b8b94; font-size: 0.8125rem; font-weight: 500; transition: color 200ms; }
+.ride-dot::before { content: ""; position: absolute; left: 0; top: 0; width: 0.8rem; height: 0.8rem; border-radius: 999px; background: #040407; border: 1.5px solid #ffffff59; transition: background-color 240ms, border-color 240ms, box-shadow 240ms; }
+li:last-child > .ride-dot { text-align: right; }
+li:last-child > .ride-dot::before { left: auto; right: 0; }
+.ride-dot:hover { color: #fff; }
+.ride-dot[aria-current="step"] { color: #fff; }
+.ride-dot[aria-current="step"]::before { background: var(--c); border-color: var(--c); box-shadow: 0 0 16px 2px var(--c); }
