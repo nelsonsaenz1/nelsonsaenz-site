@@ -8,6 +8,6 @@ npm run dev
 ```
 
 - **Copy** lives in `lib/content.ts`. The job change is two dates at the top of that file; the wording follows them.
-- **Colors** come from `lib/engine`, a small port of the color scoring in [Cinch](https://github.com/nelsonsaenz1/cinch). `closet.ts` holds the ten pieces and turns an outfit into the page's palette.
+- **The system map** is `components/SystemMap.tsx`, with its nodes and request paths in `lib/cinch-system.ts`. Keep every step true to the Cinch code.
 - **Design rules** are in `DESIGN.md`.
 - **Resume** source is `resume/resume.html`. Run `node resume/build.mjs` to print the PDF.

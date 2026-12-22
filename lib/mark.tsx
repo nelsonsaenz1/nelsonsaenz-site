@@ -1,4 +1,4 @@
-/** The site's mark: a navy swatch with the initials. Shared by both icons. */
+/** The site's mark: a dark tile with the initials in white. Shared by both icons. */
 export default function Mark({ size, radius = 0 }: { size: number; radius?: number }) {
   return (
     <div
@@ -8,8 +8,8 @@ export default function Mark({ size, radius = 0 }: { size: number; radius?: numb
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
-        background: "#1f2a44",
-        color: "#f5f8ff",
+        background: "#09090b",
+        color: "#fafafa",
         fontSize: size * 0.52,
         fontWeight: 700,
         letterSpacing: size * -0.03,

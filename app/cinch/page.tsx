@@ -1,168 +1,131 @@
 import type { Metadata } from "next";
 import Image from "next/image";
-import { CaseHero, CaseSection, Facts, NextCase, Split } from "@/components/case/CaseStudy";
-import ContactSection from "@/components/site/ContactSection";
-import Clip from "@/components/ui/Clip";
+import SystemMap from "@/components/SystemMap";
+import { Contact, SiteHeader } from "@/components/Site";
+import { Hero, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "Cinch, an iPhone outfit planner",
-  description: "How Nelson Saenz built Cinch alone: an iPhone app on the App Store that dresses you from the clothes you own, with styling that runs on the phone.",
+  title: "How Cinch is built",
+  description:
+    "A teardown of Cinch, the iOS app Nelson Saenz built and runs alone: on-device search, Postgres row-level security, idempotent commands, verified billing and metered AI.",
   alternates: { canonical: "/cinch" },
 };
 
-const screens = [
-  { file: "today", alt: "Today screen with the morning outfit, the weather and a Wear this button", caption: "One outfit a morning, for the weather and the day." },
-  { file: "ten", alt: "Onboarding screen explaining that ten pieces is enough", caption: "Start with ten pieces, not your whole closet." },
-  { file: "closet", alt: "Closet grid with 84 items filtered by category", caption: "Every piece tagged and searchable." },
-  { file: "stylist", alt: "Stylist chat answering a question about what to wear tonight", caption: "Ask in plain words, get your own clothes back." },
-  { file: "friends", alt: "Friends screen with an event and outfits to vote on", caption: "Post the dinner. Friends pin options and vote." },
-  { file: "plan", alt: "Plan screen with a calendar of outfits", caption: "Outfits on the calendar, packing lists for trips." },
-];
+const C = ({ children }: { children: string }) => <code className="code">{children}</code>;
 
-function Phone({ file, alt, priority = false, sizes }: { file: string; alt: string; priority?: boolean; sizes: string }) {
-  return <Image src={`/cinch/phone-${file}.webp`} alt={alt} width={760} height={1219} priority={priority} sizes={sizes} className="phone" />;
-}
+const screens = [
+  { file: "today", alt: "Cinch Today screen with one outfit, the weather and a Wear this button" },
+  { file: "closet", alt: "Cinch closet grid with tagged items" },
+  { file: "stylist", alt: "Cinch stylist chat answering a question" },
+  { file: "friends", alt: "Cinch friends screen with an event and outfits to vote on" },
+];
 
 export default function CinchPage() {
   return (
-    <main id="main">
-      <CaseHero
-        title="Cinch"
-        tagline="An iPhone app that tells you what to wear from the clothes you own. I built it, shipped it to the App Store and run it, alone."
-        meta={[
-          ["My part", "All of it"],
-          ["Launched", "August 2026"],
-          ["Current version", "1.2.6, for iOS 17 and up"],
-          ["App Store rating", "5.0 from 6 ratings"],
-        ]}
-        links={[
-          { label: "Get it on the App Store", href: links.appStore },
-          { label: "cinchstyle.com", href: "https://cinchstyle.com" },
-          { label: "Code on GitHub", href: "https://github.com/nelsonsaenz1/cinch" },
-        ]}
-        flush
-      >
-        <div className="mx-auto grid max-w-[36rem] grid-cols-2 items-end gap-5 lg:mr-0">
-          <div className="mb-[-22%]">
-            <Phone {...screens[0]!} priority sizes="(min-width: 1024px) 18rem, 45vw" />
-          </div>
-          <Phone {...screens[3]!} priority sizes="(min-width: 1024px) 18rem, 45vw" />
-        </div>
-      </CaseHero>
-
-      <CaseSection
-        title="Ten pieces is a wardrobe"
-        intro="Every wardrobe app asks you to photograph your whole closet, and almost nobody finishes. Cinch asks for ten pieces and starts dressing you from there."
-      >
-        <Split
-          listTitle="What it does"
-          items={[
-            "You photograph a garment. A model tags the category, color, fabric and formality, and the closet grows.",
-            "Every morning you get one outfit for the forecast and your calendar, with the reason it was chosen.",
-            "Thumbs up or down, and it learns your taste as named weights you could read.",
-            "Ask the stylist: “client dinner at seven, drinks at ten” gets one outfit that carries both.",
-            "Post an event and friends pin options from their own closets, then everyone votes. You can borrow the piece you don’t own.",
-            "Plan outfits on a calendar, make packing lists, and see what hasn’t been worn since March.",
+    <>
+      <SiteHeader />
+      <main id="main">
+        <Hero
+          title="Cinch"
+          lead="A production iOS app I designed, built, shipped and run alone. It plans outfits from the clothes a person owns. The interesting part is underneath: a search engine on the phone, a database that defends itself, and a billing path that trusts only Apple’s signature."
+          meta={[
+            ["My part", "All of it"],
+            ["Launched", "August 2026"],
+            ["Version", "1.2.6, iOS 17 and up"],
+            ["Rating", "5.0 from the first six ratings"],
+            ["Size", "290,000 lines of TypeScript"],
           ]}
-        >
-          <p>
-            Cinch is free on the App Store with two subscription tiers. I own every part of it: product, design, the React Native code, the Postgres
-            schema, the AI pipeline, the paywall, the analytics and every release.
-          </p>
-          <p>
-            One decision shaped the rest. The outfits are built on the phone, not by an API call. The engine scores your real clothes and makes a shortlist, so it works offline and every pick breaks down into a reason you can argue with. A language model can then re-rank that shortlist and explain its pick, but it can’t add a garment that isn’t on it.
-          </p>
-          <p>
-            The social side follows the same rule. Every outfit a friend votes on is real, from a real closet, and judged only against that person’s other
-            options. There’s no leaderboard, no strangers and no feed of clothes nobody owns.
-          </p>
-          <p>
-            Since launch, people have created over 100 closets and catalogued more than 800 garments. The app has served over 1,400 AI calls, each one
-            metered and capped.
-          </p>
-        </Split>
-      </CaseSection>
-
-      <CaseSection title="The app as it ships" cloth="first" flush>
-        <ul
-          tabIndex={0}
-          aria-label="Six screens from Cinch"
-          className="-mx-[var(--gutter)] flex snap-x snap-mandatory scroll-px-[var(--gutter)] gap-6 overflow-x-auto px-[var(--gutter)] [scrollbar-width:none] xl:mx-0 xl:grid xl:grid-cols-6 xl:gap-7 xl:overflow-visible xl:px-0"
-        >
-          {screens.map((s) => (
-            <li key={s.file} className="flex w-[14.5rem] shrink-0 snap-start flex-col justify-between gap-6 xl:w-auto">
-              <p>{s.caption}</p>
-              <Phone file={s.file} alt={s.alt} sizes="15rem" />
-            </li>
-          ))}
-        </ul>
-      </CaseSection>
-
-      <CaseSection title="How it’s built" intro="The details an engineer would ask about.">
-        <Facts
-          facts={[
-            {
-              h: "The styling engine",
-              p: "Garments are placed in OKLCH, a color space where equal steps in the numbers look like equal steps to the eye. Harmony, contrast and vividness become distances. A beam search over the closet builds the shortlist in milliseconds, offline. The swatches on my home page run on the same color rules.",
-            },
-            {
-              h: "Learning you can read",
-              p: "Preferences are a linear model over named features such as hue family, formality and layering. Every thumbs up moves weights you could print out. There are no embeddings and no retraining, so nothing drifts silently.",
-            },
-            {
-              h: "AI on a short leash",
-              p: "A model tags each garment from its photo, and it can re-rank the engine’s shortlist and write the reason. It answers with IDs from that list, so it can’t invent clothes. Structured outputs, fallback models, per-person limits, and about $0.0005 per garment tagged.",
-            },
-            {
-              h: "Security in the database",
-              p: "The app talks to Postgres directly through Supabase, so row-level security is the security model. 27 test files with 533 checks prove the policies for anonymous, signed-in, friend and service roles on every migration.",
-            },
-            {
-              h: "Boring, correct writes",
-              p: "Transactions, commands keyed by IDs the phone generates, subscriptions reconciled against the billing webhook, and offline recovery, so a bad connection never loses or duplicates an outfit.",
-            },
-            {
-              h: "Shipping",
-              p: "Expo SDK 57 with EAS builds and TestFlight for every release candidate. 123 append-only migrations, more than 250 unit test files on the logic, and a 14-day trial enforced on the server.",
-            },
+          links={[
+            { label: "Get it on the App Store", href: links.appStore },
+            { label: "cinchstyle.com", href: links.cinchSite },
           ]}
         />
-      </CaseSection>
 
-      <section className="field field-second">
-        <div className="wrap grid items-center gap-x-14 gap-y-12 py-[clamp(4.5rem,9vw,8rem)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-          <div>
-            <h2 className="t-title">Three decisions</h2>
-            <dl className="mt-10 space-y-8">
-              {[
-                ["Ask for ten, not everything", "Pieces multiply rather than add. Ten garments already make a real run of outfits, and people finish setup."],
-                ["Give reasons, not verdicts", "The scoring hands its reasoning to the model as fact, so what you read describes what happened. A thumbs down changes something."],
-                [
-                  "Private by default",
-                  "Cinch never reads your photo library, because iOS shows its own picker. Location is rounded to half a mile before it leaves the phone and is never stored. There’s no advertising SDK in the app.",
-                ],
-              ].map(([h, p]) => (
-                <div key={h}>
-                  <dt className="t-sub font-semibold">{h}</dt>
-                  <dd className="mt-2 max-w-[56ch]">{p}</dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-          <Clip
-            src="/cinch/tour.mp4"
-            poster="/cinch/tour-poster.jpg"
-            width={552}
-            height={1200}
-            label="A silent tour through Cinch: Today, Closet, Stylist, Friends and Plan"
-            className="mx-auto w-full max-w-[19rem] !rounded-[2.25rem]"
+        <Section title="The system" intro="Pick a request and follow it through the real architecture.">
+          <SystemMap />
+        </Section>
+
+        <Section title="Decisions that shaped it" intro="What I chose, and what each choice bought.">
+          <Rows
+            items={[
+              {
+                h: "The search runs on the phone",
+                p: "Outfits come from a staged beam search over the person’s real garments, scored with color math in OKLCH and a linear model of their taste. It takes about ten milliseconds, works offline and costs nothing per result. A language model can re-rank the shortlist and write the reason, but it answers with IDs from that list, so it can’t invent anything. When the model is unreachable the feature still works and says so.",
+              },
+              {
+                h: "The database is the security model",
+                p: "The app talks to Postgres directly, so there is no API server to hide behind. All 63 tables are under row-level security with 140 policies. 534 pgTAP assertions prove what anonymous, signed-in, friend and service roles can and can’t do, and they run against a fresh local database on every change.",
+              },
+              {
+                h: "Writes are commands, not requests",
+                p: (
+                  <>
+                    Saving an outfit is three writes that only make sense together. Each one is a PL/pgSQL function such as <C>wear_outfit_tx</C>, keyed by
+                    an operation ID the phone mints once per tap and records in <C>command_log</C>. A retry after a dropped connection returns the
+                    original result. Nothing is half-written and nothing is doubled.
+                  </>
+                ),
+              },
+              {
+                h: "Billing trusts Apple first-hand",
+                p: "The paywall provider’s webhook never delivered in production, and a real purchase went unrecorded. I moved the source of truth: Apple’s App Store Server Notifications now post straight to my endpoint, which verifies the certificate chain against a pinned Apple root, applies the change, and forwards the untouched body to the provider. The plan column has no client write policy at all, and purchases made before sign-in are reconciled to their owner on the next session.",
+              },
+              {
+                h: "AI is metered and replaceable",
+                p: (
+                  <>
+                    Every model call is logged with its cost in <C>ai_calls</C> and counted against a per-person limit before it runs. The model and its
+                    settings live in a config table, so I can change providers without a release. Replies must pass a schema. If a photo can’t be tagged,
+                    the garment is kept and marked for review, because a missing tag is recoverable and a missing garment is not. Tagging costs about
+                    $0.0005 per garment.
+                  </>
+                ),
+              },
+              {
+                h: "Native where it pays",
+                p: "Two Swift modules sit under the React Native app. One lifts a garment off its background with Apple’s Vision framework and renders the cutout. The other does on-device speech recognition and MapKit venue search. Each runs on the phone, which keeps photos and audio off a server whenever the task allows.",
+              },
+              {
+                h: "Privacy as a constraint",
+                p: "Voice recordings are transcribed and then deleted, and an hourly job sweeps any audio that outlived its session. Location is rounded to about half a mile before it leaves the phone and is never stored. The app uses the iOS photo picker, so it never reads the library, and it carries no advertising SDK.",
+              },
+              {
+                h: "Shipping is automated",
+                p: "CI runs the typecheck, lint, unit tests, an engine smoke test, an iOS bundle, the database tests and the edge function typecheck. A second workflow replays all 123 migrations from zero. Release candidates go through EAS builds and TestFlight.",
+              },
+            ]}
           />
-        </div>
-      </section>
+        </Section>
 
-      <NextCase href="/metaortho" name="MetaOrtho" tagline="A GLP-1 care platform I built with my dad and an endocrinologist." />
-      <ContactSection />
-    </main>
+        <Section title="Stack">
+          <Stack
+            rows={[
+              ["Client", "React Native, Expo SDK 57, TypeScript, expo-router, TanStack Query persisted to SQLite, Zustand, Skia, Reanimated"],
+              ["Native", "Swift through Expo Modules: Vision, Core Image, Accelerate, Speech, MapKit"],
+              ["Database", "Supabase Postgres, row-level security, PL/pgSQL commands, pg_cron, Realtime, Storage"],
+              ["Server code", "21 Deno edge functions with zod schemas at every boundary"],
+              ["AI", "OpenRouter for vision and language models, with a config table, usage counters and a call ledger"],
+              ["Billing", "Superwall paywalls, App Store Server Notifications V2, server-side reconciliation"],
+              ["Analytics", "PostHog for activation, paywall conversion and retention"],
+              ["Delivery", "GitHub Actions, EAS Build, EAS Update, TestFlight, App Store"],
+            ]}
+          />
+        </Section>
+
+        <Section title="The product on top" intro="What all of that looks like to the person holding the phone.">
+          <ul className="grid grid-cols-2 gap-5 md:grid-cols-4">
+            {screens.map((s) => (
+              <li key={s.file}>
+                <Image src={`/cinch/phone-${s.file}.webp`} alt={s.alt} width={760} height={1219} sizes="(min-width: 768px) 18rem, 45vw" className="h-auto w-full" />
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <NextSystem href="/metaortho" name="MetaOrtho" line="A GLP-1 care platform with a branching clinical assessment and a 28-biomarker score." />
+      </main>
+      <Contact />
+    </>
   );
 }

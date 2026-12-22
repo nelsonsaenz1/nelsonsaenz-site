@@ -1,216 +1,158 @@
 @import "tailwindcss";
 
 /*
- * The page wears an outfit. Four fields of cloth, each with its own ink:
- * wall (opening), first, second, close. These defaults are what Nelson is
- * wearing in the photo and match photoTheme in lib/engine/closet.ts.
+ * Neutral black, soft raised panels, and one signal: a cyan-to-violet trace
+ * that only ever marks the live path through a system.
  */
 :root {
-  --wall: #d9d7e4;
-  --wall-ink: #16151d;
-  --first: #1f2a44;
-  --first-ink: #f5f8ff;
-  --second: #e7e9ee;
-  --second-ink: #151619;
-  --close: #2f5fa8;
-  --close-ink: #f4f9ff;
-  --page: #f9f8fd;
-  --page-ink: #1b1922;
-  --link: #2f5fa8;
+  --bg: #09090b;
+  --panel: #111113;
+  --raise: #1a1a1e;
+  --line: #222226;
+  --line-strong: #3a3a41;
+  --text: #fafafa;
+  --mute: #a1a1aa;
+  --dim: #8b8b94;
+  --s1: #5ee7ff;
+  --s2: #a78bfa;
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
-  --gutter: clamp(1.25rem, 4.5vw, 4.5rem);
+  --gutter: clamp(1.25rem, 4vw, 3.5rem);
+  --r-lg: 16px;
+  --r-md: 10px;
 }
 
 @theme inline {
-  --font-sans: var(--font-familjen), system-ui, sans-serif;
+  --font-sans: var(--font-geist), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
 }
 
 html {
   scroll-behavior: smooth;
-  background: var(--page);
-  scrollbar-color: color-mix(in srgb, var(--page-ink) 45%, transparent) transparent;
+  scroll-padding-top: 5rem;
+  background: var(--bg);
+  color-scheme: dark;
+  scrollbar-color: var(--line-strong) var(--bg);
 }
 
 body {
-  background: var(--page);
-  color: var(--page-ink);
+  background: var(--bg);
+  color: var(--text);
   font-family: var(--font-sans);
-  font-size: 1.125rem;
-  line-height: 1.5;
+  font-size: 1.0625rem;
+  line-height: 1.55;
+  letter-spacing: -0.006em;
   text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
 @layer base {
-  h1,
-  h2,
-  h3 {
-    font-weight: 600;
-    text-wrap: balance;
-  }
-  p {
-    text-wrap: pretty;
-  }
-  a {
-    text-underline-offset: 0.2em;
-    text-decoration-thickness: 0.08em;
-  }
+  h1, h2, h3 { font-weight: 600; text-wrap: balance; }
+  p { text-wrap: pretty; }
+  a { text-underline-offset: 0.22em; text-decoration-thickness: 0.07em; }
 }
 
-::selection {
-  background: var(--page-ink);
-  color: var(--page);
+::selection { background: var(--s2); color: #0c0717; }
+:focus-visible { outline: 2px solid var(--s1); outline-offset: 3px; border-radius: 4px; }
+
+.wrap { margin-inline: auto; width: 100%; max-width: 80rem; padding-inline: var(--gutter); }
+.rule { border-top: 1px solid var(--line); }
+.mute { color: var(--mute); }
+.num { font-variant-numeric: tabular-nums; letter-spacing: -0.035em; }
+.code { font-family: var(--font-mono); font-size: 0.9em; padding: 0.1em 0.35em; border-radius: 5px; background: var(--raise); border: 1px solid var(--line); }
+
+.t-hero { font-size: clamp(2.75rem, 6vw, 5rem); line-height: 0.98; letter-spacing: -0.045em; }
+.t-title { font-size: clamp(1.75rem, 3vw, 2.5rem); line-height: 1.08; letter-spacing: -0.035em; }
+.t-sub { font-size: 1.25rem; line-height: 1.25; letter-spacing: -0.022em; }
+.t-lead { font-size: clamp(1.125rem, 1.45vw, 1.3125rem); line-height: 1.5; letter-spacing: -0.012em; }
+.t-small { font-size: 0.9375rem; line-height: 1.45; }
+
+.link { text-decoration: underline; text-decoration-color: var(--line-strong); transition: text-decoration-color 160ms; }
+.link:hover { text-decoration-color: var(--s1); }
+
+.btn {
+  display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.15rem;
+  border: 1px solid var(--line-strong); border-radius: 999px; font-weight: 500; white-space: nowrap; background: var(--panel);
+  transition: border-color 160ms, background-color 160ms;
+}
+.btn:hover { border-color: #6b6b75; background: var(--raise); }
+.btn:active { translate: 0 1px; }
+.btn-solid { background: var(--text); border-color: var(--text); color: var(--bg); }
+.btn-solid:hover { background: #fff; border-color: #fff; }
+
+/* The lit sheet behind the opening: a faint grid that fades out, under a soft glow. */
+.sheet { position: relative; isolation: isolate; }
+.sheet::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60rem 22rem at 18% -6rem, color-mix(in srgb, var(--s2) 20%, transparent), transparent 70%),
+    radial-gradient(44rem 18rem at 72% -8rem, color-mix(in srgb, var(--s1) 13%, transparent), transparent 70%),
+    linear-gradient(to right, #ffffff0a 1px, transparent 1px) 0 0 / 56px 56px,
+    linear-gradient(to bottom, #ffffff0a 1px, transparent 1px) 0 0 / 56px 56px;
+  mask-image: linear-gradient(to bottom, #000 30%, transparent 96%);
 }
 
-:focus-visible {
-  outline: 3px solid currentColor;
-  outline-offset: 4px;
-}
+/* ---------- System map ---------- */
 
-/* ---------- Fields ---------- */
+.map { position: relative; }
+.map-wires { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; z-index: 0; }
+.wire-ghost { fill: none; stroke: var(--line-strong); stroke-width: 1.25; stroke-dasharray: 2 5; stroke-linecap: round; }
+.wire { fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 760ms var(--ease-out); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--s2) 70%, transparent)); }
+.wire[data-on="true"] { stroke-dashoffset: 0; }
+.runner {
+  position: absolute; left: 0; top: 0; z-index: 3; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 999px; background: #fff; pointer-events: none;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--s1) 35%, transparent), 0 0 16px 4px var(--s1);
+  offset-rotate: 0deg; animation: run 760ms var(--ease-out) both;
+}
+@keyframes run { from { offset-distance: 0%; opacity: 0; } 12% { opacity: 1; } 85% { opacity: 1; } to { offset-distance: 100%; opacity: 0; } }
 
-.field {
-  background: var(--cloth);
-  color: var(--ink);
+.zone { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1rem; background: linear-gradient(#ffffff05, transparent 60%); }
+.node {
+  position: relative; z-index: 1; background: var(--panel); border: 1px solid var(--line); border-radius: var(--r-md);
+  padding: 0.6rem 0.75rem 0.65rem; min-height: 3.7rem; box-shadow: 0 1px 0 #ffffff08 inset;
+  transition: border-color 320ms var(--ease-out), background-color 320ms var(--ease-out), box-shadow 320ms var(--ease-out);
 }
-.field ::selection {
-  background: var(--ink);
-  color: var(--cloth);
+.node-name { font-weight: 600; font-size: 0.9375rem; line-height: 1.2; letter-spacing: -0.015em; }
+.node-sub { color: var(--mute); font-size: 0.8rem; line-height: 1.3; margin-top: 0.2rem; }
+.map[data-tracing="true"] .node[data-route="false"] .node-name { color: var(--dim); }
+.map[data-tracing="true"] .node[data-route="false"] .node-sub { color: #7c7c85; }
+.node[data-route="true"] { border-color: var(--line-strong); }
+.node[data-lit="true"] { border-color: color-mix(in srgb, var(--s2) 75%, #fff); background: var(--raise); }
+.node[data-now="true"] { box-shadow: 0 1px 0 #ffffff10 inset, 0 10px 30px -10px color-mix(in srgb, var(--s2) 85%, transparent); }
+.node-pins { position: absolute; top: -0.6rem; right: 0.45rem; display: flex; gap: 0.2rem; z-index: 4; }
+.pin {
+  display: grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px;
+  background: #fff; color: #09090b; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  scale: 0; transition: scale 380ms var(--ease-out);
 }
-.field-wall { --cloth: var(--wall); --ink: var(--wall-ink); }
-.field-first { --cloth: var(--first); --ink: var(--first-ink); }
-.field-second { --cloth: var(--second); --ink: var(--second-ink); }
-.field-close { --cloth: var(--close); --ink: var(--close-ink); }
-.field-page { --cloth: var(--page); --ink: var(--page-ink); }
+.pin[data-on="true"] { scale: 1; }
 
-.wrap {
-  width: 100%;
-  max-width: 88rem;
-  margin-inline: auto;
-  padding-inline: var(--gutter);
+.flow-tabs { display: inline-flex; gap: 0.25rem; padding: 0.25rem; border: 1px solid var(--line); border-radius: 999px; background: var(--panel); }
+.flow-tab {
+  min-height: 2.5rem; padding: 0 1rem; border-radius: 999px; color: var(--mute);
+  font-weight: 500; white-space: nowrap; cursor: pointer; transition: color 160ms, background-color 160ms;
 }
+.flow-tab:hover { color: var(--text); }
+.flow-tab[aria-selected="true"] { color: var(--bg); background: var(--text); }
 
-/* ---------- Type ---------- */
+.step { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.8rem; width: 100%; text-align: left; padding: 0.75rem 0.7rem; border-radius: var(--r-md); border: 1px solid transparent; cursor: pointer; transition: background-color 200ms, border-color 200ms; }
+.step:hover { background: var(--panel); }
+.step[data-state="next"] .step-title { color: var(--mute); }
+.step[data-state="next"] .step-body { color: #7c7c85; }
+.step[data-state="now"] { background: var(--panel); border-color: var(--line-strong); }
+.step-n { font-size: 0.8rem; font-weight: 600; line-height: 1.5rem; height: 1.6rem; text-align: center; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--mute); font-variant-numeric: tabular-nums; }
+.step[data-state="now"] .step-n, .step[data-state="done"] .step-n { background: #fff; border-color: #fff; color: #09090b; }
 
-.t-hero { font-size: clamp(2.75rem, 6.1vw, 5.75rem); line-height: 0.96; letter-spacing: -0.035em; }
-.t-creed { font-size: clamp(2.125rem, 5.2vw, 5rem); line-height: 1.04; letter-spacing: -0.035em; }
-@media (max-width: 40rem) { .t-creed > span + span { margin-top: 0.35em; } }
-.t-name { font-size: clamp(3.25rem, 7.5vw, 6rem); line-height: 0.92; letter-spacing: -0.04em; }
-.t-title { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.02; letter-spacing: -0.03em; }
-.t-sub { font-size: clamp(1.375rem, 2vw, 1.75rem); line-height: 1.18; letter-spacing: -0.018em; }
-.t-lead { font-size: clamp(1.1875rem, 1.5vw, 1.375rem); line-height: 1.42; letter-spacing: -0.008em; }
-.t-small { font-size: 0.9375rem; line-height: 1.42; }
+/* ---------- Tiles, tables, media ---------- */
 
-/* ---------- Links and labels ---------- */
-
-.link {
-  text-decoration-line: underline;
-  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
-  transition: text-decoration-color 180ms;
-}
-.link:hover { text-decoration-color: currentColor; }
-.field-page .link { color: var(--link); }
-
-/* A sewn-in woven label: the stitches at each end are the edge treatment. */
-.label {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  min-height: 3rem;
-  padding: 0.6rem 1.75rem;
-  background: var(--ink);
-  color: var(--cloth);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  border-radius: 2px;
-  transition: translate 240ms var(--ease-out);
-}
-.label::before,
-.label::after {
-  content: "";
-  position: absolute;
-  inset-block: 0.5rem;
-  width: 0;
-  border-inline-start: 2px dashed color-mix(in srgb, var(--cloth) 70%, transparent);
-  transition: inset-block 240ms var(--ease-out);
-}
-.label::before { left: 0.6rem; }
-.label::after { right: 0.6rem; }
-.label:hover::before,
-.label:hover::after { inset-block: 0.25rem; }
-.label:active { translate: 0 1px; }
-.label:focus-visible { outline-color: var(--ink); }
-
-/* Running stitch between rows. */
-.stitch {
-  border-top: 2px dashed color-mix(in srgb, var(--ink, var(--page-ink)) 28%, transparent);
-}
-
-/* ---------- The rack of swatches ---------- */
-
-.swatch {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  min-width: 0;
-  justify-items: center;
-  align-content: start;
-  gap: 0.5rem;
-  cursor: pointer;
-  text-align: center;
-  -webkit-tap-highlight-color: transparent;
-}
-.swatch-cloth {
-  position: relative;
-  width: 100%;
-  max-width: 5.5rem;
-  transition: translate 420ms var(--ease-out), rotate 420ms var(--ease-out);
-}
-.swatch svg { display: block; width: 100%; height: auto; overflow: visible; }
-.swatch-shape { filter: drop-shadow(0 1px 1.5px rgb(20 18 30 / 0.28)); transition: filter 420ms; }
-.swatch:nth-child(odd) .swatch-cloth { rotate: -1.5deg; }
-.swatch:nth-child(even) .swatch-cloth { rotate: 1.2deg; }
-@media (hover: hover) {
-  .swatch:hover .swatch-cloth { translate: 0 -5px; rotate: 0deg; }
-}
-.swatch[data-worn="true"] .swatch-cloth { translate: 0 -8px; rotate: 0deg; }
-.swatch[data-worn="true"] .swatch-shape { filter: drop-shadow(0 7px 7px rgb(20 18 30 / 0.3)); }
-.swatch[data-worn="true"] .swatch-name { font-weight: 600; }
-.swatch-name { font-size: 0.875rem; line-height: 1.15; }
-.swatch:focus-visible { outline-offset: 6px; }
-.swatch-pin { opacity: 0; translate: 6px -14px; transition: opacity 160ms, translate 360ms var(--ease-out); }
-.swatch[aria-pressed="true"] .swatch-pin { opacity: 1; translate: 0 0; }
-
-/* New outfit: the fresh cloth unrolls down over the old page. */
-::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) {
-  mix-blend-mode: normal;
-  animation: unroll 900ms cubic-bezier(0.65, 0, 0.15, 1) both;
-}
-@keyframes unroll {
-  from { clip-path: inset(0 0 100% 0); }
-  to { clip-path: inset(0 0 0 0); }
-}
-
-/* ---------- Media ---------- */
-
-.phone {
-  display: block;
-  width: 100%;
-  height: auto;
-}
-.screen {
-  overflow: hidden;
-  border-radius: 10px;
-  box-shadow: 0 18px 40px -12px rgb(15 14 24 / 0.38);
-}
+.tile { border: 1px solid var(--line); border-radius: var(--r-lg); padding: 1.15rem 1.25rem 1.25rem; background: linear-gradient(#ffffff06, transparent 70%), var(--panel); }
+.rows > * { border-top: 1px solid var(--line); }
+.rows > *:last-child { border-bottom: 1px solid var(--line); }
+.shot { border: 1px solid var(--line); border-radius: var(--r-lg); overflow: hidden; background: var(--panel); }
+.shot img, .shot video { display: block; width: 100%; height: auto; }
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *,
-  *::before,
-  *::after,
-  ::view-transition-new(root) {
-    animation-duration: 0.01ms !important;
-    transition-duration: 0.01ms !important;
-  }
+  .runner { display: none; }
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }

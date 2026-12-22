@@ -1,9 +1,9 @@
 # Product
 
-A personal site for people who have just met Nelson, or are about to: clients, collaborators and founders.
+A personal site for people evaluating Nelson as an engineer: clients, hiring teams and collaborators.
 
-- **Mode:** Experience. The work leads, the chrome recedes.
-- **Job:** in one screen, say who Nelson is and what kind of work this is. Then show it.
-- **Order of importance:** the person, Cinch, MetaOrtho, smaller work, how the work gets done, resume detail, contact.
+- **Mode:** Experience. The systems lead. The person stays in the background.
+- **Job:** in one screen, say that Nelson builds production systems end to end. Then prove it with the real architecture.
+- **Order of importance:** Cinch's system map, the counted facts, other systems, integrations, experience, contact.
 - **Voice:** first person, plain, short sentences, true. No sales language, no em dashes. State limits openly (MetaOrtho was never launched to patients).
-- **Facts:** only numbers that can be checked. Ratings are quoted with their count.
+- **Facts:** only numbers that can be checked against a repository or a database. Ratings are quoted with their count.

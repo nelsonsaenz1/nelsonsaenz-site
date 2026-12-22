@@ -19,8 +19,3 @@ export function A({ href, children, className = "link" }: Props) {
     </a>
   );
 }
-
-/** The main action, drawn as a woven label sewn onto the cloth. */
-export function LabelLink(props: Props) {
-  return <A {...props} className={`label ${props.className ?? ""}`} />;
-}
