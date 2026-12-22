@@ -3,13 +3,15 @@
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { A } from "@/components/Link";
-import { links, type JobStage } from "@/lib/content";
-import { curve, span, stopAt, stops, type Load, type StopId } from "@/lib/ride";
+import { integrations, links, type JobStage } from "@/lib/content";
+import { curve, span, stopAt, stops, wireT, type Load, type StopId } from "@/lib/ride";
 
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
 
 /** Short names for the rail, where eight stops share one line. */
 const RAIL: Record<StopId, string> = { intro: "Start", cinch: "Cinch", metaortho: "MetaOrtho", agents: "Agents", glacwell: "Glacwell", wired: "Integrations", kc: "King & Co", end: "Contact" };
+/** The part of the address that names a stop, like #integrations. */
+const slug = (id: StopId) => RAIL[id].toLowerCase().replace(/[^a-z]+/g, "-");
 const BURST = 120;
 
 /** Digits that roll like a counter wheel. The interval below moves each wheel by hand. */
@@ -87,6 +89,20 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   const send = (n = 1) => {
     load.current.queue = Math.min(load.current.queue + n, 240);
   };
+  /* Holding the Request button sends a steady stream. */
+  const stream = useRef<{ wait?: ReturnType<typeof setTimeout>; run?: ReturnType<typeof setInterval> }>({});
+  const hold = () => {
+    release();
+    stream.current.wait = setTimeout(() => {
+      stream.current.run = setInterval(() => send(), 90);
+    }, 280);
+  };
+  const release = () => {
+    clearTimeout(stream.current.wait);
+    clearInterval(stream.current.run);
+  };
+  const [gate, setGate] = useState(-1);
+  const linked = useRef(false);
   const [chase, setChase] = useState(false);
   const [stop, setStop] = useState(0);
   const [mode, setMode] = useState<"wait" | "3d" | "plain">("wait");
@@ -187,9 +203,36 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       const { flying, queue, served } = load.current;
       roll(meter.current, "fly", flying + queue);
       roll(meter.current, "done", served);
+      /* On the integrations stop, name the gate the lead marble is closest to. */
+      const t = progress.current;
+      let near = -1;
+      if (t >= span.wired[0] && t <= span.wired[1]) {
+        near = 0;
+        for (let g = 1; g < wireT.length; g++) if (Math.abs(wireT[g]! - t) < Math.abs(wireT[near]! - t)) near = g;
+      }
+      setGate(near);
     }, 120);
     return () => clearInterval(id);
   }, [mode]);
+
+  /* A link like /#integrations opens on that stop, and the address follows the ride. */
+  useEffect(() => {
+    if (mode !== "3d") return;
+    const want = stops.findIndex((s) => `#${slug(s.id)}` === location.hash);
+    const el = track.current;
+    if (want > 0 && el) {
+      const [from, to] = span[stops[want]!.id];
+      const t = want === stops.length - 1 ? 1 : from + (to - from) * 0.45;
+      scrollTo({ top: el.offsetTop + t * (el.offsetHeight - innerHeight), behavior: "instant" });
+    }
+    const id = setTimeout(() => { linked.current = true; }, 300);
+    return () => clearTimeout(id);
+  }, [mode]);
+  useEffect(() => {
+    if (!linked.current) return;
+    history.replaceState(null, "", stop === 0 ? location.pathname : `#${slug(stops[stop]!.id)}`);
+  }, [stop]);
+  useEffect(() => release, []);
 
   /* Keys: C switches camera, Space starts and stops the ride. */
   useEffect(() => {
@@ -287,7 +330,13 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
           </p>
           {id === "intro" ? <h1 className="ride-title">{card.title}</h1> : <h2 className="ride-title">{card.title}</h2>}
           <p className="ride-line">{card.line}</p>
-          {card.fact && <p className="ride-fact">{card.fact}</p>}
+          {id === "wired" && gate >= 0 ? (
+            <p className="ride-fact ride-gate" key={gate}>
+              <span className="code">{String(gate + 1).padStart(2, "0")}</span> <strong>{integrations[gate]![0]}.</strong> {integrations[gate]![1]}.
+            </p>
+          ) : (
+            card.fact && <p className="ride-fact">{card.fact}</p>
+          )}
           {id === "intro" && (
             <p className="mt-7 flex flex-wrap items-center gap-3">
               <button type="button" onClick={() => setAuto(true)} className="btn btn-solid cursor-pointer">
@@ -323,7 +372,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
             <span ref={hud} />
           </p>
           <p className="flex gap-2">
-            <button type="button" onClick={() => send()} className="ride-chip cursor-pointer" title="Send one request (R)">
+            <button type="button" onClick={() => send()} onPointerDown={hold} onPointerUp={release} onPointerLeave={release} onPointerCancel={release} onContextMenu={(e) => e.preventDefault()} className="ride-chip cursor-pointer select-none touch-manipulation" title="Send one request (R). Hold to stream.">
               Request
             </button>
             <button type="button" onClick={() => send(BURST)} className="ride-chip cursor-pointer" title={`Send ${BURST} requests (L)`}>

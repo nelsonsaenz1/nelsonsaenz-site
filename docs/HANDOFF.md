@@ -38,6 +38,14 @@ The home page is still the 3D marble run, with one new idea on top: **every marb
 - **Sound:** off by default. The Sound chip or M turns it on. Each beat plays one short note, and each gate has its own pitch, so a load test plays a run of notes. Made in the browser, no audio files.
 - **Screen wall:** seven real screens from Cinch and MetaOrtho stand in an arc behind the landing pad (`Wall` in `Scene.tsx`).
 
+## Fourth pass, same day
+
+- **Phone layout** fixed at 375 and 320 wide. The header is the name and Resume, and no row runs off screen.
+- **Gate detail:** on the Integrations stop the card names the gate the lead marble is passing and says what that integration does, from `integrations` in `lib/content.ts`.
+- **Links to stops:** the address follows the ride (`/#agents`, `/#integrations`), and opening such a link starts on that stop.
+- **Hold to stream:** holding Request sends a steady stream until released.
+- **Share image:** `public/og.png` now shows the ride. It was still the old system map.
+
 ## Not done
 
 - **Frame rate is still not measured.** The app's preview pane was in the background and capped at 1 to 3 frames a second, so numbers from it mean nothing. Open the site in a normal browser window, run a load test on the Integrations stop, and check there and on a real phone.
