@@ -34,7 +34,7 @@ Square corners everywhere. Shadows are solid and offset, never blurred (`--drop`
 
 ## Logos
 - The world is in big pixels. Logos are not. Each logo along the rail is a normal page element on a cream tile with a dark edge and a solid shadow, and the scene moves it into place every frame (`components/ride/stickers.ts`, `Stickers` in `Scene.tsx`). So a logo is always exact, at any size.
-- A logo is the real mark. Cinch, MetaOrtho and Office Hours come from `public/cinch` and `public/logos`. The service logos in `public/logos/si` come from Simple Icons 16.41.0 (CC0). The marks belong to their owners. Three services have no icon in that set (Superwall, Open-Meteo, Slack), so their tiles show the name in type.
+- A logo is the real mark. Cinch, MetaOrtho and Office Hours come from `public/cinch` and `public/logos`. The service logos in `public/logos/si` come from Simple Icons 16.41.0 (CC0). The marks belong to their owners. Three services have no icon in that set (Superwall, Open-Meteo, Slack), so their tiles show the name in type. Apple's three do too: the tiles move, and Apple does not allow its marks to be animated.
 - Tiles are one ink on cream. A tile takes the level's accent color while the marble passes it.
 
 ## Play

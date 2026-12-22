@@ -33,7 +33,7 @@ The site is now a clean vintage video game. Nelson asked for three things on Dec
 
 - Not checked on a real phone, and frame rate was not measured. The scene now draws about a ninth of the pixels it did, so it should be lighter.
 - The marble hop was not caught in a screenshot. It lasts under half a second.
-- Superwall, Open-Meteo and Slack have no logo file, so their tiles show the name.
+- Superwall, Open-Meteo and Slack have no logo file, so their tiles show the name. Apple's three services do too, because the tiles move and Apple does not allow its marks to be animated.
 - King & Company has no logo on the ride. Its logo is not in the repo. The stop uses its navy and gold and keeps the gold gate. To add it, put the file in `public/logos`.
 - Glacwell has no logo in the repo either. It keeps the block of ice.
 - `public/metaortho/home.jpg` and `consult.jpg` are no longer used by any page. They are still in the repo.

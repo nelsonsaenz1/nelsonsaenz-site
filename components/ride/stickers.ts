@@ -40,8 +40,12 @@ const beside = (id: string, name: string, stop: number, art: Art, href: string, 
   return { id, name, stop, size, art, href, at: place(u, out, lift), tall: place(u, out * 0.4, lift - 1.3) };
 };
 
-/** The icon for each outside service, in the order of `integrations`. Three have no icon in the set, so they show their name. */
-const ICONS = ["appstore", "apple", "swift", "supabase", "openrouter", null, "expo", "posthog", null, "rakuten", "pinterest", "resend", null, "githubactions", "vercel"];
+/**
+ * The icon for each outside service, in the order of `integrations`. Three have
+ * no icon in the set, so they show their name. So do Apple's three, because these
+ * tiles move and Apple does not allow its marks to be animated.
+ */
+const ICONS = [null, null, null, "supabase", "openrouter", null, "expo", "posthog", null, "rakuten", "pinterest", "resend", null, "githubactions", "vercel"];
 const INK = "#0b1f19";
 
 export const stickers: Sticker[] = [
