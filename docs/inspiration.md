@@ -69,6 +69,26 @@ Viktor Oddy's 18 minute tutorial on building animated, award-style sites with Cl
 
 Named often but not opened: navbar.gallery, footer.design, cta.gallery, 60fps.design, land-book.com, easings.net, lawsofux.com, motionsites.ai, and the agent skills by Emil Kowalski, Vercel and Impeccable (the first two are already in `.agents/skills`).
 
+## Source 4: Alex, 15 motion repos
+
+[The post](https://x.com/alexpursue/status/2135405099866522061), December 22, 2026: "15 open-source repos that turn your AI agent into a motion designer." A numbered list of GitHub links and a 7-second clip. Only the clip's first frame was seen: a dark hero with a row of liquid-metal tiles. Two of the 15 repos were opened (affectUI and Remotion's skills). The rest are well-known libraries, described here from prior knowledge, not from a fresh read.
+
+Verdict for this site: little to add. The site's motion is a 3D scene driven by scroll, and three.js already does that job. Most of the list solves other problems.
+
+| Repo | What it is | Use here |
+| --- | --- | --- |
+| [flohoeller/affectui](https://github.com/flohoeller/affectui) | React components for what agents do: tool calls, traces, handoffs, approvals. One file each. Already in Source 2. | The best fit. A real agents page could use its tool-call card and trace waterfall as models. |
+| [remotion-dev/skills](https://github.com/remotion-dev/skills) | Agent skills for making videos in code with Remotion. | For a short recorded clip of the ride to post, not for the site itself. |
+| motion (motiondivision), anime.js, Tween.js, shifty, ola | Tweening and UI animation libraries. | Not needed. The overlay's few transitions are plain CSS. Add one only if the overlay grows real choreography. |
+| motion-canvas, manim | Code-driven explainer animations, rendered to video. | Only for a how-it-works video. |
+| lottie-web | Plays After Effects animations exported as JSON. | No. There are no designer-made animations. |
+| konva, two.js | 2D canvas and SVG drawing. | No. The system map on /cinch is DOM and works. |
+| lume | 3D scenes written as HTML elements. | No. It would replace what react-three-fiber already does. |
+| blender | 3D modeling. | Only if a set piece ever needs a real model in place of code-built shapes. |
+| gifenc | Fast GIF encoding in the browser. | Possible small feature: record a GIF of a load test to share. |
+
+Worth keeping for future sites and apps: affectUI when an app shows agent activity, Remotion or motion-canvas when the deliverable is a video, and motion when a product UI needs layout and gesture animation.
+
 ## What was built from this
 
 The home page after this pass, in the order the ideas above are ranked:
