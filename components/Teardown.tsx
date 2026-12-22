@@ -3,46 +3,61 @@ import { A } from "@/components/Link";
 
 type LinkItem = { label: string; href: string };
 
-export function Hero({ title, lead, meta, links }: { title: string; lead: string; meta: [string, string][]; links: LinkItem[] }) {
+/** A row of numbers, each with one short line under it. The numbers are the content. */
+export function Figures({ items, lead }: { items: [string, string][]; lead?: boolean }) {
+  return (
+    <ul className={lead ? "figs figs-lead" : "figs"}>
+      {items.map(([n, label]) => (
+        <li key={label}>
+          <span className="fig-num">{n}</span>
+          <span className="fig-label">{label}</span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+export function Hero({ title, lead, figures, links, logo }: { title: string; lead: string; figures: [string, string][]; links: LinkItem[]; logo?: "cinch" | "metaortho" }) {
   return (
     <section className="wrap pb-[clamp(2.5rem,5vw,4rem)] pt-[clamp(2.75rem,6vw,5rem)]">
-      <p className="t-small">
-        <A href="/#systems" className="mute transition-colors hover:text-[var(--text)]">
-          Systems
-        </A>
-        <span className="mute"> / {title}</span>
-      </p>
-      <div className="mt-4 grid gap-x-14 gap-y-9 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-        <div>
-          <h1 className="t-hero">{title}</h1>
-          <p className="t-lead mt-6 max-w-[58ch]">{lead}</p>
-          <p className="mt-7 flex flex-wrap gap-3">
-            {links.map((l, i) => (
-              <A key={l.href} href={l.href} className={i === 0 ? "btn btn-solid" : "btn"}>
-                {l.label}
-              </A>
-            ))}
-          </p>
-        </div>
-        <dl className="rows self-end">
-          {meta.map(([k, v]) => (
-            <div key={k} className="grid grid-cols-[8.5rem_1fr] items-baseline gap-x-4 py-3">
-              <dt className="mute t-small">{k}</dt>
-              <dd>{v}</dd>
-            </div>
-          ))}
-        </dl>
+      {logo && <span className="hero-logo" data-logo={logo} aria-hidden />}
+      <h1 className="t-hero">{title}</h1>
+      <p className="t-lead mt-5 max-w-[44ch]">{lead}</p>
+      <div className="mt-[clamp(2rem,5vw,3.5rem)]">
+        <Figures lead items={figures} />
       </div>
+      <p className="mt-[clamp(2rem,4vw,3rem)] flex flex-wrap gap-3">
+        {links.map((l, i) => (
+          <A key={l.href} href={l.href} className={i === 0 ? "btn btn-solid" : "btn"}>
+            {l.label}
+          </A>
+        ))}
+      </p>
     </section>
   );
 }
 
-export function Section({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
+/** The long version, closed until someone asks for it. */
+export function More({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <section className="rule">
+      <details className="more wrap py-[clamp(2rem,4vw,3rem)]">
+        <summary>{label}</summary>
+        <div className="mt-8 grid gap-12">{children}</div>
+      </details>
+    </section>
+  );
+}
+
+export function Section({ title, intro, logo, children }: { title: string; intro?: string; logo?: "officehours"; children: ReactNode }) {
   return (
     <section className="rule">
       <div className="wrap py-[clamp(2.5rem,5vw,4rem)]">
         <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2">
-          <h2 className="t-title">{title}</h2>
+          <div className="flex items-center gap-3">
+            {logo && <span className="sec-logo" data-logo={logo} aria-hidden />}
+            <h2 className="t-title">{title}</h2>
+          </div>
           {intro && <p className="mute max-w-[52ch]">{intro}</p>}
         </div>
         <div className="mt-8">{children}</div>
@@ -83,8 +98,7 @@ export function NextSystem({ href, name, line }: { href: string; name: string; l
     <section className="rule">
       <div className="wrap flex flex-wrap items-center justify-between gap-x-10 gap-y-5 py-[clamp(2.5rem,5vw,4rem)]">
         <div>
-          <p className="mute t-small">Next system</p>
-          <p className="t-title mt-1">{name}</p>
+          <p className="t-title">Next: {name}</p>
           <p className="mute mt-2 max-w-[52ch]">{line}</p>
         </div>
         <A href={href} className="btn btn-solid">

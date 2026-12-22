@@ -55,7 +55,7 @@ export const systems: System[] = [
   {
     name: "MetaOrtho",
     kind: "GLP-1 care platform, built with two physicians",
-    body: "A branching clinical assessment with tiered risk scoring, a patient portal, booking, and one 0 to 100 score that rolls up 28 biomarkers across six body systems. 19,000 lines of TypeScript. Built, not launched to patients.",
+    body: "A branching clinical assessment with tiered risk scoring, a patient portal, booking, and one 0 to 100 score that rolls up 28 biomarkers across six body systems. 14,800 lines of TypeScript. Built, not launched to patients.",
     stack: "Next.js, Supabase Postgres and auth, edge functions, Resend, Slack webhooks",
     link: { label: "How MetaOrtho is built", href: "/metaortho" },
   },
@@ -64,6 +64,7 @@ export const systems: System[] = [
     kind: "The AI operating system my team runs projects on",
     body: "Versioned context files, custom skills and document pipelines that turn a raw client brief into a platform-ready project in minutes. Four production skills went through 11+ versions in 30 days, with sourcing method, screening standards and MNPI compliance guardrails written into them.",
     stack: "Claude skills, MCP, browser automation, Notion",
+    link: { label: "How the agents work", href: "/agents" },
   },
   {
     name: "Mastermind",

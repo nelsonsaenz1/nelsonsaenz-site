@@ -3,17 +3,17 @@ import { A } from "@/components/Link";
 import { links, updated } from "@/lib/content";
 
 const nav = [
-  ["Systems", "/#systems"],
-  ["Integrations", "/#integrations"],
-  ["Experience", "/#experience"],
+  ["Cinch", "/cinch"],
+  ["MetaOrtho", "/metaortho"],
+  ["Agents", "/agents"],
   ["Contact", "/#contact"],
 ] as const;
 
 export function SiteHeader() {
   return (
-    <header className="sticky top-0 z-30 border-b border-[var(--line)] bg-[var(--bg)]/80 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b-2 border-[var(--line)] bg-[var(--bg)]">
       <div className="wrap flex min-h-14 flex-wrap items-center justify-between gap-x-8">
-        <Link href="/" className="-my-2 py-2 text-[1.0625rem] font-semibold tracking-[-0.02em]">
+        <Link href="/" className="pixel -my-2 py-2 text-[1.0625rem] uppercase tracking-[0.02em]">
           Nelson Saenz
         </Link>
         <nav aria-label="Main" className="flex items-center gap-x-5 max-sm:gap-x-4">

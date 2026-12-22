@@ -6,6 +6,8 @@ import "./globals.css";
 /* Served from the repo (latin subsets, SIL Open Font License) so the build never depends on Google Fonts. */
 const geist = localFont({ src: "./fonts/geist.woff2", variable: "--font-geist", weight: "100 900", display: "swap" });
 const geistMono = localFont({ src: "./fonts/geist-mono.woff2", variable: "--font-geist-mono", weight: "100 900", display: "swap" });
+/* Geist Pixel, the same family drawn on a grid. It sets the titles, the numbers and the buttons. */
+const geistPixel = localFont({ src: "./fonts/geist-pixel-square.woff2", variable: "--font-geist-pixel", weight: "500", display: "swap", adjustFontFallback: false, fallback: ["ui-monospace", "Menlo", "monospace"] });
 
 const title = "Nelson Saenz, forward deployed engineer";
 const description =
@@ -20,7 +22,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export const viewport: Viewport = { themeColor: "#09090b" };
+export const viewport: Viewport = { themeColor: "#17153f", viewportFit: "cover" };
 
 const personJsonLd = {
   "@context": "https://schema.org",
@@ -36,7 +38,7 @@ const personJsonLd = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${geist.variable} ${geistMono.variable}`}>
+    <html lang="en" className={`${geist.variable} ${geistMono.variable} ${geistPixel.variable}`}>
       <body>
         <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-[var(--text)] focus:px-4 focus:py-2 focus:text-[var(--bg)]">
           Skip to main content
