@@ -42,7 +42,7 @@ The home page is still the 3D marble run, with one new idea on top: **every marb
 
 - **Frame rate is still not measured.** The app's preview pane was in the background and capped at 1 to 3 frames a second, so numbers from it mean nothing. Open the site in a normal browser window, run a load test on the Integrations stop, and check there and on a real phone.
 - Sound was switched on and gave no errors, but nobody has listened to it. The notes and volume may need tuning.
-- The phone layout was not rechecked after adding the Sound chip and the wall.
+- Phone layout was rechecked at 375 and 320 wide in the preview pane, every stop: nothing runs off screen and no title or button row wraps, except the four contact buttons, which are two rows of two at 320. Not checked on a real phone.
 
 ## Run it
 

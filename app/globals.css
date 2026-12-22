@@ -199,6 +199,19 @@ li:last-child > .ride-dot::before { left: auto; right: 0; }
   .ride-hud { display: none; }
   .ride-dock { top: 4.5rem; bottom: auto; }
 }
+/* Phones. The chip's own display rule beats the utility class, so hide the desktop-only chips here. */
+@media (max-width: 40rem) {
+  .ride-chip.max-sm\:hidden { display: none; }
+  .ride-chip { padding: 0 0.8rem; }
+  .ride-actions { flex-wrap: nowrap; gap: 0.375rem; }
+  .ride-actions > .btn { padding-inline: 0.75rem; font-size: 0.875rem; white-space: nowrap; }
+}
+/* The narrowest phones: a smaller title so it stays on one line, and four contact buttons as two rows of two. */
+@media (max-width: 22.4rem) {
+  .ride-title { font-size: 2.125rem; }
+  .ride-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .ride-actions > .btn { justify-content: center; }
+}
 
 /* Shown until the 3D scene has drawn its first frame, so the page never opens on plain black. */
 .ride-poster { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity 900ms var(--ease-out); background: radial-gradient(40rem 26rem at 50% 46%, #a78bfa1f, transparent 70%); }

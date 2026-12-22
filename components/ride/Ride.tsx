@@ -303,7 +303,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
             </p>
           )}
           {card.actions && (
-            <p className="mt-6 flex flex-wrap gap-2.5">
+            <p className="ride-actions mt-6 flex flex-wrap gap-2.5">
               {card.actions.map((a, i) => (
                 <A key={a.href} href={a.href} className={i === 0 ? "btn btn-solid" : "btn"}>
                   {a.label}
