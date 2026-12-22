@@ -54,6 +54,7 @@ function cards(stage: JobStage): Record<StopId, Card> {
       title: "Agent systems",
       line: "AI agents that run my team’s projects, and a crew that works around the clock.",
       fact: "4 production skills. 11+ versions in 30 days.",
+      actions: [{ label: "How they work", href: "/agents" }],
     },
     glacwell: { title: "Glacwell", line: "An online store operated by AI agents.", fact: "Research, ads and daily operations." },
     wired: { title: "Integrations", line: "15 outside services wired into what I run.", fact: "Each gate is a real one. Send a request and watch them light." },

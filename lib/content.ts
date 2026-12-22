@@ -65,6 +65,7 @@ export const systems: System[] = [
     kind: "The AI operating system my team runs projects on",
     body: "Versioned context files, custom skills and document pipelines that turn a raw client brief into a platform-ready project in minutes. Four production skills went through 11+ versions in 30 days, with sourcing method, screening standards and MNPI compliance guardrails written into them.",
     stack: "Claude skills, MCP, browser automation, Notion",
+    link: { label: "How the agents work", href: "/agents" },
   },
   {
     name: "Mastermind",

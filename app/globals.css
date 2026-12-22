@@ -253,3 +253,27 @@ li:last-child > .ride-dot[aria-current="step"]::after { left: auto; right: -0.3r
 /* A gate is down. */
 .ride-out .code { color: #fb7185; border-color: #fb718566; }
 .ride-card .btn:disabled { opacity: 0.55; cursor: default; }
+
+/* Agents page: a run shown as a list of steps, and the crew diagram. */
+.run-kind { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
+.run-row { display: grid; grid-template-columns: 0.625rem 5.5rem minmax(0, 14rem) minmax(0, 1fr); align-items: baseline; gap: 0 var(--sp-4); padding: var(--sp-3) var(--sp-4); border-top: 1px solid var(--line); opacity: 0.45; transition: opacity 320ms var(--ease-out), background-color 320ms var(--ease-out); }
+.run-row:first-child { border-top: 0; }
+.run-row[data-state="now"] { opacity: 1; background: var(--raise); }
+.run-row[data-state="done"] { opacity: 1; }
+.run-dot { width: 0.5rem; height: 0.5rem; border-radius: 999px; border: 1px solid var(--line-strong); align-self: center; transition: background-color 320ms, border-color 320ms; }
+.run-row[data-state="now"] .run-dot { border-color: #fbbf24; background: #fbbf24; animation: run-pulse 900ms ease-in-out infinite; }
+.run-row[data-state="done"] .run-dot { border-color: #86efac; background: #86efac; }
+@keyframes run-pulse { 50% { opacity: 0.35; } }
+.crew { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); }
+.crew-arrow { color: var(--dim); font-size: 1.125rem; }
+.crew .node { width: 100%; }
+.crew button.node:hover:not(:disabled) { border-color: var(--line-strong); background: var(--raise); }
+.crew button.node:disabled { cursor: default; }
+.crew-line { animation: gate-in 260ms var(--ease-out) both; }
+@media (max-width: 48rem) {
+  .run-row { grid-template-columns: 0.625rem minmax(0, 1fr); }
+  .run-row > .run-kind, .run-row > .font-semibold, .run-row > .run-what { grid-column: 2; }
+  .crew { grid-template-columns: minmax(0, 1fr); }
+  .crew-arrow { justify-self: center; rotate: 90deg; }
+}
+@media (prefers-reduced-motion: reduce) { .run-row[data-state="now"] .run-dot { animation: none; } }
