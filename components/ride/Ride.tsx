@@ -6,7 +6,7 @@ import { A } from "@/components/Link";
 import { links, role, type JobStage } from "@/lib/content";
 import { center, stopAt, stops, type StopId } from "@/lib/ride";
 
-import { CODE, live, stickers } from "./stickers";
+import { CODE, live, signs, UNIT, type Sign } from "./signs";
 
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
 
@@ -15,7 +15,7 @@ const RAIL: Record<StopId, string> = { intro: "Start", cinch: "Cinch", metaortho
 /** The part of the address that names a stop, like #integrations. */
 const slug = (id: StopId) => RAIL[id].toLowerCase().replace(/[^a-z]+/g, "-");
 /** Seconds the ride takes between two stops when it drives itself. */
-const LEG = 13;
+const LEG = 16;
 
 type Stat = { n: number; unit?: string; label: string };
 type Card = { title: string; line: string; logo?: "cinch" | "metaortho" | "officehours"; stats?: Stat[]; actions?: { label: string; href: string }[] };
@@ -84,6 +84,53 @@ function Count({ n, unit }: { n: number; unit?: string }) {
   );
 }
 
+/** What is printed on a sign. The mark is the owner's own file, shown as it is. */
+function Face({ sign, stage }: { sign: Sign; stage: JobStage }) {
+  const a = sign.art;
+  const mark = (src: string, ink: string) => <span className="sign-art" data-mark style={{ "--mark": `url(${src})`, "--ink": ink } as CSSProperties} />;
+  if (a.kind === "image") return <span className="sign-art" style={{ backgroundImage: `url(${a.src})` }} />;
+  if (a.kind === "mark") return mark(a.src, a.ink);
+  if (a.kind === "word") {
+    /* A name on a small plate is set as large as its longest word allows, so no word breaks in two. */
+    const longest = Math.max(...a.text.split(" ").map((w) => w.length));
+    return (
+      <span className="sign-word" style={sign.w < 2 ? { fontSize: Math.min(24, Math.floor((sign.w * UNIT * 0.86) / (0.62 * longest))) } : undefined}>
+        {a.text}
+      </span>
+    );
+  }
+  if (a.kind === "named")
+    return (
+      <>
+        {mark(a.src, a.ink)}
+        <span className="sign-word">{a.text}</span>
+      </>
+    );
+  if (a.kind === "dial")
+    return (
+      <>
+        {mark(a.src, a.ink)}
+        {/* A ring of 28 marks, one per lamp on the pier. The scene sets how many are on. */}
+        <span className="sign-dial">
+          <svg viewBox="-50 -50 100 100">
+            {Array.from({ length: 28 }, (_, i) => (
+              <rect key={i} x="-2.6" y="-47" width="5.2" height="12" transform={`rotate(${(i * 360) / 28})`} style={{ "--i": i } as CSSProperties} />
+            ))}
+          </svg>
+          <b>0</b>
+        </span>
+      </>
+    );
+  return (
+    <>
+      <span className="sign-word">King & Company</span>
+      <span className="sign-word" data-when>
+        {stage === "before" ? "Jan 2027" : stage === "between" ? "Jan 18" : "2027"}
+      </span>
+    </>
+  );
+}
+
 /** The whole site as one scroll: a marble rides a rail over water, each stop is a level, and each level says one thing. */
 export default function Ride({ stage, fallback }: { stage: JobStage; fallback: ReactNode }) {
   const track = useRef<HTMLDivElement>(null);
@@ -120,8 +167,9 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       wide.current = innerWidth > innerHeight;
       /* The words fade while the marble is between stops, so there is only the view to look at. */
       const f = t * (stops.length - 1);
-      const away = Math.abs(f - Math.round(f));
-      if (card.current) card.current.style.opacity = String(1 - Math.min(1, Math.max(0, (away - 0.2) / 0.2)));
+      const part = f - Math.floor(f);
+      const lit = part < 0.5 ? 1 - (part - 0.2) / 0.15 : (part - 0.76) / 0.14;
+      if (card.current) card.current.style.opacity = String(Math.min(1, Math.max(0, lit)));
       setStop(stopAt(t));
     };
     read();
@@ -203,7 +251,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     if (mode !== "3d") return;
     const typed: string[] = [];
     const key = (e: KeyboardEvent) => {
-      /* The old cheat code turns on party mode for a while: every logo dances and the sky runs through every level. */
+      /* The old cheat code turns on party mode for a while: rockets go up everywhere and the sky runs through every level. */
       typed.push(e.key.length === 1 ? e.key.toLowerCase() : e.key);
       if (typed.length > CODE.length) typed.shift();
       if (typed.join() === CODE.join()) live.party = performance.now() + 14000;
@@ -239,29 +287,19 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
           {mode === "3d" && <Scene progress={progress} wide={wide} onReady={() => setReady(true)} />}
         </div>
 
-        {/* Logos along the rail. They are page elements, so they stay sharp. The scene moves them every frame. */}
-        <div className="ride-stickers" data-ready={ready} aria-hidden>
-          {stickers.map((s, i) => {
-            const face =
-              s.art.kind === "word" ? (
-                <span className="sticker-face" data-art="word">{s.art.text}</span>
-              ) : s.art.kind === "image" ? (
-                <span className="sticker-face" style={{ backgroundImage: `url(${s.art.src})` }} />
+        {/* The signs. They are page elements, so they stay sharp. The scene lays each one flat on its board every frame. */}
+        <div ref={(el) => { live.layer = el; }} className="ride-signs" data-ready={ready} aria-hidden>
+          {signs.map((s, i) => (
+            <div key={s.id} ref={(el) => { live.els[i] = el; }} className="sign" data-kind={s.art.kind} data-name={s.name} style={{ width: s.w * UNIT, height: s.h * UNIT }}>
+              {s.href ? (
+                <a href={s.href} tabIndex={-1} {...(s.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
+                  <Face sign={s} stage={stage} />
+                </a>
               ) : (
-                <span className="sticker-face" data-art="mark" style={{ "--mark": `url(${s.art.src})`, "--mark-ink": s.art.ink } as CSSProperties} />
-              );
-            return (
-              <div key={s.id} ref={(el) => { live.els[i] = el; }} className="sticker" data-size={s.ring === undefined ? "big" : "small"} data-name={s.name}>
-                {s.href ? (
-                  <a href={s.href} tabIndex={-1} {...(s.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
-                    {face}
-                  </a>
-                ) : (
-                  face
-                )}
-              </div>
-            );
-          })}
+                <Face sign={s} stage={stage} />
+              )}
+            </div>
+          ))}
         </div>
 
         <header className="ride-top">

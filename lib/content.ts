@@ -89,7 +89,7 @@ export const systems: System[] = [
 
 /** Every outside system wired into something I run. [service, what it does there, where] */
 export const integrations: [string, string, string][] = [
-  ["Apple App Store", "Server notifications received first-hand and verified against a pinned root certificate", "Cinch"],
+  ["App Store", "Server notifications received first-hand and verified against a pinned root certificate", "Cinch"],
   ["Sign in with Apple", "Identity token exchanged for a Supabase session, with the nonce checked on the server", "Cinch"],
   ["Apple Vision, Speech, MapKit", "Garment cutouts, on-device transcription and venue search, through Swift modules", "Cinch"],
   ["Supabase", "Postgres, auth, storage, realtime channels, edge functions and pg_cron", "Cinch, MetaOrtho"],

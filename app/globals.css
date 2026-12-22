@@ -208,27 +208,37 @@ body {
 /* The picture is drawn small. Scaled up, each of its pixels stays a hard square. */
 .ride-canvas canvas { image-rendering: pixelated; }
 
-/* Logos along the rail are page elements, so they stay sharp while the world behind them is in big pixels. The scene sets each one's place and size. */
-.ride-stickers { position: absolute; inset: 0; z-index: 1; isolation: isolate; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 600ms steps(6); }
-.ride-stickers[data-ready="true"] { opacity: 1; }
-.sticker { position: absolute; left: 0; top: 0; width: 240px; height: 240px; margin: -120px 0 0 -120px; visibility: hidden; pointer-events: auto; }
-.sticker a { display: block; width: 100%; height: 100%; }
-.sticker-face {
-  position: relative; display: grid; place-items: center; width: 100%; height: 100%;
-  background: #f5f3ee center / cover no-repeat; border: 7px solid #0b0a1c; box-shadow: 14px 14px 0 0 rgb(8 7 24 / 0.5);
-  transition: scale 120ms steps(3), rotate 120ms steps(3), background-color 120ms linear;
+/* The signs are page elements, so they stay sharp while the world behind them is in big pixels. The scene lays each one on its board with one matrix, so its top left corner is the origin. Nothing here moves or changes a logo. */
+.ride-signs { position: absolute; inset: 0; z-index: 1; isolation: isolate; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 600ms steps(6); }
+.ride-signs[data-ready="true"] { opacity: 1; }
+.sign { position: absolute; left: 0; top: 0; transform-origin: 0 0; visibility: hidden; pointer-events: auto; color: #0b0a1c; }
+.sign, .sign a { display: flex; align-items: center; justify-content: center; gap: 28px; }
+.sign a { width: 100%; height: 100%; }
+.sign-art { flex: none; height: 100%; aspect-ratio: 1; background: center / contain no-repeat; }
+.sign-art[data-mark] { background: var(--ink); mask: var(--mark) center / contain no-repeat; }
+.sign-word { font-family: var(--font-pixel); font-weight: 500; font-size: 64px; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.sign[data-kind="named"] .sign-art { height: 86%; }
+.sign[data-kind="named"] .sign-word { font-size: 58px; }
+.sign[data-kind="word"] .sign-word { font-size: 78px; letter-spacing: 0.04em; }
+/* A service with no icon shows its name, small enough to fit its plate. */
+.sign[data-name][data-kind="word"]:not([data-name="Glacwell"]) .sign-word { line-height: 1.08; letter-spacing: 0; white-space: normal; text-align: center; }
+.sign[data-kind="mark"] .sign-art { height: 82%; }
+.sign[data-kind="dial"] { gap: 44px; }
+.sign[data-kind="dial"] .sign-art { height: auto; width: 46%; aspect-ratio: 658 / 367; }
+.sign-dial { position: relative; flex: none; height: 84%; aspect-ratio: 1; display: grid; place-items: center; }
+.sign-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* A mark is solid once its lamp is on, and faint until then. */
+.sign-dial rect { fill: #0a2633; opacity: clamp(0.16, calc(var(--lit, 0) - var(--i)), 1); }
+.sign-dial b { font-family: var(--font-pixel); font-weight: 500; font-size: 96px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sign[data-kind="banner"] { gap: 28px; }
+.sign[data-kind="banner"] .sign-word { font-size: 48px; }
+.sign[data-kind="banner"] .sign-word[data-when] { padding: 8px 16px; color: #ecd193; background: #03203d; }
+/* Hovering a service's sign shows its name. */
+.sign[data-kind="mark"]:hover::after, .sign[data-kind="word"]:hover::after {
+  content: attr(data-name); position: absolute; left: 50%; top: 118%; translate: -50% 0; padding: 7px 12px; white-space: nowrap;
+  font-family: var(--font-pixel); font-size: 22px; text-transform: uppercase; color: var(--paper); background: var(--ink); border: 3px solid var(--paper);
 }
-.sticker[data-size="small"] .sticker-face { border-width: 14px; box-shadow: 20px 20px 0 0 rgb(8 7 24 / 0.5); }
-.sticker-face[data-art="mark"]::before { content: ""; position: absolute; inset: 15%; background: var(--mark-ink); mask: var(--mark) center / contain no-repeat; }
-.sticker-face[data-art="word"] { padding: 8%; font-family: var(--font-pixel); font-size: 40px; line-height: 1.05; text-transform: uppercase; text-align: center; color: #0b1f19; overflow-wrap: anywhere; }
-/* A logo lights up in its level's color when the marble passes it. */
-.sticker[data-lit] .sticker-face { background-color: var(--hue); }
-.sticker:hover .sticker-face { scale: 1.1; rotate: -4deg; }
-/* Hovering a service logo shows its name. */
-.sticker[data-size="small"]:hover::after {
-  content: attr(data-name); position: absolute; left: 50%; top: 112%; translate: -50% 0; padding: 14px 22px; white-space: nowrap;
-  font-family: var(--font-pixel); font-size: 44px; text-transform: uppercase; color: var(--paper); background: var(--ink); border: 6px solid var(--paper);
-}
+.sign[data-name="Glacwell"]:hover::after, .sign[data-name="GitHub"]:hover::after { content: none; }
 
 .ride-top { position: absolute; z-index: 10; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem var(--gutter); }
 .ride-name { font-family: var(--font-pixel); font-weight: 500; font-size: 1.0625rem; text-transform: uppercase; letter-spacing: 0.02em; text-shadow: 2px 2px 0 var(--ink); }
@@ -282,6 +292,11 @@ body {
 
 @media (max-width: 48rem) {
   .ride-card { bottom: 5.5rem; }
+  /* A short card on a phone, so it never reaches up to the marble: the two numbers share a row and so do the two buttons. */
+  .ride-stats { flex-wrap: nowrap; gap: 1.5rem; margin-top: 0.9rem; }
+  .ride-stats li { min-width: 0; }
+  .ride-actions { gap: 0.6rem; margin-top: 1.1rem; }
+  .ride-actions .btn { padding: 0 0.7rem; font-size: 0.8125rem; }
   .ride-num { font-size: clamp(2.25rem, 11.5vw, 3.5rem); }
   .ride-label { font-size: 0.8125rem; }
   .ride-dot { padding: 0 0.2rem; min-width: 1.1rem; }

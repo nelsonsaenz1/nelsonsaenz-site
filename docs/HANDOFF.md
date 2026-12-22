@@ -1,45 +1,52 @@
 # Handoff
 
-Branch `claude/vibrant-meitner-tdx0cv`, December 22, 2026.
+Branch `claude/ride-places`, December 22, 2026. It starts from `main` after pull request 8 was merged. No pull request is open for it yet.
 
 ## Where things stand
 
-The site is now a clean vintage video game. Nelson asked for three things on December 22, 2026: logos instead of home page screenshots, each stop colored by the app it shows, and a vintage game look that stays clean. The rules are in `DESIGN.md`.
+The plan in `docs/PLAN.md` is built. Each stop on the ride is now a place the rail goes through, and the logos sit on signs in that world. Nelson asked for this on December 22, 2026: he liked the retro look and the fireworks, found the dancing logos too much, did not like the boxes, and wanted billboards, his office in Dumbo with Manhattan behind it, computers and a phone to ride through, and every detail checked.
 
-- **The look:** the 3D scene is drawn at a half, a third or a quarter of the screen and scaled up with hard pixels. The sky is flat bands with a striped sun, the water mirrors it, objects have three tones of shade. Titles, numbers and buttons are set in Geist Pixel Square (`app/fonts/geist-pixel-square.woff2`, from the `geist` package, SIL Open Font License). Corners are square and shadows are solid.
-- **Colors per app:** Cinch is its icon's burgundy, tan and black. MetaOrtho is its logo's navy with blue. The agent work is Office Hours blue. King & Company is its site's navy and gold. Glacwell and Integrations have no brand, so they are ice blue and terminal green. Start and Contact are indigo, orange and gold. The detail pages carry the same colors.
-- **Logos:** each of Cinch, MetaOrtho and the agent work (Office Hours) has its logo on a tile beside its stop, beside the name in its card, and on its page. The two home page screenshots are gone from `/metaortho`.
-- **Next: a rebuild into real places.** `docs/PLAN.md` holds the plan: each stop becomes a place the rail goes through (billboards, Dumbo with the Manhattan skyline, giant screens, a shop on ice). It is researched and written, not built, and waits for a yes.
-- **Crisp logos and play (latest):** the logos along the rail are no longer drawn in the pixel scene. They are page elements that the scene positions each frame, so they are sharp. There are 19: Cinch, MetaOrtho, Office Hours, GitHub and one per outside service along the hoops. The logo at the current stop sways, the service logos do a wave, sparks fly on arrival, rockets climb out of the water and burst at the end, stars blink, a click makes the marble hop, and the old cheat code starts a party mode. `DESIGN.md` lists them under Play.
-- **Each stop** still shows a name, one line and one or two numbers, now inside a dialog box. The numbers are unchanged.
-- **The ride itself** is unchanged: one marble, one rail, eight stops, Play at about 13 seconds per leg.
+- **Cinch:** a billboard with the app icon and three lamps, two monitors of moving code with a doorway the rail goes through, then a tall phone with a grid of tiles, one of them the Cinch icon. The rail goes in through the bottom of the phone.
+- **MetaOrtho:** a pier with 28 lamps that come on one by one, and a board with the logo and a dial that counts them.
+- **Agent systems:** a street in Dumbo. Warehouses with lit windows, a water tower, the office at the end with the Office Hours sign over the loading door. The rail goes through the office, past desks, and out over the water. The Manhattan Bridge crosses overhead with a train on it.
+- **Glacwell:** a shop on an ice floe with its name over the door and three robots that take turns working.
+- **Integrations:** the fifteen hoops, each with a sign post and a cable that plugs in.
+- **King & Company:** a finish gate with a banner and the gold ring.
+- **Contact:** the end of the line. A buffer stop, a lamp, the GitHub sign, and the fireworks.
+- **Manhattan** is on the horizon from the start, with One World Trade, the Empire State, the Chrysler and 432 Park in outline.
+- **Signs** are page elements laid on their boards in true perspective, so logos stay sharp. They hide when a wall is in the way and let the marble pass in front.
+- **The cards, the numbers and the detail pages are unchanged.** Play now takes about 16 seconds a leg, since the rail is longer.
 
 ## Where the code is
 
-- `lib/ride.ts`: the rail, the stops and each level's four colors.
-- `components/ride/Scene.tsx`: sky, water, rail, marble, the logo objects, the camera, the pixel size.
-- `components/ride/Ride.tsx`: the cards (`cards`), the count-up, play, keys (Space, arrows, 1 to 8), stop links.
-- `components/Teardown.tsx`: `Hero` (with `logo`), `Figures`, `More` for the detail pages.
-- `app/globals.css`: tokens and per-app page colors at the top, the ride's styles, then the detail pages.
+- `lib/ride.ts`: the rail, the stops, each level's four colors, `along`, `bank`, `REACH`.
+- `components/ride/world.ts`: every place, box by box, and where each sign stands. Start here to move or change anything.
+- `components/ride/Places.tsx`: draws the places, runs the lamps, cables, train, robots and fireworks, and lays the signs.
+- `components/ride/Scene.tsx`: sky, water, rail, marble, camera, pixel size.
+- `components/ride/kit.ts`, `signs.ts`, `state.ts`: the box kit, what each sign says, and what the scene shares.
+- `components/ride/Ride.tsx`: the cards, the sign elements, play, keys, stop links.
+- `app/globals.css`: tokens, the ride's styles (signs under `.sign`), then the detail pages.
 
 ## Checked
 
-- `tsc --noEmit` and a production build pass.
-- Every stop viewed at 1440x900 on the dev server and on the production build. Start, Cinch, MetaOrtho, Integrations and Contact viewed at 375x812, plus `/cinch` and `/text`. No sideways scroll at 375.
-- After the logo and play work: every stop viewed on the dev server at 1440x900, Cinch, Integrations and Contact at 375x812, 61 frames a second on this Mac at the Cinch and Integrations stops. Party mode and fireworks seen on the production build.
-- The production build logs no errors. It logs one warning from react-three-fiber about `THREE.Clock`, which is theirs.
+- `tsc --noEmit` and a production build pass. The home page is still 109 kB, 220 kB first load.
+- Every stop viewed at 1440x900 and at 375x812 on the dev server, and the first four stops again on the production build. No sideways scroll at 375.
+- Ridden through, not only stopped at: the monitors and phone, the pier, the street, the office, under the bridge, the shop, the hoops.
+- 61 frames a second at every stop on this Mac at 1440x900.
+- The dial counts to 28 with the lamps. The Cinch icon shows on its tile on the phone.
+- On a phone the card is shorter (numbers share a row, buttons share a row), so it stays clear of the marble at every stop. A sign that would sit behind the phone header is left out.
+- `docs/screens` holds the new pictures: 01 to 06 and 10 to 12 are the ride at 1440x900 on the production build, 09 is the Cinch stop at 375x812. 07 and 08 are the detail pages, which did not change.
 
 ## Not done
 
-- Not checked on a real phone, and frame rate was not measured. The scene now draws about a ninth of the pixels it did, so it should be lighter.
-- The marble hop was not caught in a screenshot. It lasts under half a second.
-- Superwall, Open-Meteo and Slack have no logo file, so their tiles show the name. Apple's three services do too, because the tiles move and Apple does not allow its marks to be animated.
-- King & Company has no logo on the ride. Its logo is not in the repo. The stop uses its navy and gold and keeps the gold gate. To add it, put the file in `public/logos`.
-- Glacwell has no logo in the repo either. It keeps the block of ice.
-- `public/metaortho/home.jpg` and `consult.jpg` are no longer used by any page. They are still in the repo.
-- `/text` has the new look but still the old amount of text.
-- The numbers are engineering numbers, counted from the repositories. Nelson decided on December 22, 2026 to keep them.
-- No third-party 3D service is used. The scene is three.js in the browser.
+- Not seen on a real phone, in Safari or in Firefox. The sign approach was only checked in the app's browser at a phone's size. This is the first thing to look at.
+- The Dumbo building is a plain loft, not Nelson's real one. A street name or a photo would fix that.
+- King & Company and Glacwell are set in type. Their logo files are not in the repo. Put them in `public/logos` and change the sign in `signs.ts`.
+- Three things in the plan were left out: the outline pass on the whole picture, loading places by distance (the whole world is small enough to build at once), and downloaded prop packs (everything is hand-built boxes). Nothing was downloaded and nothing was spent.
+- The bridge tower's top is out of frame from the street. It is a tall bridge and a wide street view cannot hold both.
+- The marble hop, party mode and a click on a sign were not re-tested after this rebuild.
+- `/text` and the detail pages were not changed. "Apple App Store" in the service list now reads "App Store", as Apple's rules ask.
+- `public/og.png` still shows the old start screen.
 
 ## Run it
 
