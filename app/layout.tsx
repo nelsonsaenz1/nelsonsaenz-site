@@ -1,58 +1,49 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
+import { links } from "@/lib/content";
 import "./globals.css";
 
-/* Fonts are served from the repo (latin subset, SIL Open Font License) so the build never depends on Google Fonts. */
-const dmSans = localFont({
-  src: "./fonts/dm-sans-latin.woff2",
-  variable: "--font-dm-sans",
-  weight: "300 700",
+/* Served from the repo (latin subset, SIL Open Font License) so the build never depends on Google Fonts. */
+const familjen = localFont({
+  src: "./fonts/familjen-grotesk-latin.woff2",
+  variable: "--font-familjen",
+  weight: "400 700",
   display: "swap",
 });
 
-const dmSerif = localFont({
-  src: "./fonts/dm-serif-display-latin.woff2",
-  variable: "--font-dm-serif",
-  weight: "400",
-  display: "swap",
-});
-
-const siteUrl = "https://nelsonsaenz.vercel.app";
-const title = "Nelson Saenz — product engineer in New York";
+const title = "Nelson Saenz builds software in New York";
 const description =
-  "I build and ship software on my own. Cinch, an iOS app live on the App Store. MetaOrtho, a GLP-1 care platform built with two physicians. The AI skills my team uses every day.";
+  "I build software with the people who will use it: Cinch, an iOS app live on the App Store, MetaOrtho, a care platform made with two physicians, and AI tools for the teams I work with.";
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: new URL(links.site),
   title: { default: title, template: "%s · Nelson Saenz" },
   description,
-  openGraph: { title, description, type: "profile", url: "/", images: [{ url: "/headshot.jpg", width: 566, height: 566, alt: "Nelson Saenz" }] },
-  twitter: { card: "summary", title, description, images: ["/headshot.jpg"] },
+  openGraph: { title, description, type: "website", url: "/", siteName: "Nelson Saenz", images: [{ url: "/og.png", width: 1200, height: 630, alt: "Nelson Saenz. I build software with the people who will use it." }] },
+  twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
   alternates: { canonical: "/" },
 };
+
+export const viewport: Viewport = { themeColor: "#d9d7e4" };
 
 const personJsonLd = {
   "@context": "https://schema.org",
   "@type": "Person",
   name: "Nelson Saenz",
   jobTitle: "Product engineer",
-  url: siteUrl,
-  image: `${siteUrl}/headshot.jpg`,
-  email: "mailto:nelsonjsaenz@gmail.com",
-  telephone: "+1-901-831-0311",
+  url: links.site,
+  image: `${links.site}/headshot.jpg`,
+  email: `mailto:${links.email}`,
   address: { "@type": "PostalAddress", addressLocality: "New York", addressRegion: "NY", addressCountry: "US" },
   alumniOf: { "@type": "CollegeOrUniversity", name: "Southern Methodist University, Cox School of Business" },
-  sameAs: ["https://github.com/nelsonsaenz1", "https://www.linkedin.com/in/nelson-saenz-28502a272/"],
+  sameAs: [links.github, links.linkedin],
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${dmSans.variable} ${dmSerif.variable}`}>
+    <html lang="en" className={familjen.variable}>
       <body>
-        <a
-          href="#main"
-          className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-[100] focus:rounded-[var(--radius-md)] focus:bg-navy-deep focus:px-4 focus:py-2 focus:text-white focus:outline focus:outline-2 focus:outline-accent"
-        >
+        <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-[var(--page)] focus:px-4 focus:py-2 focus:text-[var(--page-ink)]">
           Skip to main content
         </a>
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }} />

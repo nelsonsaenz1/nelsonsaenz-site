@@ -1,153 +1,216 @@
 @import "tailwindcss";
 
+/*
+ * The page wears an outfit. Four fields of cloth, each with its own ink:
+ * wall (opening), first, second, close. These defaults are what Nelson is
+ * wearing in the photo and match photoTheme in lib/engine/closet.ts.
+ */
 :root {
-  /* Design system shared with metaortho.com: warm, clinical, confident */
+  --wall: #d9d7e4;
+  --wall-ink: #16151d;
+  --first: #1f2a44;
+  --first-ink: #f5f8ff;
+  --second: #e7e9ee;
+  --second-ink: #151619;
+  --close: #2f5fa8;
+  --close-ink: #f4f9ff;
+  --page: #f9f8fd;
+  --page-ink: #1b1922;
+  --link: #2f5fa8;
 
-  /* Backgrounds */
-  --color-bg-primary: #ffffff;
-  --color-bg-cream: #fbf8f5;
-  --color-bg-warm: #f5f0e8;
-  --color-bg-sand: #ede7db;
-  --color-bg-dark: #0a2633;
-  --color-bg-darkest: #061b24;
-
-  /* Accent and brand */
-  --color-accent-primary: #2a6f97;
-  --color-accent-hover: #1e5a7d;
-  --color-accent-light: #e8f1f7;
-  --color-accent-sky: #8fc1e3; /* accent tuned for text on the dark navy */
-  --color-accent-warm: #c4976c;
-  --color-accent-teal: #2e7d7d;
-
-  /* Text */
-  --color-text-primary: rgba(0, 0, 0, 0.94);
-  --color-text-heading: #0a2633;
-  --color-text-secondary: rgba(0, 0, 0, 0.8);
-  --color-text-tertiary: rgba(0, 0, 0, 0.7);
-  --color-text-on-dark: rgba(255, 255, 255, 0.95);
-
-  /* Functional */
-  --color-success: #1a8754;
-  --color-border: rgba(0, 0, 0, 0.08);
-  --color-border-strong: rgba(0, 0, 0, 0.15);
-
-  /* Radius */
-  --radius-sm: 12px;
-  --radius-md: 16px;
-  --radius-lg: 24px;
-  --radius-xl: 32px;
-  --radius-pill: 9999px;
-
-  /* Shadows */
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.04), 0 1px 2px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 4px 16px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
-  --shadow-lg: 0 8px 32px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.04);
-  --shadow-xl: 0 16px 48px rgba(0, 0, 0, 0.1), 0 4px 16px rgba(0, 0, 0, 0.05);
-
-  /* Motion: strong ease curves; browser defaults are too weak */
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
-  --dur-press: 140ms;
-  --dur-hover: 200ms;
-  --dur-panel: 240ms;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --gutter: clamp(1.25rem, 4.5vw, 4.5rem);
 }
 
 @theme inline {
-  --color-navy: var(--color-bg-dark);
-  --color-navy-deep: var(--color-bg-darkest);
-  --color-cream: var(--color-bg-cream);
-  --color-warm: var(--color-bg-warm);
-  --color-sand: var(--color-bg-sand);
-  --color-ink: var(--color-text-heading);
-  --color-accent: var(--color-accent-primary);
-  --color-accent-hover: var(--color-accent-hover);
-  --color-accent-light: var(--color-accent-light);
-  --color-sky: var(--color-accent-sky);
-  --color-teal: var(--color-accent-teal);
-  --color-success: var(--color-success);
-  --color-line: var(--color-border);
-  --color-line-strong: var(--color-border-strong);
-  --font-sans: var(--font-dm-sans), -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  --font-serif: var(--font-dm-serif), Georgia, serif;
-}
-
-* {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+  --font-sans: var(--font-familjen), system-ui, sans-serif;
 }
 
 html {
   scroll-behavior: smooth;
+  background: var(--page);
+  scrollbar-color: color-mix(in srgb, var(--page-ink) 45%, transparent) transparent;
 }
 
 body {
-  background: var(--color-bg-primary);
-  color: var(--color-text-primary);
+  background: var(--page);
+  color: var(--page-ink);
   font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.6;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
 }
 
 @layer base {
   h1,
   h2,
   h3 {
-    font-family: var(--font-serif);
-    font-weight: 400;
-    line-height: 1.1;
+    font-weight: 600;
+    text-wrap: balance;
   }
-  h1 {
-    letter-spacing: -0.03em;
+  p {
+    text-wrap: pretty;
   }
-  h2 {
-    letter-spacing: -0.02em;
+  a {
+    text-underline-offset: 0.2em;
+    text-decoration-thickness: 0.08em;
   }
 }
 
 ::selection {
-  background: var(--color-accent-primary);
-  color: white;
+  background: var(--page-ink);
+  color: var(--page);
 }
 
-::-webkit-scrollbar {
-  width: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: rgba(0, 0, 0, 0.15);
-  border-radius: 3px;
+:focus-visible {
+  outline: 3px solid currentColor;
+  outline-offset: 4px;
 }
 
-/* Dot grid used behind cream sections and the dark hero */
-.dot-grid-dark {
-  background-image: radial-gradient(circle at 1px 1px, rgba(255, 255, 255, 0.5) 1px, transparent 0);
-  background-size: 40px 40px;
+/* ---------- Fields ---------- */
+
+.field {
+  background: var(--cloth);
+  color: var(--ink);
 }
-.dot-grid-light {
-  background-image: radial-gradient(circle at 1px 1px, var(--color-text-heading) 1px, transparent 0);
-  background-size: 32px 32px;
+.field ::selection {
+  background: var(--ink);
+  color: var(--cloth);
+}
+.field-wall { --cloth: var(--wall); --ink: var(--wall-ink); }
+.field-first { --cloth: var(--first); --ink: var(--first-ink); }
+.field-second { --cloth: var(--second); --ink: var(--second-ink); }
+.field-close { --cloth: var(--close); --ink: var(--close-ink); }
+.field-page { --cloth: var(--page); --ink: var(--page-ink); }
+
+.wrap {
+  width: 100%;
+  max-width: 88rem;
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
 
-/* Touch devices: no sticky hover lift */
-@media (hover: none) {
-  .no-touch-hover:hover {
-    transform: none !important;
-    box-shadow: inherit !important;
-  }
+/* ---------- Type ---------- */
+
+.t-hero { font-size: clamp(2.75rem, 6.1vw, 5.75rem); line-height: 0.96; letter-spacing: -0.035em; }
+.t-creed { font-size: clamp(2.125rem, 5.2vw, 5rem); line-height: 1.04; letter-spacing: -0.035em; }
+@media (max-width: 40rem) { .t-creed > span + span { margin-top: 0.35em; } }
+.t-name { font-size: clamp(3.25rem, 7.5vw, 6rem); line-height: 0.92; letter-spacing: -0.04em; }
+.t-title { font-size: clamp(2rem, 4vw, 3.5rem); line-height: 1.02; letter-spacing: -0.03em; }
+.t-sub { font-size: clamp(1.375rem, 2vw, 1.75rem); line-height: 1.18; letter-spacing: -0.018em; }
+.t-lead { font-size: clamp(1.1875rem, 1.5vw, 1.375rem); line-height: 1.42; letter-spacing: -0.008em; }
+.t-small { font-size: 0.9375rem; line-height: 1.42; }
+
+/* ---------- Links and labels ---------- */
+
+.link {
+  text-decoration-line: underline;
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+  transition: text-decoration-color 180ms;
+}
+.link:hover { text-decoration-color: currentColor; }
+.field-page .link { color: var(--link); }
+
+/* A sewn-in woven label: the stitches at each end are the edge treatment. */
+.label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-height: 3rem;
+  padding: 0.6rem 1.75rem;
+  background: var(--ink);
+  color: var(--cloth);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  border-radius: 2px;
+  transition: translate 240ms var(--ease-out);
+}
+.label::before,
+.label::after {
+  content: "";
+  position: absolute;
+  inset-block: 0.5rem;
+  width: 0;
+  border-inline-start: 2px dashed color-mix(in srgb, var(--cloth) 70%, transparent);
+  transition: inset-block 240ms var(--ease-out);
+}
+.label::before { left: 0.6rem; }
+.label::after { right: 0.6rem; }
+.label:hover::before,
+.label:hover::after { inset-block: 0.25rem; }
+.label:active { translate: 0 1px; }
+.label:focus-visible { outline-color: var(--ink); }
+
+/* Running stitch between rows. */
+.stitch {
+  border-top: 2px dashed color-mix(in srgb, var(--ink, var(--page-ink)) 28%, transparent);
 }
 
-/* Reduced motion: keep opacity and color, drop movement */
+/* ---------- The rack of swatches ---------- */
+
+.swatch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+  justify-items: center;
+  align-content: start;
+  gap: 0.5rem;
+  cursor: pointer;
+  text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.swatch-cloth {
+  position: relative;
+  width: 100%;
+  max-width: 5.5rem;
+  transition: translate 420ms var(--ease-out), rotate 420ms var(--ease-out);
+}
+.swatch svg { display: block; width: 100%; height: auto; overflow: visible; }
+.swatch-shape { filter: drop-shadow(0 1px 1.5px rgb(20 18 30 / 0.28)); transition: filter 420ms; }
+.swatch:nth-child(odd) .swatch-cloth { rotate: -1.5deg; }
+.swatch:nth-child(even) .swatch-cloth { rotate: 1.2deg; }
+@media (hover: hover) {
+  .swatch:hover .swatch-cloth { translate: 0 -5px; rotate: 0deg; }
+}
+.swatch[data-worn="true"] .swatch-cloth { translate: 0 -8px; rotate: 0deg; }
+.swatch[data-worn="true"] .swatch-shape { filter: drop-shadow(0 7px 7px rgb(20 18 30 / 0.3)); }
+.swatch[data-worn="true"] .swatch-name { font-weight: 600; }
+.swatch-name { font-size: 0.875rem; line-height: 1.15; }
+.swatch:focus-visible { outline-offset: 6px; }
+.swatch-pin { opacity: 0; translate: 6px -14px; transition: opacity 160ms, translate 360ms var(--ease-out); }
+.swatch[aria-pressed="true"] .swatch-pin { opacity: 1; translate: 0 0; }
+
+/* New outfit: the fresh cloth unrolls down over the old page. */
+::view-transition-old(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-new(root) {
+  mix-blend-mode: normal;
+  animation: unroll 900ms cubic-bezier(0.65, 0, 0.15, 1) both;
+}
+@keyframes unroll {
+  from { clip-path: inset(0 0 100% 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+/* ---------- Media ---------- */
+
+.phone {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.screen {
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: 0 18px 40px -12px rgb(15 14 24 / 0.38);
+}
+
 @media (prefers-reduced-motion: reduce) {
-  html {
-    scroll-behavior: auto;
-  }
+  html { scroll-behavior: auto; }
   *,
   *::before,
-  *::after {
+  *::after,
+  ::view-transition-new(root) {
     animation-duration: 0.01ms !important;
-    animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
 }
