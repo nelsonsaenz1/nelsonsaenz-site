@@ -1,329 +1,208 @@
 import Image from "next/image";
-import Link from "next/link";
-import Button from "@/components/ui/Button";
-import Card from "@/components/ui/Card";
-import BrandMark from "@/components/ui/BrandMark";
-import Reveal from "@/components/motion/Reveal";
-import SiteHeader from "@/components/site/SiteHeader";
-import SiteFooter from "@/components/site/SiteFooter";
+import Rack from "@/components/home/Rack";
 import ContactSection from "@/components/site/ContactSection";
-import { Arrow, Bullets, SectionHeading } from "@/components/ui/Text";
-import { certifications, education, experience, links, now, projects, stack, updated } from "@/lib/content";
+import SiteHeader from "@/components/site/SiteHeader";
+import Clip from "@/components/ui/Clip";
+import { A, LabelLink } from "@/components/ui/Link";
+import { experience, intro, jobStage, links, nowItems, smallProjects } from "@/lib/content";
+
+/** Rebuild a few times a day so the job dates in lib/content.ts stay true. */
+export const revalidate = 21600;
+
+const phones = [
+  { file: "today", alt: "Cinch home screen: one outfit for a gray 63 degree Wednesday, with a Wear this button", className: "" },
+  { file: "closet", alt: "Cinch closet screen: a grid of 84 garments with filters", className: "mb-[-24%]" },
+];
 
 export default function Home() {
-  const featured = projects.filter((p) => p.featured);
-  const rest = projects.filter((p) => !p.featured);
+  const stage = jobStage(new Date());
 
   return (
-    <>
-      <SiteHeader current="/" />
-
-      <main id="main">
-        {/* Hero */}
-        <section className="relative flex min-h-[100dvh] items-center overflow-hidden bg-navy pt-20 text-white">
-          <div aria-hidden className="pointer-events-none absolute inset-0">
-            <div className="absolute left-[-10%] top-[-20%] h-[70vw] w-[70vw] rounded-full bg-accent/10 blur-[160px]" />
-            <div className="absolute bottom-[-20%] right-[-10%] h-[50vw] w-[50vw] rounded-full bg-teal/10 blur-[140px]" />
+    <main id="main">
+      <div className="field field-wall flex flex-col lg:min-h-[max(36rem,calc(100svh-15.5rem))]">
+        <SiteHeader />
+        <div className="wrap grid flex-1 gap-x-8 lg:grid-cols-[1fr_minmax(0,30rem)]">
+          <div className="self-center pb-10 pt-12 lg:py-14">
+            <h1 className="t-hero max-w-[12ch]">I build software with the people who will use it.</h1>
+            <p className="t-lead mt-7 max-w-[46ch]">{intro[stage]}</p>
           </div>
-          <div aria-hidden className="dot-grid-dark absolute inset-0 opacity-[0.04]" />
+          <Image
+            src="/nelson.webp"
+            alt="Nelson Saenz in a navy jacket, white shirt and blue tie"
+            width={780}
+            height={708}
+            priority
+            unoptimized
+            className="block w-[min(100%,25rem)] self-end justify-self-center lg:w-full lg:justify-self-end"
+          />
+        </div>
+      </div>
 
-          <div className="relative z-10 mx-auto w-full max-w-5xl px-5 pb-24 pt-14 text-center sm:px-8 lg:px-12">
-            <Reveal onMount y={12} duration={0.6}>
-              <Image
-                src="/headshot.jpg"
-                alt="Nelson Saenz"
-                width={566}
-                height={566}
-                priority
-                className="mx-auto size-28 rounded-full object-cover ring-1 ring-white/15 shadow-[0_0_60px_rgba(42,111,151,0.35)] sm:size-36"
-              />
-            </Reveal>
-            <Reveal onMount y={24} delay={0.2} duration={0.9}>
-              <h1 className="mx-auto mt-8 max-w-4xl text-[clamp(2.5rem,7vw,5.25rem)] leading-[1.02] tracking-[-0.04em] text-white">
-                I build software with the people who will use it.
-              </h1>
-            </Reveal>
-            <Reveal onMount y={20} delay={0.35} duration={0.8}>
-              <p className="mx-auto mt-8 max-w-2xl text-lg leading-relaxed tracking-[-0.01em] text-white/80 md:text-xl">
-                I'm Nelson. I built and shipped an iOS app on my own, built a GLP-1 care platform with two physicians, and
-                wrote the AI tools my team uses every day. I'm 23 and live in Manhattan.
-              </p>
-            </Reveal>
-            <Reveal onMount y={16} delay={0.5} className="mt-10 flex flex-col justify-center gap-4 sm:flex-row">
-              <Button href="#work" variant="white" size="lg">
-                See the work
-              </Button>
-              <Button href={links.resume} variant="outlineLight" size="lg">
-                Resume (PDF)
-              </Button>
-            </Reveal>
-            <Reveal onMount y={0} delay={0.7} duration={0.6} className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-white/55">
-              <a href={links.github} target="_blank" rel="noreferrer" className="group transition-colors hover:text-white">
-                GitHub <Arrow />
-              </a>
-              <a href={links.linkedin} target="_blank" rel="noreferrer" className="group transition-colors hover:text-white">
-                LinkedIn <Arrow />
-              </a>
-              <a href={`mailto:${links.email}`} className="transition-colors hover:text-white">
-                {links.email}
-              </a>
-              <a href={links.phoneHref} className="transition-colors hover:text-white">
-                {links.phone}
-              </a>
-            </Reveal>
-            <Reveal onMount y={0} delay={0.85} duration={0.6} className="mt-10">
-              <dl className="mx-auto inline-flex max-w-3xl flex-col items-center gap-2 rounded-[var(--radius-lg)] border border-white/10 bg-white/[0.04] px-5 py-3 text-sm sm:flex-row sm:gap-x-5">
-                <dt className="whitespace-nowrap text-xs font-semibold uppercase tracking-[0.15em] text-sky">Now · {updated}</dt>
-                <dd className="flex flex-wrap justify-center gap-x-5 gap-y-1 text-white/70">
-                  {now.map((n) => (
-                    <span key={n}>{n}</span>
-                  ))}
-                </dd>
-              </dl>
-            </Reveal>
-          </div>
-        </section>
+      <Rack />
 
-        {/* Work */}
-        <section id="work" className="relative scroll-mt-20 bg-white py-24 md:py-32">
-          <div className="mx-auto max-w-6xl px-5 sm:px-8 lg:px-12">
-            <SectionHeading
-              eyebrow="Work"
-              title="Things I built"
-              intro="One app live on the App Store, one care platform built with two physicians, and the AI tools my team uses every day."
-            />
-            <div className="grid gap-5 md:grid-cols-2">
-              {featured.map((p, i) => (
-                <Reveal key={p.name} delay={i * 0.1} y={24}>
-                  <Card tone="cream" padding="lg" className="flex h-full flex-col">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div className="flex items-center gap-4">
-                        <BrandMark logo={p.logo} initials={p.initials} size="lg" />
-                        <div>
-                          <h3 className="text-2xl tracking-[-0.02em] text-ink">
-                            {p.caseStudy ? (
-                              <Link href={p.caseStudy} className="group underline-offset-4 hover:underline">
-                                {p.name}
-                              </Link>
-                            ) : (
-                              p.name
-                            )}
-                          </h3>
-                          <p className="mt-0.5 text-sm font-medium text-accent">{p.role}</p>
-                        </div>
-                      </div>
-                      <span className="order-first basis-full text-xs text-[var(--color-text-tertiary)] sm:order-none sm:basis-auto">{p.period}</span>
-                    </div>
-                    <p className="mt-5 text-lg leading-snug text-ink">{p.tagline}</p>
-                    <p className="mt-3 text-[15px] leading-relaxed text-[var(--color-text-secondary)]">{p.body}</p>
-                    <ul className="mt-6 flex flex-wrap gap-2">
-                      {p.stack.map((s) => (
-                        <li key={s} className="rounded-[var(--radius-pill)] border border-line bg-white px-3 py-1 text-xs text-[var(--color-text-secondary)]">
-                          {s}
-                        </li>
-                      ))}
-                    </ul>
-                    <div className="mt-7 flex flex-wrap gap-3">
-                      {p.links
-                        .filter((l) => l.primary)
-                        .map((l) => (
-                          <Button key={l.href} href={l.href} target="_blank" rel="noreferrer" variant="primary" size="sm">
-                            {l.label}
-                          </Button>
-                        ))}
-                      {p.caseStudy && (
-                        <Button href={p.caseStudy} variant={p.links.some((l) => l.primary) ? "ghost" : "primary"} size="sm">
-                          Read the case study
-                        </Button>
-                      )}
-                      {p.links
-                        .filter((l) => !l.primary)
-                        .map((l) => (
-                          <Button key={l.href} href={l.href} target="_blank" rel="noreferrer" variant="ghost" size="sm">
-                            {l.label}
-                          </Button>
-                        ))}
-                    </div>
-                  </Card>
-                </Reveal>
-              ))}
-            </div>
-            <div className="mt-5 grid gap-5 md:grid-cols-2">
-              {rest.map((p, i) => (
-                <Reveal key={p.name} delay={i * 0.08} y={20}>
-                  <Card padding="md" className="flex h-full flex-col">
-                    <div className="flex items-start justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <BrandMark logo={p.logo} initials={p.initials} size="md" />
-                        <div>
-                          <h3 className="text-xl tracking-[-0.02em] text-ink">{p.name}</h3>
-                          <p className="mt-0.5 text-sm font-medium text-accent">{p.role}</p>
-                        </div>
-                      </div>
-                      <span className="shrink-0 text-xs text-[var(--color-text-tertiary)]">{p.period}</span>
-                    </div>
-                    {p.tagline && <p className="mt-4 text-[15px] leading-snug text-ink">{p.tagline}</p>}
-                    {p.body && <p className={`${p.tagline ? "mt-2" : "mt-4"} text-sm leading-relaxed text-[var(--color-text-secondary)]`}>{p.body}</p>}
-                    {p.links.length > 0 && (
-                      <div className="mt-5 flex flex-wrap gap-4">
-                        {p.links.map((l) => (
-                          <a key={l.href} href={l.href} target="_blank" rel="noreferrer" className="group text-sm font-medium text-accent underline-offset-4 hover:underline">
-                            {l.label} <Arrow />
-                          </a>
-                        ))}
-                      </div>
-                    )}
-                  </Card>
-                </Reveal>
-              ))}
+      <section aria-labelledby="now" className="field field-page">
+        <div className="wrap pb-[clamp(4.5rem,9vw,8rem)] pt-[clamp(3rem,6vw,5rem)]">
+          <h2 id="now" className="t-title">
+            What I’m doing now
+          </h2>
+          <ul className="mt-9 grid gap-x-12 gap-y-9 md:grid-flow-col md:auto-cols-fr">
+            {nowItems(stage).map((item) => (
+              <li key={item.name} className="stitch pt-5">
+                <h3 className="t-sub">
+                  <A href={item.href}>{item.name}</A>
+                </h3>
+                <p className="mt-1.5 font-semibold">{item.when}</p>
+                <p className="mt-3 max-w-[42ch]">{item.body}</p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section id="work" aria-labelledby="cinch" className="field field-first overflow-hidden">
+        <div className="wrap grid gap-x-14 gap-y-14 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+          <div className="pt-[clamp(4.5rem,9vw,8rem)] lg:pb-[clamp(4.5rem,9vw,8rem)]">
+            <h2 id="cinch" className="t-name">
+              Cinch
+            </h2>
+            <p className="t-sub mt-6 max-w-[24ch] font-semibold">An iPhone app that tells you what to wear from the clothes you own.</p>
+            <p className="mt-6 max-w-[48ch]">
+              You photograph ten pieces and it dresses you every morning. The styling runs on the phone, so it works offline, costs nothing per
+              outfit, and can tell you why it picked what it picked. AI reads the photos and writes the sentence. It doesn’t choose the clothes.
+            </p>
+            <p className="mt-4 max-w-[48ch]">
+              I designed it, wrote it and shipped it alone. It holds a 5.0 on the App Store from its first six ratings.
+            </p>
+            <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
+              <LabelLink href={links.appStore}>Get it on the App Store</LabelLink>
+              <A href="/cinch">How I built Cinch</A>
             </div>
           </div>
-        </section>
+          <ul className="grid grid-cols-2 items-end gap-4 self-end sm:gap-8 max-lg:mx-auto max-lg:max-w-xl lg:pt-[clamp(4.5rem,9vw,8rem)]">
+            {phones.map((p) => (
+              <li key={p.file} className={p.className}>
+                <Image src={`/cinch/phone-${p.file}.webp`} alt={p.alt} width={760} height={1219} sizes="(min-width: 1024px) 22rem, 46vw" className="phone" />
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
 
-        {/* Experience */}
-        <section id="experience" className="relative scroll-mt-20 bg-cream py-24 md:py-32">
-          <div aria-hidden className="dot-grid-light absolute inset-0 opacity-[0.025]" />
-          <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-12">
-            <SectionHeading eyebrow="Experience" title="Where I've worked" />
-            <ol className="divide-y divide-line border-y border-line-strong">
-              {experience.map((e, i) => (
-                <Reveal key={e.company + e.role} delay={Math.min(i, 3) * 0.05} y={16} amount={0.2}>
-                  <li className="grid gap-4 py-8 sm:grid-cols-[1fr_2fr] sm:gap-10">
-                    <div className="flex items-start gap-4">
-                      <BrandMark logo={e.logo} initials={e.initials} size="md" className="mt-1" />
-                      <div>
-                        <h3 className="text-2xl tracking-[-0.02em] text-ink">
-                          {e.caseStudy ? (
-                            <Link href={e.caseStudy} className="group underline-offset-4 hover:underline">
-                              {e.company} <Arrow />
-                            </Link>
-                          ) : e.href ? (
-                            <a href={e.href} target="_blank" rel="noreferrer" className="group underline-offset-4 hover:underline">
-                              {e.company} <Arrow />
-                            </a>
-                          ) : (
-                            e.company
-                          )}
-                        </h3>
-                        <p className="mt-1 text-sm font-medium text-accent">{e.role}</p>
-                        <p className="mt-1 text-sm text-[var(--color-text-tertiary)]">
-                          {e.period} · {e.where}
-                        </p>
-                        {e.caseStudy && (
-                          <Link href={e.caseStudy} className="mt-2 inline-block text-sm font-medium text-accent underline-offset-4 hover:underline">
-                            Case study →
-                          </Link>
-                        )}
-                      </div>
-                    </div>
-                    <Bullets items={e.highlights} />
-                  </li>
-                </Reveal>
-              ))}
-            </ol>
-            <Reveal y={8} className="mt-8">
-              <p className="text-[15px] text-[var(--color-text-secondary)]">
-                Full detail, dates, and references in the{" "}
-                <a href={links.resume} className="font-medium text-accent underline-offset-4 hover:underline">
-                  resume (PDF)
-                </a>
-                .
-              </p>
-            </Reveal>
-          </div>
-        </section>
-
-        {/* How I work */}
-        <section id="how" className="relative scroll-mt-20 bg-white py-24 md:py-32">
-          <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-12">
-            <SectionHeading eyebrow="How I work" title="Find the slow, manual part. Build the system that removes it. Prove it until the team adopts it." />
-            <div className="grid gap-5 md:grid-cols-3">
-              {[
-                {
-                  h: "How I use AI.",
-                  p: "I use agents for parallel research, isolated worktrees, and verification, and I keep ownership of architecture, QA, product, and releases. The Cinch styling engine is deterministic and on-device; the model only does what it's actually better at.",
-                },
-                {
-                  h: "Production over demos.",
-                  p: "Row-level security with pgTAP tests, idempotent commands, subscription reconciliation, offline recovery, append-only migrations.",
-                },
-                {
-                  h: "Adoption is the metric.",
-                  p: "A tool nobody uses is a demo. I build internal tooling the way I build product: run it on real work first, measure the time it saves, and make it usable without me in the loop.",
-                },
-              ].map((item, i) => (
-                <Reveal key={item.h} delay={i * 0.08} y={16} amount={0.3}>
-                  <Card tone="cream" padding="md" className="h-full">
-                    <div className="mb-3 flex items-center gap-3">
-                      <span className="size-2 rounded-full bg-accent" />
-                      <h3 className="text-xl tracking-[-0.02em] text-ink">{item.h}</h3>
-                    </div>
-                    <p className="pl-5 text-[15px] leading-relaxed text-[var(--color-text-secondary)]">{item.p}</p>
-                  </Card>
-                </Reveal>
-              ))}
+      <section aria-labelledby="metaortho" className="field field-second">
+        <div className="wrap grid items-center gap-x-14 gap-y-12 py-[clamp(4.5rem,9vw,8rem)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <Clip
+            src="/metaortho/assessment-flow.mp4"
+            poster="/metaortho/assessment-flow-poster.jpg"
+            width={1280}
+            height={800}
+            label="Screen recording of the MetaOrtho assessment, one question per screen"
+            className="max-lg:order-2"
+          />
+          <div>
+            <h2 id="metaortho" className="t-name">
+              MetaOrtho
+            </h2>
+            <p className="t-sub mt-6 max-w-[26ch] font-semibold">A GLP-1 care platform I built with my dad and an endocrinologist.</p>
+            <p className="mt-6 max-w-[48ch]">
+              My dad is an orthopedic surgeon. The clinical model belongs to the two physicians and I made everything on the screen: an intake that
+              sorts patients by risk and briefs the doctor, a patient portal, and one score that sums up 28 biomarkers.
+            </p>
+            <p className="mt-4 max-w-[48ch]">We never launched it to patients. The assessment is open if you want to try it.</p>
+            <div className="mt-9 flex flex-wrap items-center gap-x-7 gap-y-4">
+              <LabelLink href="https://metaortho.com/assessment">Try the assessment</LabelLink>
+              <A href="/metaortho">How I built MetaOrtho</A>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Education */}
-        <section id="education" className="relative scroll-mt-20 bg-cream py-24 md:py-32">
-          <div aria-hidden className="dot-grid-light absolute inset-0 opacity-[0.025]" />
-          <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-12">
-            <SectionHeading eyebrow="Education" title={education.school} />
-            <div className="grid gap-5 md:grid-cols-[1fr_2fr]">
-              <Reveal y={16} amount={0.3}>
-                <Card tone="dark" padding="lg" className="h-full">
-                  <BrandMark logo={education.logo} size="lg" className="mb-6" />
-                  <p className="text-2xl tracking-[-0.02em]">{education.degree}</p>
-                  <p className="mt-1 text-sm text-white/70">
-                    {education.graduation} · {education.where}
+      <section aria-labelledby="more" className="field field-page">
+        <div className="wrap py-[clamp(4.5rem,9vw,8rem)]">
+          <h2 id="more" className="t-title">
+            Smaller things
+          </h2>
+          <ul className="mt-9">
+            {smallProjects.map((p) => (
+              <li key={p.name} className="stitch grid gap-x-14 gap-y-2 py-7 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                <div>
+                  <h3 className="t-sub">{p.name}</h3>
+                  <p className="mt-1">{p.what}</p>
+                </div>
+                <p className="max-w-[60ch]">
+                  {p.body}{" "}
+                  {p.link && <A href={p.link.href}>{p.link.label}</A>}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="how" className="field field-wall">
+        <div className="wrap py-[clamp(5rem,11vw,10rem)]">
+          <h2 id="how" className="t-creed">
+            <span className="block">Find the slow, manual part. </span>
+            <span className="block">Build the system that removes it. </span>
+            <span className="block">Prove it until the team adopts it.</span>
+          </h2>
+          <div className="mt-12 grid gap-x-14 gap-y-6 lg:grid-cols-2">
+            <p className="t-lead max-w-[52ch]">
+              A tool nobody uses is a demo. I run internal tools on real work first, measure the time they save, and keep going until people can use
+              them without me in the room.
+            </p>
+            <p className="t-lead max-w-[52ch]">
+              I use AI agents to research, build and check in parallel. I keep the architecture, the testing and the release for myself, and I only
+              hand a model the parts it’s better at.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section id="background" aria-labelledby="background-title" className="field field-page">
+        <div className="wrap pb-[clamp(4.5rem,9vw,8rem)] pt-[clamp(4.5rem,9vw,8rem)]">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2">
+            <h2 id="background-title" className="t-title">
+              Background
+            </h2>
+            <A href={links.resume}>Resume (PDF)</A>
+          </div>
+          <ol className="mt-9">
+            {experience(stage).map((e) => (
+              <li key={e.company} className="stitch grid gap-x-14 gap-y-2 py-6 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+                <div>
+                  <h3 className="t-sub">{e.company}</h3>
+                  <p className="mt-0.5">{e.role}</p>
+                </div>
+                <div className="grid gap-x-10 gap-y-1 md:grid-cols-[1fr_13rem]">
+                  <p className="max-w-[52ch] max-md:order-2">{e.body}</p>
+                  <p className="md:text-right">
+                    <span className="font-semibold">{e.period}</span>
+                    {e.where && <span className="max-md:before:content-[',_'] md:block">{e.where}</span>}
                   </p>
-                  <p className="mt-8 text-xs font-semibold uppercase tracking-[0.15em] text-sky">Certifications</p>
-                  <ul className="mt-3 space-y-1.5 text-[15px] text-white/80">
-                    {certifications.map((c) => (
-                      <li key={c}>{c}</li>
-                    ))}
-                  </ul>
-                </Card>
-              </Reveal>
-              <Reveal y={16} delay={0.1} amount={0.3}>
-                <Card padding="lg" className="h-full">
-                  <Image src={education.wordmark.src} alt={education.wordmark.alt} width={250} height={85} unoptimized className="mb-6 h-10 w-auto" />
-                  <Bullets items={education.details} />
-                </Card>
-              </Reveal>
+                </div>
+              </li>
+            ))}
+          </ol>
+          <div className="stitch grid gap-x-14 gap-y-10 pt-10 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+            <div>
+              <h3 className="t-sub">School</h3>
+              <p className="mt-3 max-w-[44ch]">
+                BBA in Finance from SMU’s Cox School of Business, May 2026, with a 3.80 GPA. I was a Second Century Scholar and part of the EnCap and
+                LCM alternative asset management program. I also hold Wall Street Prep’s financial modeling certification.
+              </p>
+            </div>
+            <div>
+              <h3 className="t-sub">Off the clock</h3>
+              <p className="mt-3 max-w-[52ch]">
+                I’m 23. I like Christopher Nolan movies, Pierce Brown books, the Stoics, the All-In podcast, being on the water, and the cheesecake at
+                Veniero’s.
+              </p>
             </div>
           </div>
-        </section>
+        </div>
+      </section>
 
-        {/* Stack */}
-        <section id="stack" className="relative scroll-mt-20 overflow-hidden bg-navy py-24 text-white md:py-32">
-          <div aria-hidden className="absolute right-0 top-0 h-80 w-80 rounded-full bg-accent/10 blur-3xl" />
-          <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-12">
-            <SectionHeading eyebrow="Stack" title="What I reach for" dark />
-            <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-5">
-              {Object.entries(stack).map(([k, v], i) => (
-                <Reveal key={k} delay={i * 0.06} y={16} amount={0.3}>
-                  <h3 className="text-lg text-white">{k}</h3>
-                  <ul className="mt-4 space-y-2 text-[15px] text-white/75">
-                    {v.map((s) => (
-                      <li key={s} className="flex gap-3">
-                        <span aria-hidden className="mt-[0.65em] size-1.5 shrink-0 rounded-full bg-sky" />
-                        {s}
-                      </li>
-                    ))}
-                  </ul>
-                </Reveal>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <ContactSection />
-      </main>
-
-      <SiteFooter />
-    </>
+      <ContactSection />
+    </main>
   );
 }

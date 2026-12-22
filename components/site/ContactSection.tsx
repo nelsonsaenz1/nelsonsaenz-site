@@ -1,46 +1,35 @@
-import Link from "next/link";
-import Button from "@/components/ui/Button";
-import Reveal from "@/components/motion/Reveal";
-import { Arrow, Eyebrow } from "@/components/ui/Text";
-import { links } from "@/lib/content";
+import { A } from "@/components/ui/Link";
+import { links, updated } from "@/lib/content";
 
-/** The one ask, shared by every page: coffee in New York, one button. */
-export default function ContactSection({ backHome = false }: { backHome?: boolean }) {
+/** The one ask, shared by every page, with the colophon under it. */
+export default function ContactSection() {
   return (
-    <section id="contact" className="relative scroll-mt-20 overflow-hidden border-t border-white/10 bg-navy py-28 text-white md:py-36">
-      <div aria-hidden className="pointer-events-none absolute inset-0">
-        <div className="absolute left-1/2 top-1/2 h-[60vw] w-[60vw] -translate-x-1/2 -translate-y-1/2 rounded-full bg-accent/10 blur-[160px]" />
-      </div>
-      <div aria-hidden className="dot-grid-dark absolute inset-0 opacity-[0.04]" />
-      <div className="relative z-10 mx-auto max-w-4xl px-5 text-center sm:px-8">
-        <Reveal amount={0.4}>
-          <Eyebrow>Contact</Eyebrow>
-          <h2 className="text-[clamp(2.25rem,5vw,3.75rem)] leading-[1.05] tracking-[-0.03em] text-white">Coffee in New York?</h2>
-          <p className="mx-auto mt-6 max-w-2xl text-lg leading-relaxed text-white/80">
-            I'm in Manhattan and happy to come to you. Email me and I'll send a few times.
-          </p>
-        </Reveal>
-        <Reveal delay={0.15} className="mt-10 flex justify-center">
-          <Button href={`mailto:${links.email}`} variant="white" size="lg">
-            Email me
-          </Button>
-        </Reveal>
-        <Reveal delay={0.25} y={0} className="mt-8 flex flex-wrap justify-center gap-x-6 text-sm text-white/55">
-          <a href={links.resume} className="py-3 transition-colors hover:text-white">
-            Resume
-          </a>
-          <a href={links.github} target="_blank" rel="noreferrer" className="group py-3 transition-colors hover:text-white">
-            GitHub <Arrow />
-          </a>
-          <a href={links.linkedin} target="_blank" rel="noreferrer" className="group py-3 transition-colors hover:text-white">
-            LinkedIn <Arrow />
-          </a>
-          {backHome && (
-            <Link href="/" className="py-3 transition-colors hover:text-white">
-              ← Back to home
-            </Link>
-          )}
-        </Reveal>
+    <section id="contact" className="field field-close">
+      <div className="wrap pb-8 pt-[clamp(5rem,11vw,10rem)]">
+        <h2 className="t-name">Coffee in New York?</h2>
+        <p className="t-lead mt-7 max-w-[34ch]">I’m in Manhattan and happy to come to you. Email me and I’ll send a few times.</p>
+        <p className="mt-9">
+          <A href={`mailto:${links.email}`} className="link break-all text-[clamp(1.375rem,3.6vw,2.75rem)] font-semibold tracking-[-0.03em]">
+            {links.email}
+          </A>
+        </p>
+        <footer className="stitch mt-[clamp(4rem,9vw,8rem)] flex flex-wrap justify-between gap-x-10 gap-y-3 pt-6">
+          <ul className="-my-2 flex flex-wrap gap-x-7">
+            {[
+              [links.phone, links.phoneHref],
+              ["LinkedIn", links.linkedin],
+              ["GitHub", links.github],
+              ["Resume (PDF)", links.resume],
+            ].map(([label, href]) => (
+              <li key={label}>
+                <A href={href!} className="link inline-block py-2">
+                  {label}
+                </A>
+              </li>
+            ))}
+          </ul>
+          <p>Updated {updated}</p>
+        </footer>
       </div>
     </section>
   );

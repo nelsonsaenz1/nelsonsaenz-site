@@ -1,217 +1,170 @@
 import type { Metadata } from "next";
-import SiteHeader from "@/components/site/SiteHeader";
-import SiteFooter from "@/components/site/SiteFooter";
+import Image from "next/image";
+import { CaseHero, CaseSection, Facts, NextCase, Split } from "@/components/case/CaseStudy";
 import ContactSection from "@/components/site/ContactSection";
-import Card from "@/components/ui/Card";
-import Button from "@/components/ui/Button";
-import Reveal from "@/components/motion/Reveal";
-import { Bullets } from "@/components/ui/Text";
-import { BrowserFrame, CaseHero, CaseSection, Chips, FactGrid, NextCase, PhoneFrame, PhoneStrip, Split, StatStrip, VideoFrame, type Shot } from "@/components/case/CaseStudy";
-
-const appStore = "https://apps.apple.com/us/app/cinch-outfit-planner-closet/id6798479578";
+import Clip from "@/components/ui/Clip";
+import { links } from "@/lib/content";
 
 export const metadata: Metadata = {
-  title: "Cinch — iOS outfit planner, built and shipped solo",
-  description:
-    "Case study: Cinch, an iOS wardrobe app on the App Store. Deterministic on-device styling engine (OKLCH colour maths, beam search, learned preferences), Supabase with row-level security proven by pgTAP, Expo and EAS releases.",
-  openGraph: { title: "Cinch — case study", description: "An iOS wardrobe app that tells you what to wear from the clothes you own. Built, shipped, and operated solo.", images: [{ url: "/cinch/screen-1.jpg", width: 552, height: 1200 }] },
+  title: "Cinch, an iPhone outfit planner",
+  description: "How Nelson Saenz built Cinch alone: an iPhone app on the App Store that dresses you from the clothes you own, with styling that runs on the phone.",
   alternates: { canonical: "/cinch" },
 };
 
-const phone = (n: number, alt: string, caption: string): Shot => ({ src: `/cinch/screen-${n}.jpg`, alt, caption, width: 552, height: 1200 });
-
-const screens: Shot[] = [
-  phone(1, "Cinch Today screen showing the morning outfit with weather and calendar context", "Today: one outfit, with the weather and the day it was built for"),
-  phone(2, "Cinch onboarding explaining that ten pieces is enough for a wardrobe", "Start with ten pieces, not your whole closet"),
-  phone(3, "Cinch Closet grid with 84 active items filtered by category", "Closet: every piece tagged and searchable"),
-  phone(4, "Cinch stylist chat answering a question about what to wear", "Stylist: ask in plain words, get outfits from your own clothes"),
-  phone(5, "Cinch Friends screen with an event and outfit options to vote on", "Friends: post the dinner, everyone pins options, everyone votes"),
-  phone(6, "Cinch Plan screen with a calendar of upcoming outfits", "Plan: outfits on the calendar, packing lists for trips"),
+const screens = [
+  { file: "today", alt: "Today screen with the morning outfit, the weather and a Wear this button", caption: "One outfit a morning, for the weather and the day." },
+  { file: "ten", alt: "Onboarding screen explaining that ten pieces is enough", caption: "Start with ten pieces, not your whole closet." },
+  { file: "closet", alt: "Closet grid with 84 items filtered by category", caption: "Every piece tagged and searchable." },
+  { file: "stylist", alt: "Stylist chat answering a question about what to wear tonight", caption: "Ask in plain words, get your own clothes back." },
+  { file: "friends", alt: "Friends screen with an event and outfits to vote on", caption: "Post the dinner. Friends pin options and vote." },
+  { file: "plan", alt: "Plan screen with a calendar of outfits", caption: "Outfits on the calendar, packing lists for trips." },
 ];
 
-const web: Shot = { src: "/cinch/web.jpg", alt: "cinchstyle.com marketing site", width: 1440, height: 1250 };
+function Phone({ file, alt, priority = false, sizes }: { file: string; alt: string; priority?: boolean; sizes: string }) {
+  return <Image src={`/cinch/phone-${file}.webp`} alt={alt} width={760} height={1219} priority={priority} sizes={sizes} className="phone" />;
+}
 
 export default function CinchPage() {
   return (
-    <>
-      <SiteHeader current="/cinch" />
-      <main id="main">
-        <CaseHero
-          logo={{ src: "/cinch/icon.png", alt: "Cinch app icon", fit: "cover" }}
-          kicker="Case study · iOS app"
-          title="Cinch"
-          tagline="An iOS wardrobe app that tells you what to wear from the clothes you actually own. I built it, shipped it to the App Store, and run it."
-          meta={[
-            ["Role", "Founder, sole engineer"],
-            ["Timeline", "2026 — now"],
-            ["Platform", "iOS 17+, App Store"],
-            ["Status", "Live, v1.2.6"],
-          ]}
-          links={[
-            { label: "Download on the App Store", href: appStore, primary: true },
-            { label: "cinchstyle.com", href: "https://cinchstyle.com" },
-            { label: "Source on GitHub", href: "https://github.com/nelsonsaenz1/cinch" },
+    <main id="main">
+      <CaseHero
+        title="Cinch"
+        tagline="An iPhone app that tells you what to wear from the clothes you own. I built it, shipped it to the App Store and run it, alone."
+        meta={[
+          ["My part", "All of it"],
+          ["Launched", "August 2026"],
+          ["Current version", "1.2.6, for iOS 17 and up"],
+          ["App Store rating", "5.0 from 6 ratings"],
+        ]}
+        links={[
+          { label: "Get it on the App Store", href: links.appStore },
+          { label: "cinchstyle.com", href: "https://cinchstyle.com" },
+          { label: "Code on GitHub", href: "https://github.com/nelsonsaenz1/cinch" },
+        ]}
+        flush
+      >
+        <div className="mx-auto grid max-w-[36rem] grid-cols-2 items-end gap-5 lg:mr-0">
+          <div className="mb-[-22%]">
+            <Phone {...screens[0]!} priority sizes="(min-width: 1024px) 18rem, 45vw" />
+          </div>
+          <Phone {...screens[3]!} priority sizes="(min-width: 1024px) 18rem, 45vw" />
+        </div>
+      </CaseHero>
+
+      <CaseSection
+        title="Ten pieces is a wardrobe"
+        intro="Every wardrobe app asks you to photograph your whole closet, and almost nobody finishes. Cinch asks for ten pieces and starts dressing you from there."
+      >
+        <Split
+          listTitle="What it does"
+          items={[
+            "You photograph a garment. A model tags the category, color, fabric and formality, and the closet grows.",
+            "Every morning you get one outfit for the forecast and your calendar, with the reason it was chosen.",
+            "Thumbs up or down, and it learns your taste as named weights you could read.",
+            "Ask the stylist: “client dinner at seven, drinks at ten” gets one outfit that carries both.",
+            "Post an event and friends pin options from their own closets, then everyone votes. You can borrow the piece you don’t own.",
+            "Plan outfits on a calendar, make packing lists, and see what hasn’t been worn since March.",
           ]}
         >
-          <div className="mx-auto flex max-w-sm justify-center gap-4 lg:max-w-none">
-            <PhoneFrame shot={{ ...screens[0], caption: undefined }} priority className="w-[220px] sm:w-[250px]" sizes="250px" />
-            <PhoneFrame shot={{ ...screens[2], caption: undefined }} priority className="mt-12 hidden w-[220px] sm:block sm:w-[250px]" sizes="250px" />
-          </div>
-        </CaseHero>
+          <p>
+            Cinch is free on the App Store with two subscription tiers. I own every part of it: product, design, the React Native code, the Postgres
+            schema, the AI pipeline, the paywall, the analytics and every release.
+          </p>
+          <p>
+            One decision shaped the rest. The styling is not an API call. Outfits come from an engine that runs on the phone, so it works offline, costs
+            nothing per outfit, and every pick breaks down into a reason you can argue with. A language model does the two things it’s better at: reading
+            a photo of a garment, and writing a sentence about a look the engine already chose.
+          </p>
+          <p>
+            The social side follows the same rule. Every outfit a friend votes on is real, from a real closet, and judged only against that person’s other
+            options. There’s no leaderboard, no strangers and no feed of clothes nobody owns.
+          </p>
+          <p>
+            Since launch, people have created over 100 closets and catalogued more than 800 garments. The app has served over 1,400 AI calls, each one
+            metered and capped.
+          </p>
+        </Split>
+      </CaseSection>
 
-        <StatStrip
-          stats={[
-            { n: 5, suffix: ".0", label: "App Store rating, every review five stars" },
-            { n: 100, suffix: "+", label: "closets created since the August 2026 launch" },
-            { n: 800, suffix: "+", label: "garments photographed, tagged, and catalogued" },
-            { n: 1400, suffix: "+", label: "AI calls served, each one metered and capped" },
+      <CaseSection title="The app as it ships" cloth="first" flush>
+        <ul
+          tabIndex={0}
+          aria-label="Six screens from Cinch"
+          className="-mx-[var(--gutter)] flex snap-x snap-mandatory scroll-px-[var(--gutter)] gap-6 overflow-x-auto px-[var(--gutter)] [scrollbar-width:none] xl:mx-0 xl:grid xl:grid-cols-6 xl:gap-7 xl:overflow-visible xl:px-0"
+        >
+          {screens.map((s) => (
+            <li key={s.file} className="flex w-[14.5rem] shrink-0 snap-start flex-col justify-between gap-6 xl:w-auto">
+              <p>{s.caption}</p>
+              <Phone file={s.file} alt={s.alt} sizes="15rem" />
+            </li>
+          ))}
+        </ul>
+      </CaseSection>
+
+      <CaseSection title="How it’s built" intro="The details an engineer would ask about.">
+        <Facts
+          facts={[
+            {
+              h: "The styling engine",
+              p: "Garments are placed in OKLCH, a color space where equal steps in the numbers look like equal steps to the eye. Harmony, contrast and vividness become distances. A beam search over the closet builds the shortlist in milliseconds, offline. The swatches on my home page run on the same color rules.",
+            },
+            {
+              h: "Learning you can read",
+              p: "Preferences are a linear model over named features such as hue family, formality and layering. Every thumbs up moves weights you could print out. There are no embeddings and no retraining, so nothing drifts silently.",
+            },
+            {
+              h: "AI for two jobs only",
+              p: "Tagging a garment from a photo, and one sentence about an outfit the engine already chose. Structured outputs, fallback models, per-person limits, and about $0.0005 per garment.",
+            },
+            {
+              h: "Security in the database",
+              p: "The app talks to Postgres directly through Supabase, so row-level security is the security model. 27 test files with 533 checks prove the policies for anonymous, signed-in, friend and service roles on every migration.",
+            },
+            {
+              h: "Boring, correct writes",
+              p: "Transactions, commands keyed by IDs the phone generates, subscriptions reconciled against the billing webhook, and offline recovery, so a bad connection never loses or duplicates an outfit.",
+            },
+            {
+              h: "Shipping",
+              p: "Expo SDK 57 with EAS builds and TestFlight for every release candidate. 123 append-only migrations, more than 250 unit test files on the logic, and a 14-day trial enforced on the server.",
+            },
           ]}
         />
+      </CaseSection>
 
-        <CaseSection eyebrow="The product" title="Ten pieces is a wardrobe." intro="Every wardrobe app asks you to photograph your whole closet, and almost nobody finishes. Cinch asks for ten pieces and starts dressing you from there.">
-          <Split
-            aside={
-              <Card tone="cream" padding="lg" className="h-full">
-                <h3 className="text-xl tracking-[-0.02em] text-ink">What it does</h3>
-                <Bullets
-                  className="mt-5"
-                  items={[
-                    "Photograph a garment; a model tags it (category, colour, fabric, formality) and the closet grows.",
-                    "Every morning: one outfit for today's forecast and calendar, with the reason it was chosen.",
-                    "Thumbs up or down and the engine learns your taste as named feature weights, not a black box.",
-                    "Ask the stylist in plain words: \"client dinner at seven, drinks at ten\" gets one outfit that carries both.",
-                    "Friends: post an event, invite people, everyone pins options from their own closet and votes. Borrow the piece you don't own.",
-                    "Plan ahead with a calendar of outfits and packing lists; see what you actually wear and what has sat untouched since March.",
-                  ]}
-                />
-              </Card>
-            }
-          >
-            <p>
-              Cinch is a consumer iOS app, free on the App Store with two subscription tiers. I own every part of it: product, design, the React Native
-              codebase, the Postgres schema, the AI pipeline, the paywall, analytics, and each TestFlight and App Store release.
-            </p>
-            <p>
-              The decision that shaped everything else: <strong className="font-semibold text-ink">the styling is not an API call.</strong> Outfit generation is a
-              deterministic engine that runs on the phone. It works offline, it costs nothing per outfit, and every recommendation decomposes into a reason
-              you can argue with. A language model is used only for the two things it is genuinely better at: reading a photograph of a garment, and writing a
-              sentence about a look the engine already chose.
-            </p>
-            <p>
-              The same discipline holds for the social layer. Every outfit a friend votes on is real, from a real closet, judged only against that person's other
-              options. No leaderboard, no strangers, no feed of clothes nobody owns.
-            </p>
-          </Split>
-        </CaseSection>
-
-        <section className="relative bg-cream py-24 md:py-32">
-          <div aria-hidden className="dot-grid-light absolute inset-0 opacity-[0.025]" />
-          <div className="relative z-10 mx-auto max-w-6xl px-5 sm:px-8 lg:px-12">
-            <Reveal className="mb-12 max-w-3xl" amount={0.3}>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.15em] text-accent">Screens</p>
-              <h2 className="text-[clamp(2rem,4.5vw,3.25rem)] text-ink">The app, as shipped</h2>
-              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-[var(--color-text-secondary)]">App Store screenshots from the current release. Swipe through on mobile.</p>
-            </Reveal>
-            <PhoneStrip shots={screens} />
-            <div className="mt-16 grid gap-10 lg:grid-cols-[1fr_1.2fr] lg:items-center">
-              <Reveal y={20}>
-                <VideoFrame kind="phone" src="/cinch/tour.mp4" poster="/cinch/tour-poster.jpg" label="A tour through Cinch's Today, Closet, Stylist, Friends, and Plan screens" className="mx-auto w-[240px] sm:w-[270px]" />
-              </Reveal>
-              <Reveal y={16} delay={0.1}>
-                <p className="mb-4 text-xs font-semibold uppercase tracking-[0.15em] text-accent">In motion</p>
-                <h3 className="text-3xl tracking-[-0.02em] text-ink">Ten pieces in, one outfit out</h3>
-                <p className="mt-4 text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
-                  The morning outfit, the closet grid, a stylist answer built only from clothes the person owns, a friends event with votes, and the week planned
-                  on a calendar. Every screen is from the shipping build.
-                </p>
-                <p className="mt-3 text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
-                  Open the app and the engine has already dressed you for the forecast and the day's calendar, with a one-line reason you can argue with.
-                </p>
-              </Reveal>
-            </div>
+      <section className="field field-second">
+        <div className="wrap grid items-center gap-x-14 gap-y-12 py-[clamp(4.5rem,9vw,8rem)] lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
+          <div>
+            <h2 className="t-title">Three decisions</h2>
+            <dl className="mt-10 space-y-8">
+              {[
+                ["Ask for ten, not everything", "Pieces multiply rather than add. Ten garments already make a real run of outfits, and people finish setup."],
+                ["Give reasons, not verdicts", "The scoring hands its reasoning to the model as fact, so what you read describes what happened. A thumbs down changes something."],
+                [
+                  "Private by default",
+                  "Cinch never reads your photo library, because iOS shows its own picker. Location is rounded to half a mile before it leaves the phone and is never stored. There’s no advertising SDK in the app.",
+                ],
+              ].map(([h, p]) => (
+                <div key={h}>
+                  <dt className="t-sub font-semibold">{h}</dt>
+                  <dd className="mt-2 max-w-[56ch]">{p}</dd>
+                </div>
+              ))}
+            </dl>
           </div>
-        </section>
-
-        <CaseSection tone="navy" eyebrow="How it's built" title="Deterministic where it matters, a model only where it earns its keep." intro="Production details an engineer would ask about.">
-          <FactGrid
-            dark
-            facts={[
-              {
-                h: "On-device styling engine",
-                p: "Garments are projected into OKLCH, a colour space where equal numeric steps look like equal steps to a human eye. Harmony, contrast, and vividness are distance judgements in that space. A beam search over the closet builds the shortlist in milliseconds, offline.",
-              },
-              {
-                h: "Learning you can read",
-                p: "Preferences are a linear model over named features (hue family, formality, layering, what you reach for). Every thumbs-up nudges weights you could print out. No embeddings, no retraining, nothing that can drift silently.",
-              },
-              {
-                h: "LLM for two jobs only",
-                p: "Garment tagging from a photo and a one-sentence reason for an outfit the engine already chose. Structured outputs, fallback models, per-user usage limits, and a cost of roughly $0.0005 per garment tagged.",
-              },
-              {
-                h: "Row-level security as the security model",
-                p: "Every table carries RLS policies; the app talks to Postgres directly through Supabase. 27 pgTAP files (277 tests) prove the policies for anonymous, authenticated, friend, and service roles on every migration.",
-              },
-              {
-                h: "Boring, correct writes",
-                p: "Transactional writes, idempotent commands keyed by client-generated IDs, subscription reconciliation against the Superwall webhook, and offline recovery so a flaky connection never duplicates or loses an outfit.",
-              },
-              {
-                h: "Shipping",
-                p: "Expo SDK 57 with EAS builds, TestFlight for every release candidate, append-only migrations (123 so far), 257 unit test files on the pure logic, and a 14-day trial enforced server-side rather than trusted from the client.",
-              },
-            ]}
+          <Clip
+            src="/cinch/tour.mp4"
+            poster="/cinch/tour-poster.jpg"
+            width={552}
+            height={1200}
+            label="A silent tour through Cinch: Today, Closet, Stylist, Friends and Plan"
+            className="mx-auto w-full max-w-[19rem] !rounded-[2.25rem]"
           />
-          <Reveal y={12} className="mt-10">
-            <Chips dark items={["React Native", "Expo SDK 57", "TypeScript", "expo-router", "Zod at every boundary", "Supabase", "PostgreSQL", "Row-level security", "pgTAP", "Deno Edge Functions", "OpenRouter", "Superwall", "EAS", "TestFlight"]} />
-          </Reveal>
-        </CaseSection>
+        </div>
+      </section>
 
-        <CaseSection eyebrow="Decisions" title="Three decisions">
-          <FactGrid
-            facts={[
-              {
-                h: "Ten, not everything.",
-                p: "A smaller onboarding ask is the whole growth strategy. Pieces multiply rather than add, so ten garments already produce a real run of outfits, and people finish setup.",
-              },
-              {
-                h: "Reasons, not verdicts.",
-                p: "The scoring pass hands its reasoning to the model as fact. What you read describes what actually happened, which is why users trust a thumbs-down to change something.",
-              },
-              {
-                h: "Private by default.",
-                p: "Cinch never reads the photo library; iOS shows its own picker. Coordinates are rounded to half a mile before they leave the phone and never stored. No advertising SDK in the app at all.",
-              },
-            ]}
-          />
-          <div className="mt-16 grid gap-8 lg:grid-cols-[1fr_1.2fr] lg:items-center">
-            <Reveal y={16}>
-              <p className="mb-4 text-xs font-semibold uppercase tracking-[0.15em] text-accent">Marketing site</p>
-              <h3 className="text-3xl tracking-[-0.02em] text-ink">cinchstyle.com</h3>
-              <p className="mt-4 text-[15px] leading-relaxed text-[var(--color-text-secondary)]">
-                A deliberately quiet landing page: the argument for the product in prose, a waitlist, and the privacy policy. Same serif, same restraint as the
-                app.
-              </p>
-              <div className="mt-6 flex flex-wrap gap-3">
-                <Button href="https://cinchstyle.com" target="_blank" rel="noreferrer" variant="primary" size="sm">
-                  Visit the site
-                </Button>
-                <Button href={appStore} target="_blank" rel="noreferrer" variant="ghost" size="sm">
-                  App Store listing
-                </Button>
-              </div>
-            </Reveal>
-            <Reveal y={20} delay={0.1}>
-              <BrowserFrame shot={web} url="cinchstyle.com" />
-            </Reveal>
-          </div>
-        </CaseSection>
-
-        <NextCase href="/metaortho" logo={{ src: "/logos/metaortho-navy.svg", alt: "MetaOrtho monogram" }} name="MetaOrtho" tagline="Physician-led GLP-1 telehealth, designed and engineered end to end." />
-
-        <ContactSection backHome />
-      </main>
-      <SiteFooter />
-    </>
+      <NextCase href="/metaortho" name="MetaOrtho" tagline="A GLP-1 care platform I built with my dad and an endocrinologist." />
+      <ContactSection />
+    </main>
   );
 }
