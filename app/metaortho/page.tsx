@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Clip from "@/components/Clip";
 import { Contact, SiteHeader } from "@/components/Site";
-import { Hero, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
+import type { CSSProperties } from "react";
+import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -24,16 +25,14 @@ export default function MetaOrthoPage() {
   return (
     <>
       <SiteHeader />
-      <main id="main">
+      <main id="main" className="dusk" style={{ "--accent": "#7fe3d2" } as CSSProperties}>
         <Hero
           title="MetaOrtho"
-          lead="A physician-led GLP-1 telehealth product I designed and engineered end to end with an orthopedic surgeon and an endocrinologist. The clinical model is theirs and the system is mine. It was built and never launched to patients."
-          meta={[
-            ["My part", "Co-founder, product and engineering lead"],
-            ["Since", "2025"],
-            ["Runs on", "Next.js, Supabase, Vercel"],
-            ["Size", "19,000 lines of TypeScript"],
-            ["Status", "Built, not launched"],
+          lead="GLP-1 care, designed and engineered end to end with two physicians. Built, and not launched to patients."
+          figures={[
+            ["28", "biomarkers rolled into one 0 to 100 score"],
+            ["6", "body systems behind that score"],
+            ["19,000", "lines of TypeScript"],
           ]}
           links={[
             { label: "Try the assessment", href: `${links.metaortho}/assessment` },
@@ -41,6 +40,28 @@ export default function MetaOrthoPage() {
             { label: "Code on GitHub", href: links.metaorthoCode },
           ]}
         />
+
+        <Section title="The product">
+          <div className="grid gap-5 md:grid-cols-2">
+            <div className="shot">
+              <Image src="/metaortho/home.jpg" alt="metaortho.com home page" width={1440} height={900} sizes="(min-width: 768px) 40rem, 92vw" />
+            </div>
+            <div className="shot">
+              <Image src="/metaortho/consult.jpg" alt="How a MetaOrtho specialty consult works, in four steps" width={1440} height={900} sizes="(min-width: 768px) 40rem, 92vw" />
+            </div>
+          </div>
+        </Section>
+
+        <Section title="By the numbers">
+          <Figures
+            items={[
+              ["3", "risk tiers, from typed rules with unit tests"],
+              ["0", "trained models to drift or explain to a regulator"],
+              ["0", "health data in a URL or in analytics"],
+              ["12", "legal and compliance pages, kept beside the code"],
+            ]}
+          />
+        </Section>
 
         <Section title="From an answer to a physician’s inbox" intro="The path one assessment takes.">
           <ol className="grid gap-3 md:grid-cols-5">
@@ -62,16 +83,12 @@ export default function MetaOrthoPage() {
             />
             <div>
               <h3 className="t-sub">One question per screen</h3>
-              <p className="mt-3 max-w-[46ch]">
-                The graph decides what to ask next, so nobody sees a question that doesn’t apply to them. It also records where people stop, so the
-                questionnaire can be shortened with evidence.
-              </p>
-              <p className="mute t-small mt-3">Recorded in October 2026 with example answers.</p>
+              <p className="mute mt-3 max-w-[40ch]">The graph decides what to ask next. Recorded in October 2026 with example answers.</p>
             </div>
           </div>
         </Section>
 
-        <Section title="How it’s built" intro="Healthcare punishes cleverness, so every part is plain enough to audit.">
+        <More label="How it’s built, in full">
           <Rows
             items={[
               {
@@ -96,9 +113,6 @@ export default function MetaOrthoPage() {
               },
             ]}
           />
-        </Section>
-
-        <Section title="Stack">
           <Stack
             rows={[
               ["Web", "Next.js App Router, TypeScript, server components"],
@@ -108,18 +122,7 @@ export default function MetaOrthoPage() {
               ["Hosting", "Vercel"],
             ]}
           />
-        </Section>
-
-        <Section title="The product on top">
-          <div className="grid gap-5 md:grid-cols-2">
-            <div className="shot">
-              <Image src="/metaortho/home.jpg" alt="metaortho.com home page" width={1440} height={900} sizes="(min-width: 768px) 40rem, 92vw" />
-            </div>
-            <div className="shot">
-              <Image src="/metaortho/consult.jpg" alt="How a MetaOrtho specialty consult works, in four steps" width={1440} height={900} sizes="(min-width: 768px) 40rem, 92vw" />
-            </div>
-          </div>
-        </Section>
+        </More>
 
         <NextSystem href="/cinch" name="Cinch" line="A production iOS app on 290,000 lines of TypeScript, built and run alone." />
       </main>

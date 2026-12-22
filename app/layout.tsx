@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/" },
 };
 
-export const viewport: Viewport = { themeColor: "#09090b", viewportFit: "cover" };
+export const viewport: Viewport = { themeColor: "#151b45", viewportFit: "cover" };
 
 const personJsonLd = {
   "@context": "https://schema.org",

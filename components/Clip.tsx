@@ -54,7 +54,7 @@ export default function Clip({ src, poster, width, height, label, className = ""
         type="button"
         onClick={toggle}
         aria-label={playing ? "Pause the recording" : "Play the recording"}
-        className="absolute bottom-3 right-3 grid size-11 cursor-pointer place-items-center rounded-full bg-[#09090b]/85 text-white border border-[var(--line-strong)] outline-offset-2"
+        className="absolute bottom-3 right-3 grid size-11 cursor-pointer place-items-center rounded-full bg-[var(--bg)]/85 text-[var(--text)] border border-[var(--line-strong)] outline-offset-2"
       >
         <svg viewBox="0 0 16 16" className="size-4" fill="currentColor" aria-hidden>
           {playing ? <path d="M4 3h3v10H4zM9 3h3v10H9z" /> : <path d="M5 2.8v10.4L13 8z" />}

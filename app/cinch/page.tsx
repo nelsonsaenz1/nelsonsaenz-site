@@ -2,7 +2,8 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import SystemMap from "@/components/SystemMap";
 import { Contact, SiteHeader } from "@/components/Site";
-import { Hero, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
+import type { CSSProperties } from "react";
+import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -25,16 +26,14 @@ export default function CinchPage() {
   return (
     <>
       <SiteHeader />
-      <main id="main">
+      <main id="main" className="dusk" style={{ "--accent": "#ffa477" } as CSSProperties}>
         <Hero
           title="Cinch"
-          lead="A production iOS app I designed, built, shipped and run alone. It plans outfits from the clothes a person owns. The interesting part is underneath: a search engine on the phone, a database that defends itself, and a billing path that trusts only Apple’s signature."
-          meta={[
-            ["My part", "All of it"],
-            ["Launched", "August 2026"],
-            ["Version", "1.2.6, iOS 17 and up"],
-            ["Rating", "5.0 from the first six ratings"],
-            ["Size", "290,000 lines of TypeScript"],
+          lead="A live iOS app that plans outfits from the clothes you own. I designed, built, shipped and run it alone."
+          figures={[
+            ["290,000", "lines of TypeScript"],
+            ["1", "engineer, for all of it"],
+            ["5.0", "from the first six App Store ratings"],
           ]}
           links={[
             { label: "Get it on the App Store", href: links.appStore },
@@ -42,11 +41,36 @@ export default function CinchPage() {
           ]}
         />
 
-        <Section title="The system" intro="Pick a request and follow it through the real architecture.">
+        <Section title="The app">
+          <ul className="grid grid-cols-2 gap-5 md:grid-cols-4">
+            {screens.map((s) => (
+              <li key={s.file}>
+                <Image src={`/cinch/phone-${s.file}.webp`} alt={s.alt} width={760} height={1219} sizes="(min-width: 768px) 18rem, 45vw" className="h-auto w-full" />
+              </li>
+            ))}
+          </ul>
+        </Section>
+
+        <Section title="By the numbers">
+          <Figures
+            items={[
+              ["~10 ms", "to plan an outfit, on the phone, offline"],
+              ["$0.0005", "to tag a garment with AI, metered per call"],
+              ["0", "API servers. The app talks to Postgres directly"],
+              ["63", "tables, every one under row-level security"],
+              ["534", "database assertions prove who can read what"],
+              ["123", "migrations, replayed from zero in CI"],
+              ["21", "edge functions, a schema at every boundary"],
+              ["15", "outside services wired in"],
+            ]}
+          />
+        </Section>
+
+        <Section title="Follow a request" intro="Pick one and watch it cross the real system.">
           <SystemMap />
         </Section>
 
-        <Section title="Decisions that shaped it" intro="What I chose, and what each choice bought.">
+        <More label="The decisions behind it, in full">
           <Rows
             items={[
               {
@@ -96,9 +120,6 @@ export default function CinchPage() {
               },
             ]}
           />
-        </Section>
-
-        <Section title="Stack">
           <Stack
             rows={[
               ["Client", "React Native, Expo SDK 57, TypeScript, expo-router, TanStack Query persisted to SQLite, Zustand, Skia, Reanimated"],
@@ -111,17 +132,7 @@ export default function CinchPage() {
               ["Delivery", "GitHub Actions, EAS Build, EAS Update, TestFlight, App Store"],
             ]}
           />
-        </Section>
-
-        <Section title="The product on top" intro="What all of that looks like to the person holding the phone.">
-          <ul className="grid grid-cols-2 gap-5 md:grid-cols-4">
-            {screens.map((s) => (
-              <li key={s.file}>
-                <Image src={`/cinch/phone-${s.file}.webp`} alt={s.alt} width={760} height={1219} sizes="(min-width: 768px) 18rem, 45vw" className="h-auto w-full" />
-              </li>
-            ))}
-          </ul>
-        </Section>
+        </More>
 
         <NextSystem href="/metaortho" name="MetaOrtho" line="A GLP-1 care platform with a branching clinical assessment and a 28-biomarker score." />
       </main>

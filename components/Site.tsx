@@ -3,9 +3,9 @@ import { A } from "@/components/Link";
 import { links, updated } from "@/lib/content";
 
 const nav = [
-  ["Systems", "/#systems"],
-  ["Integrations", "/#integrations"],
-  ["Experience", "/#experience"],
+  ["Cinch", "/cinch"],
+  ["MetaOrtho", "/metaortho"],
+  ["Agents", "/agents"],
   ["Contact", "/#contact"],
 ] as const;
 

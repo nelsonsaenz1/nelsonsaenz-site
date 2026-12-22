@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import { BriefRun, Crew } from "@/components/AgentDemos";
 import { Contact, SiteHeader } from "@/components/Site";
-import { Hero, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
+import type { CSSProperties } from "react";
+import { Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -17,15 +18,14 @@ export default function AgentsPage() {
   return (
     <>
       <SiteHeader />
-      <main id="main">
+      <main id="main" className="dusk" style={{ "--accent": "#b6a9ff" } as CSSProperties}>
         <Hero
           title="Agent systems"
-          lead="Three systems where AI agents do real work: the one my team runs projects on, a crew that works around the clock, and a store that agents operate."
-          meta={[
-            ["My part", "Designed and built all three"],
-            ["Skills in production", "4"],
-            ["Skill versions", "11+ in 30 days"],
-            ["Runs on", "Claude skills, Claude Code, MCP"],
+          lead="Three systems where AI agents do real work. I designed and built all three."
+          figures={[
+            ["4", "skills in production"],
+            ["11+", "skill versions shipped in 30 days"],
+            ["3", "agent systems"],
           ]}
           links={[
             { label: "Back to the ride", href: "/#agents" },
@@ -58,7 +58,7 @@ export default function AgentsPage() {
           </div>
         </Section>
 
-        <Section title="How they’re built" intro="Agents are only as good as what is written down for them.">
+        <More label="How they’re built, in full">
           <Rows
             items={[
               {
@@ -79,9 +79,6 @@ export default function AgentsPage() {
               },
             ]}
           />
-        </Section>
-
-        <Section title="Stack">
           <Stack
             rows={[
               ["Office Hours agent system", "Claude skills, MCP, browser automation, Notion"],
@@ -89,7 +86,7 @@ export default function AgentsPage() {
               ["Glacwell", "Next.js storefront, agent network"],
             ]}
           />
-        </Section>
+        </More>
 
         <NextSystem href="/metaortho" name="MetaOrtho" line="A GLP-1 care platform, built with two physicians." />
       </main>

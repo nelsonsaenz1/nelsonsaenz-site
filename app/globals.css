@@ -1,20 +1,21 @@
 @import "tailwindcss";
 
 /*
- * Neutral black, soft raised panels, and one signal: a cyan-to-violet trace
- * that only ever marks the live path through a system.
+ * Dusk over water. An ink-blue ground instead of black, warm paper instead of
+ * white, and one accent per page that matches that system's sky on the ride.
  */
 :root {
-  --bg: #09090b;
-  --panel: #111113;
-  --raise: #1a1a1e;
-  --line: #222226;
-  --line-strong: #3a3a41;
-  --text: #fafafa;
-  --mute: #a1a1aa;
-  --dim: #8b8b94;
-  --s1: #5ee7ff;
-  --s2: #a78bfa;
+  --bg: #0f1430;
+  --panel: #161c3d;
+  --raise: #1e2550;
+  --line: #2a3260;
+  --line-strong: #454e86;
+  --text: #f7f1e6;
+  --mute: #b7badb;
+  --dim: #8e92b8;
+  --accent: #ffa477;
+  --s1: #7fe3d2;
+  --s2: #b6a9ff;
 
   /* Spacing: one 4px unit, a short scale. */
   --sp-1: 0.25rem;
@@ -61,7 +62,7 @@ body {
   a { text-underline-offset: 0.22em; text-decoration-thickness: 0.07em; }
 }
 
-::selection { background: var(--s2); color: #0c0717; }
+::selection { background: var(--accent); color: var(--bg); }
 :focus-visible { outline: 2px solid var(--s1); outline-offset: 3px; border-radius: 4px; }
 
 .wrap { margin-inline: auto; width: 100%; max-width: 80rem; padding-inline: var(--gutter); }
@@ -77,17 +78,17 @@ body {
 .t-small { font-size: 0.9375rem; line-height: 1.45; }
 
 .link { text-decoration: underline; text-decoration-color: var(--line-strong); transition: text-decoration-color 160ms; }
-.link:hover { text-decoration-color: var(--s1); }
+.link:hover { text-decoration-color: var(--accent); }
 
 .btn {
   display: inline-flex; align-items: center; gap: 0.5rem; min-height: 2.75rem; padding: 0 1.15rem;
   border: 1px solid var(--line-strong); border-radius: 999px; font-weight: 500; white-space: nowrap; background: var(--panel);
   transition: border-color 160ms, background-color 160ms;
 }
-.btn:hover { border-color: #6b6b75; background: var(--raise); }
+.btn:hover { border-color: var(--dim); background: var(--raise); }
 .btn:active { translate: 0 1px; }
 .btn-solid { background: var(--text); border-color: var(--text); color: var(--bg); }
-.btn-solid:hover { background: #fff; border-color: #fff; }
+.btn-solid:hover { background: #fffaf0; border-color: #fffaf0; }
 
 /* The lit sheet behind the opening: a faint grid that fades out, under a soft glow. */
 .sheet { position: relative; isolation: isolate; }
@@ -109,7 +110,7 @@ body {
 .wire { fill: none; stroke-width: 2; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 760ms var(--ease-out); filter: drop-shadow(0 0 5px color-mix(in srgb, var(--s2) 70%, transparent)); }
 .wire[data-on="true"] { stroke-dashoffset: 0; }
 .runner {
-  position: absolute; left: 0; top: 0; z-index: 3; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 999px; background: #fff; pointer-events: none;
+  position: absolute; left: 0; top: 0; z-index: 3; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 999px; background: var(--text); pointer-events: none;
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--s1) 35%, transparent), 0 0 16px 4px var(--s1);
   offset-rotate: 0deg; animation: run 760ms var(--ease-out) both;
 }
@@ -124,14 +125,14 @@ body {
 .node-name { font-weight: 600; font-size: 0.9375rem; line-height: 1.2; letter-spacing: -0.015em; }
 .node-sub { color: var(--mute); font-size: 0.8rem; line-height: 1.3; margin-top: 0.2rem; }
 .map[data-tracing="true"] .node[data-route="false"] .node-name { color: var(--dim); }
-.map[data-tracing="true"] .node[data-route="false"] .node-sub { color: #7c7c85; }
+.map[data-tracing="true"] .node[data-route="false"] .node-sub { color: var(--dim); }
 .node[data-route="true"] { border-color: var(--line-strong); }
 .node[data-lit="true"] { border-color: color-mix(in srgb, var(--s2) 75%, #fff); background: var(--raise); }
 .node[data-now="true"] { box-shadow: 0 1px 0 #ffffff10 inset, 0 10px 30px -10px color-mix(in srgb, var(--s2) 85%, transparent); }
 .node-pins { position: absolute; top: -0.6rem; right: 0.45rem; display: flex; gap: 0.2rem; z-index: 4; }
 .pin {
   display: grid; place-items: center; min-width: 1.25rem; height: 1.25rem; padding: 0 0.3rem; border-radius: 999px;
-  background: #fff; color: #09090b; font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: var(--text); color: var(--bg); font-size: 0.72rem; font-weight: 700; font-variant-numeric: tabular-nums;
   scale: 0; transition: scale 380ms var(--ease-out);
 }
 .pin[data-on="true"] { scale: 1; }
@@ -147,10 +148,10 @@ body {
 .step { display: grid; grid-template-columns: 1.6rem 1fr; gap: 0.8rem; width: 100%; text-align: left; padding: 0.75rem 0.7rem; border-radius: var(--r-md); border: 1px solid transparent; cursor: pointer; transition: background-color 200ms, border-color 200ms; }
 .step:hover { background: var(--panel); }
 .step[data-state="next"] .step-title { color: var(--mute); }
-.step[data-state="next"] .step-body { color: #7c7c85; }
+.step[data-state="next"] .step-body { color: var(--dim); }
 .step[data-state="now"] { background: var(--panel); border-color: var(--line-strong); }
 .step-n { font-size: 0.8rem; font-weight: 600; line-height: 1.5rem; height: 1.6rem; text-align: center; border-radius: 999px; border: 1px solid var(--line-strong); color: var(--mute); font-variant-numeric: tabular-nums; }
-.step[data-state="now"] .step-n, .step[data-state="done"] .step-n { background: #fff; border-color: #fff; color: #09090b; }
+.step[data-state="now"] .step-n, .step[data-state="done"] .step-n { background: var(--text); border-color: var(--text); color: var(--bg); }
 
 /* ---------- Tiles, tables, media ---------- */
 
@@ -168,92 +169,95 @@ body {
 
 /* ---------- The ride ---------- */
 
-.ride { background: #040407; }
-.ride-scrim { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, #040407e6 0%, #04040700 42%), linear-gradient(to bottom, #04040799 0%, #04040700 16%); }
-.ride-chip { display: inline-flex; align-items: center; white-space: nowrap; min-height: 2.5rem; padding: 0 1rem; border-radius: 999px; border: 1px solid #ffffff26; background: #0a0a0e99; backdrop-filter: blur(10px); font-size: 0.9375rem; font-weight: 500; transition: border-color 160ms; }
-.ride-chip:hover { border-color: #ffffff66; }
-.ride-chip[aria-pressed="true"] { border-color: #ffffffb3; }
+/* The page knows each stop's sky too, so the words, the buttons and the first paint share its colors. */
+@property --tint { syntax: "<color>"; inherits: true; initial-value: #151b45; }
+@property --glow { syntax: "<color>"; inherits: true; initial-value: #e8897c; }
+@property --hue { syntax: "<color>"; inherits: true; initial-value: #ffb38a; }
+.ride { position: relative; --paper: #fbf6ec; transition: --tint 900ms linear, --glow 900ms linear, --hue 900ms linear; }
+.ride[data-stop="cinch"] { --tint: #2b1748; --glow: #ff9d6c; --hue: #ffa477; }
+.ride[data-stop="metaortho"] { --tint: #0c2c40; --glow: #63d2c0; --hue: #7fe3d2; }
+.ride[data-stop="agents"] { --tint: #1c1654; --glow: #9a8bff; --hue: #b6a9ff; }
+.ride[data-stop="glacwell"] { --tint: #0d2a56; --glow: #9ad9f4; --hue: #a9e2f7; }
+.ride[data-stop="wired"] { --tint: #3a1346; --glow: #ff86b8; --hue: #ffa6cc; }
+.ride[data-stop="kc"] { --tint: #2c1a40; --glow: #f2b15a; --hue: #f7c074; }
+.ride[data-stop="end"] { --tint: #101533; --glow: #f08e9f; --hue: #ffa9b5; }
 
-.ride-card { position: absolute; z-index: 10; left: var(--gutter); right: var(--gutter); bottom: calc(clamp(5.5rem, 13vh, 8rem) + env(safe-area-inset-bottom)); max-width: 36rem; pointer-events: none; animation: card-in 700ms var(--ease-out) both; }
-.ride-eyebrow { display: flex; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-3); font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.8125rem; letter-spacing: 0.08em; color: #c9c9d2; font-variant-numeric: tabular-nums; }
-.ride-eyebrow::before { content: ""; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: var(--c); box-shadow: 0 0 12px 1px var(--c); }
-.ride-title { font-size: clamp(2.75rem, 6.6vw, 5.75rem); line-height: 0.92; letter-spacing: -0.055em; font-weight: 600; text-shadow: 0 2px 40px #000a; }
-.ride-line { margin-top: 1.1rem; font-size: clamp(1.1875rem, 1.9vw, 1.625rem); line-height: 1.3; letter-spacing: -0.02em; max-width: 26ch; text-shadow: 0 1px 20px #000c; }
-.ride-fact { margin-top: 0.6rem; color: #c9c9d2; font-size: clamp(1rem, 1.25vw, 1.125rem); text-shadow: 0 1px 20px #000c; }
-@keyframes card-in { from { opacity: 0; translate: 0 18px; filter: blur(8px); } to { opacity: 1; translate: 0 0; filter: blur(0); } }
+.ride-view {
+  position: sticky; top: 0; height: 100svh; overflow: hidden; color: var(--paper);
+  background: linear-gradient(to bottom, var(--tint), color-mix(in oklab, var(--tint) 45%, var(--glow)) 46%, color-mix(in oklab, var(--tint) 78%, #000) 100%);
+}
+.ride-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 1200ms var(--ease-out); }
+.ride-canvas[data-ready="true"] { opacity: 1; }
+/* A shade of the sky's own color under the words, so they read on any horizon. */
+.ride-view::after { content: ""; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(75rem 52rem at 0% 100%, color-mix(in oklab, var(--tint) 88%, transparent), transparent 64%); }
 
-.ride-card a, .ride-card button { pointer-events: auto; }
-.ride-rail { position: absolute; z-index: 10; left: var(--gutter); right: var(--gutter); bottom: calc(var(--sp-6) + env(safe-area-inset-bottom)); }
-.ride-rail-line { position: absolute; left: 0.35rem; right: 0.35rem; top: 0.4rem; height: 1px; background: #ffffff26; }
-.ride-rail-line > span { position: absolute; inset: 0; background: #fff; transform-origin: left; scale: 0 1; }
-.ride-dot { position: relative; display: block; padding-top: 1.35rem; min-width: 1.5rem; min-height: 2.75rem; cursor: pointer; color: #8b8b94; font-size: 0.8125rem; font-weight: 500; transition: color 200ms; }
-.ride-dot::before { content: ""; position: absolute; left: 0; top: 0; width: 0.8rem; height: 0.8rem; border-radius: 999px; background: #040407; border: 1.5px solid #ffffff59; transition: background-color 240ms, border-color 240ms, box-shadow 240ms; }
-li:last-child > .ride-dot { text-align: right; }
-li:last-child > .ride-dot::before { left: auto; right: 0; }
-.ride-dot:hover { color: #fff; }
-.ride-dot[aria-current="step"] { color: #fff; }
-.ride-dot[aria-current="step"]::before { background: var(--c); border-color: var(--c); box-shadow: 0 0 16px 2px var(--c); }
-.ride-dock { position: absolute; z-index: 10; right: var(--gutter); bottom: calc(4.75rem + env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: flex-end; gap: var(--sp-3); }
-.ride-hud { text-align: right; line-height: 1.6; font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.75rem; letter-spacing: 0.06em; color: #8b8b94; white-space: pre; font-variant-numeric: tabular-nums; }
+.ride-top { position: absolute; z-index: 10; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem var(--gutter); }
+.ride-name { font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.02em; }
+.ride-link { font-size: 0.9375rem; color: color-mix(in oklab, var(--paper) 80%, var(--glow)); transition: color 160ms; }
+.ride-link:hover { color: var(--paper); }
+.ride .btn { background: color-mix(in oklab, var(--tint) 62%, transparent); border-color: color-mix(in oklab, var(--paper) 38%, transparent); }
+.ride .btn:hover { background: color-mix(in oklab, var(--tint) 85%, transparent); border-color: var(--paper); }
+.ride .btn-solid, .ride .btn-solid:hover { background: var(--paper); border-color: var(--paper); color: var(--tint); }
+
+.ride-card { position: absolute; z-index: 10; left: var(--gutter); bottom: clamp(6.5rem, 15vh, 9.5rem); width: min(42rem, calc(100% - 2 * var(--gutter))); transition: opacity 200ms linear; }
+.ride-card-in { animation: card-in 800ms var(--ease-out) both; }
+@keyframes card-in { from { opacity: 0; translate: 0 16px; filter: blur(8px); } }
+.ride-title { font-size: clamp(1.5rem, 2.3vw, 2rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.03em; }
+.ride[data-stop="intro"] .ride-title, .ride[data-stop="end"] .ride-title { font-size: clamp(2.75rem, 7vw, 5.5rem); line-height: 0.98; letter-spacing: -0.04em; }
+.ride-line { margin-top: 0.5rem; max-width: 32ch; font-size: clamp(1.0625rem, 1.45vw, 1.3125rem); line-height: 1.35; color: color-mix(in oklab, var(--paper) 84%, var(--glow)); }
+.ride[data-stop="intro"] .ride-line, .ride[data-stop="end"] .ride-line { margin-top: 1.1rem; }
+.ride-stats { display: flex; flex-wrap: wrap; gap: 1rem clamp(1.75rem, 4.5vw, 4rem); margin-top: clamp(1.1rem, 3vh, 2rem); }
+.ride-stats li { display: flex; flex-direction: column; }
+.ride-num { font-size: clamp(3.25rem, 9vw, 6rem); font-weight: 600; line-height: 0.95; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--hue); }
+.ride-label { margin-top: 0.45rem; font-size: 1rem; line-height: 1.3; color: color-mix(in oklab, var(--paper) 84%, var(--glow)); }
+.ride-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: clamp(1.25rem, 3.2vh, 2.25rem); }
+.ride-actions:empty { display: none; }
+.ride-hint { font-size: 0.9375rem; color: color-mix(in oklab, var(--paper) 75%, var(--glow)); }
+
+.ride-rail { position: absolute; z-index: 10; left: var(--gutter); right: var(--gutter); bottom: calc(1.4rem + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 1rem; }
+.ride-rail ol { display: flex; align-items: center; }
+.ride-play { min-height: 2.25rem; min-width: 4.4rem; padding: 0 0.9rem; border-radius: 999px; border: 1px solid color-mix(in oklab, var(--paper) 38%, transparent); font-size: 0.875rem; font-weight: 500; transition: border-color 160ms; }
+.ride-play:hover { border-color: var(--paper); }
+.ride-dot { display: flex; align-items: center; min-width: 1.6rem; height: 2.75rem; padding: 0 0.45rem; }
+.ride-dot::before { content: ""; flex: none; width: 0.5rem; height: 0.5rem; border-radius: 999px; background: color-mix(in oklab, var(--paper) 42%, transparent); transition: background-color 300ms, scale 300ms var(--ease-out); }
+.ride-dot:hover::before { background: var(--paper); scale: 1.3; }
+.ride-dot > span { max-width: 0; overflow: hidden; opacity: 0; white-space: nowrap; font-size: 0.875rem; font-weight: 500; transition: max-width 600ms var(--ease-out), opacity 300ms, margin-left 600ms var(--ease-out); }
+.ride-dot[aria-current="step"]::before { background: var(--hue); scale: 1.3; }
+.ride-dot[aria-current="step"] > span { max-width: 9rem; opacity: 1; margin-left: 0.55rem; }
+
 @media (max-width: 48rem) {
-  .ride-hud { order: 2; white-space: nowrap; font-size: 0.6875rem; letter-spacing: 0.03em; line-height: 1; }
-  .ride-hud > span:last-child { display: none; }
-  .ride-dock { top: 4.5rem; bottom: auto; }
-}
-/* Phones. The chip's own display rule beats the utility class, so hide the desktop-only chips here. */
-@media (max-width: 40rem) {
-  .ride-chip.max-sm\:hidden { display: none; }
-  .ride-chip { padding: 0 0.8rem; }
-  .ride-actions { flex-wrap: nowrap; gap: 0.375rem; }
-  .ride-actions > .btn { padding-inline: 0.75rem; font-size: 0.875rem; white-space: nowrap; }
-}
-/* The narrowest phones: a smaller title so it stays on one line, and four contact buttons as two rows of two. */
-@media (max-width: 22.4rem) {
-  .ride-title { font-size: 2.125rem; }
-  .ride-actions { display: grid; grid-template-columns: 1fr 1fr; }
-  .ride-actions > .btn { justify-content: center; }
+  .ride-card { bottom: 5.75rem; }
+  .ride-num { font-size: clamp(2.75rem, 15vw, 4.25rem); }
+  .ride-view::after { background: linear-gradient(to top, color-mix(in oklab, var(--tint) 92%, transparent) 18%, transparent 62%); }
+  .ride-dot { padding: 0 0.3rem; min-width: 1.3rem; }
 }
 
-/* Shown until the 3D scene has drawn its first frame, so the page never opens on plain black. */
-.ride-poster { position: absolute; inset: 0; display: grid; place-items: center; pointer-events: none; transition: opacity 900ms var(--ease-out); background: radial-gradient(40rem 26rem at 50% 46%, #a78bfa1f, transparent 70%); }
-.ride-poster[data-ready="true"] { opacity: 0; }
-.ride-poster > span { grid-area: 1 / 1; width: min(46vmin, 22rem); aspect-ratio: 1; border-radius: 999px; border: 1px solid #ffffff59; animation: poster 2.4s var(--ease-out) infinite; }
-.ride-poster > span:nth-child(2) { animation-delay: 0.8s; }
-.ride-poster > span:nth-child(3) { animation-delay: 1.6s; }
-@keyframes poster { from { scale: 0.2; opacity: 0; } 30% { opacity: 1; } to { scale: 1; opacity: 0; } }
+/* ---------- Detail pages: numbers first ---------- */
 
-/* Counter wheels. Each digit is a column of 0 to 9 that slides to the one it shows. */
-.odo { display: inline-flex; }
-.odo-d { display: inline-block; height: 1lh; overflow: hidden; }
-.odo-d > span { display: block; white-space: pre; transition: translate 420ms var(--ease-out); }
+/* A wash of the page's accent at the top, the same color as that system's sky on the ride. */
+.dusk { background: radial-gradient(64rem 26rem at 12% -9rem, color-mix(in oklab, var(--accent) 26%, transparent), transparent 72%), radial-gradient(40rem 20rem at 88% -10rem, color-mix(in oklab, var(--s2) 14%, transparent), transparent 70%); }
+.figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: clamp(2rem, 4vw, 3.25rem) clamp(1.5rem, 3vw, 3rem); }
+.fig-num { display: block; font-size: clamp(2.5rem, 4.6vw, 3.75rem); font-weight: 600; line-height: 1; letter-spacing: -0.04em; font-variant-numeric: tabular-nums; color: var(--accent); }
+/* The three that lead a page sit as wide as their own digits, so a long one never squeezes a short one. */
+.figs-lead { display: flex; flex-wrap: wrap; gap: clamp(1.75rem, 4vw, 2.75rem) clamp(2rem, 6vw, 5.5rem); }
+.figs-lead .fig-num { font-size: clamp(3rem, 7vw, 5.5rem); }
+.figs-lead .fig-label { max-width: 20ch; }
+@media (max-width: 30rem) {
+  .figs:not(.figs-lead) { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem 1.25rem; }
+  .figs:not(.figs-lead) .fig-num { font-size: 2.125rem; }
+  .fig-label { font-size: 0.9375rem; }
+  .figs-lead .fig-label { max-width: 14ch; }
+}
+.fig-label { display: block; margin-top: 0.6rem; max-width: 24ch; color: var(--mute); line-height: 1.35; }
+.more > summary { display: inline-flex; align-items: center; gap: 0.5rem; cursor: pointer; list-style: none; color: var(--mute); font-weight: 500; transition: color 160ms; }
+.more > summary::-webkit-details-marker { display: none; }
+.more > summary::after { content: ""; width: 0.5rem; height: 0.5rem; border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; rotate: 45deg; translate: 0 -2px; transition: rotate 240ms var(--ease-out), translate 240ms var(--ease-out); }
+.more[open] > summary::after { rotate: -135deg; translate: 0 2px; }
+.more > summary:hover { color: var(--text); }
+.tags { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.tags > li { padding: 0.3rem 0.75rem; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 0.9375rem; color: var(--mute); }
 
-/* A beam that circles the stop you are on. */
-.ride-dot[aria-current="step"]::after { content: ""; position: absolute; left: -0.3rem; top: -0.3rem; width: 1.4rem; height: 1.4rem; border-radius: 999px; background: conic-gradient(from 0deg, transparent 0 70%, var(--c)); mask: radial-gradient(closest-side, transparent 78%, #000 80%); animation: beam 1.8s linear infinite; }
-li:last-child > .ride-dot[aria-current="step"]::after { left: auto; right: -0.3rem; }
-@keyframes beam { to { rotate: 1turn; } }
-
-/* Command menu. */
-.ride-menu { margin: 14vh auto auto; width: min(34rem, calc(100vw - 2 * var(--gutter))); padding: 0; border: 1px solid var(--line-strong); border-radius: var(--r-lg); background: #0c0c10f2; color: var(--text); backdrop-filter: blur(18px); box-shadow: 0 30px 80px -20px #000; overflow: hidden; }
-.ride-menu::backdrop { background: #04040799; backdrop-filter: blur(3px); }
-.ride-menu[open] { animation: menu-in 220ms var(--ease-out) both; }
-@keyframes menu-in { from { opacity: 0; translate: 0 -8px; scale: 0.98; } }
-.ride-menu input { width: 100%; padding: var(--sp-4) var(--sp-6); background: transparent; border-bottom: 1px solid var(--line); font-size: 1.0625rem; outline: none; }
-.ride-menu input::placeholder { color: var(--dim); }
-.ride-menu ul { max-height: 46vh; overflow-y: auto; padding: var(--sp-2); }
-.ride-menu li > button { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: var(--sp-4); min-height: 2.75rem; padding: 0 var(--sp-4); border-radius: var(--r-md); cursor: pointer; text-align: left; transition: background-color 120ms; }
-.ride-menu li > button[data-on="true"], .ride-menu li > button:focus-visible { background: var(--raise); }
-.ride-menu-hint { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 0.75rem; letter-spacing: 0.06em; color: var(--dim); }
-.ride-menu-none { padding: var(--sp-4); color: var(--mute); }
-
-/* The line that names the gate the lead marble is passing. It keeps two lines of room so the card does not jump. */
-.ride-gate { min-height: 2lh; animation: gate-in 260ms var(--ease-out) both; }
-.ride-gate strong { color: var(--text); font-weight: 600; }
-.ride-gate .code { color: #86efac; margin-right: 0.35em; }
-@keyframes gate-in { from { opacity: 0; translate: 0 4px; } }
-
-/* A gate is down. */
-.ride-out .code { color: #fb7185; border-color: #fb718566; }
-.ride-card .btn:disabled { opacity: 0.55; cursor: default; }
+@keyframes gate-in { from { opacity: 0; translate: 0 6px; } }
 
 /* Agents page: a run shown as a list of steps, and the crew diagram. */
 .run-kind { font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; color: var(--dim); }
@@ -262,8 +266,8 @@ li:last-child > .ride-dot[aria-current="step"]::after { left: auto; right: -0.3r
 .run-row[data-state="now"] { opacity: 1; background: var(--raise); }
 .run-row[data-state="done"] { opacity: 1; }
 .run-dot { width: 0.5rem; height: 0.5rem; border-radius: 999px; border: 1px solid var(--line-strong); align-self: center; transition: background-color 320ms, border-color 320ms; }
-.run-row[data-state="now"] .run-dot { border-color: #fbbf24; background: #fbbf24; animation: run-pulse 900ms ease-in-out infinite; }
-.run-row[data-state="done"] .run-dot { border-color: #86efac; background: #86efac; }
+.run-row[data-state="now"] .run-dot { border-color: var(--accent); background: var(--accent); animation: run-pulse 900ms ease-in-out infinite; }
+.run-row[data-state="done"] .run-dot { border-color: var(--s1); background: var(--s1); }
 @keyframes run-pulse { 50% { opacity: 0.35; } }
 .crew { display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr) auto minmax(0, 1fr); align-items: center; gap: var(--sp-3); }
 .crew-arrow { color: var(--dim); font-size: 1.125rem; }
