@@ -50,7 +50,7 @@ Square corners everywhere. Shadows are solid and offset, never blurred (`--drop`
 - Six services show their name in type: Superwall, Open-Meteo and Slack have no icon in that set, and Apple's three are named because Apple's rules do not allow its badge or icons to be altered, angled or animated. The App Store is called the App Store, never with Apple's name in front. The phone at the Cinch stop is a plain slab with no maker's details, which is what those rules ask of a drawn device.
 - King & Company and Glacwell have no logo file in the repo, so their signs are set in type.
 - The Office Hours sign is a dark board lit from inside, in a frame of bulbs. The mark keeps its own color and shape. Only the board and the lettering glow.
-- A wide picture at `public/banner.jpg` appears on a billboard between the pier and the Dumbo street. Without the file there is no billboard (`next.config.ts` checks, `BANNER` in `signs.ts`).
+- The picture at `public/banner.jpg` (Nelson's LinkedIn cover) hangs on a billboard between the pier and the Dumbo street. Without the file there is no billboard (`next.config.ts` checks, `BANNER` in `signs.ts`).
 
 ## Play
 Small things that move, each with one job. None of them adds a control. Nothing loops faster than once a second.
