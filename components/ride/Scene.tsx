@@ -260,6 +260,8 @@ function Marble({ progress, wide, shadows }: { progress: RefObject<number>; wide
       hop: new THREE.Vector3(),
       up: false,
       first: true,
+      began: -1,
+      still: typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches,
     }),
     [],
   );
@@ -325,6 +327,10 @@ function Marble({ progress, wide, shadows }: { progress: RefObject<number>; wide
     /* In Dumbo the camera looks up a little, to take in the bridge over the rooftops. A phone already sees that high. */
     const rise = (w ? 1.5 : 0) * (1 - THREE.MathUtils.smoothstep(Math.abs(p * (stops.length - 1) - 3), 0.04, 0.3));
     v.look.copy(v.p).addScaledVector(v.t, 7).addScaledVector(v.side, w ? -2.5 : 0).addScaledVector(UP, (w ? 0.2 : -2.6) + rise);
+    /* The opening shot. For its first seconds the camera looks up at the skyline and the bridge over it, then tilts down to the marble. Not for a visitor who asked for less motion, and not once the ride is under way. */
+    if (v.began < 0) v.began = clock.elapsedTime;
+    const opening = v.still || dev.on || live.explore || p > 0.01 ? 0 : 1 - THREE.MathUtils.smootherstep(clock.elapsedTime - v.began, 0.9, 4.8);
+    v.look.addScaledVector(UP, opening * (w ? 7 : 6));
     const k = v.first ? 1 : 1 - Math.exp(-dt * 3.2);
     v.first = false;
     /* While the visitor is off exploring, the camera is theirs. The aim is kept up to date so the view comes back cleanly. */
