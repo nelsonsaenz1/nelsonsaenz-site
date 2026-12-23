@@ -4,8 +4,10 @@ import { Build, FLAT, GLASS, mix, point, ramp, sub, tilt, type Frame } from "../
 import { CREAM, drum, HOME, INK, rod, WARM, type Site } from "../parts";
 
 /**
- * What is on the water: thirteen vessels, no two alike, sailing the two lanes of
- * open water either side of the ride, and the buoys that mark the lanes.
+ * What is on the water: fourteen vessels, ten that sail and four at anchor, and
+ * the buoys either side of the ride. They are where the ride can see them: under
+ * the rail and the deck at Cinch, in the open water right of King & Company,
+ * across the sun past the last stop, and at anchor beside the stops.
  * A boat passes through several levels with different colors, so every boat is
  * built from cream, ink and mixes of the two, with warm light. A buoy stays where
  * it is, so it wears the colors of the stop it is nearest.
@@ -23,9 +25,7 @@ const WOOD = shade(0.34);
 const DECK = shade(0.48);
 const PALE = shade(0.74);
 /* White water, from the stem to the end of the wash. The water is dark, so each is a shade nearer to it. */
-const FOAM = shade(0.34);
-const FOAM_DIM = shade(0.17);
-const FOAM_LAST = shade(0.09);
+const FOAM = [shade(0.2), shade(0.13), shade(0.085), shade(0.055), shade(0.035)] as const;
 
 const P = (x: number, y: number, z: number) => point(HOME, x, y, z);
 
@@ -120,31 +120,25 @@ function hull(b: Build, h: Hull) {
   return { half: (z: number) => half(S(z)), top: (z: number) => top(S(z)), line: (z: number) => at(S(z), 1, 0).x, stem: -at(1, 0, 0).z };
 }
 
-/** One streak of white water, from one spot on the surface to another. It is a thin sheet whose top lies a finger above the water, and it reaches down so the swell never lifts it off. */
+/** One streak of white water, from one spot on the surface to another. It is a thin sheet whose top lies just clear of the water, so it reads as foam and not as a plank, and it reaches down so the swell never lifts it off. */
 function streak(b: Build, x0: number, z0: number, x1: number, z1: number, w: number, y: number, color: string) {
   const f = sub(HOME, (x0 + x1) / 2, 0, (z0 + z1) / 2, Math.atan2(x1 - x0, z1 - z0));
   b.box(f, 0, y - 0.12, 0, w, 0.24, Math.hypot(x1 - x0, z1 - z0) + w * 0.4, color, FLAT);
 }
 
 /**
- * White water. A thin line starts where the stem cuts the water, clings to the
- * hull and dies away before amidships. Behind the stern a few thin lines draw
- * together and sink back to the color of the water. It all stays within the width
- * of the boat, so it brushes no buoy. A square barge has no stem, so it has no bow line.
+ * White water. On each side one unbroken line starts where the stem cuts the
+ * water, clings to the hull all the way aft, and runs on past the stern, where
+ * the two lines draw together and end. It gets thinner and fainter as it goes,
+ * and each piece of it starts where the last one ended.
  */
-function wake(b: Build, len: number, beam: number, run = 1, h?: { line: (z: number) => number; stem: number }) {
-  const end = -len / 2 + 0.05;
+function wake(b: Build, len: number, run: number, h: { line: (z: number) => number; stem: number }) {
+  const end = -len / 2;
+  const marks = [h.stem - 0.02, h.stem - len * 0.1, h.stem - len * 0.27, end + len * 0.3, end + 0.1, end - 1.9 * run];
   for (const s of [-1, 1]) {
-    if (h) {
-      const z = [h.stem - 0.02, h.stem - len * 0.1, h.stem - len * 0.24] as const;
-      const x = (q: number) => s * (h.line(q) + 0.03);
-      streak(b, x(z[0]), z[0], x(z[1]), z[1], 0.1, 0.066, FOAM);
-      streak(b, x(z[1]), z[1], x(z[2]), z[2], 0.07, 0.06, FOAM_DIM);
-    }
-    streak(b, s * beam * 0.34, end, s * beam * 0.27, end - 1.4 * run, 0.06, 0.056, FOAM_DIM);
-    streak(b, s * beam * 0.27, end - 1.4 * run, s * beam * 0.12, end - 3 * run, 0.04, 0.05, FOAM_LAST);
+    const x = (i: number) => s * (i === 5 ? 0.05 : h.line(marks[i]!) + 0.02 + i * 0.012);
+    for (let i = 0; i < 5; i++) streak(b, x(i), marks[i]!, x(i + 1), marks[i + 1]!, 0.1 - i * 0.017, 0.03 - i * 0.003, FOAM[i]!);
   }
-  streak(b, 0, end, 0, end - 1 * run, beam * 0.3, 0.046, FOAM_LAST);
 }
 
 /* ------------------------------------------------------------ small fittings */
@@ -201,12 +195,12 @@ function belt(b: Build, x: number, y: number, z: number, out: number) {
   b.box(HOME, x + out * 0.05, y, z, 0.07, 0.15, 0.15, DARK, FLAT);
 }
 
-/** A person, seen from far off: legs, a coat, a head and a cap. */
-function sailor(b: Build, x: number, y: number, z: number, coat: string) {
-  b.box(HOME, x, y + 0.36, z, 0.26, 0.72, 0.2, DARK, FLAT);
-  b.box(HOME, x, y + 0.98, z, 0.42, 0.56, 0.26, coat, FLAT);
-  b.box(HOME, x, y + 1.4, z, 0.22, 0.24, 0.22, PALE, FLAT);
-  b.box(HOME, x, y + 1.54, z + 0.03, 0.26, 0.08, 0.3, TAR, FLAT);
+/** A person, seen from far off: legs, a coat, a head and a cap. `s` is their size: on a vessel drawn large they are made small, so they come out the height of anyone else. */
+function sailor(b: Build, x: number, y: number, z: number, coat: string, s = 1) {
+  b.box(HOME, x, y + 0.36 * s, z, 0.26 * s, 0.72 * s, 0.2 * s, DARK, FLAT);
+  b.box(HOME, x, y + 0.98 * s, z, 0.42 * s, 0.56 * s, 0.26 * s, coat, FLAT);
+  b.box(HOME, x, y + 1.4 * s, z, 0.22 * s, 0.24 * s, 0.22 * s, PALE, FLAT);
+  b.box(HOME, x, y + 1.54 * s, z + 0.03 * s, 0.26 * s, 0.08 * s, 0.3 * s, TAR, FLAT);
 }
 
 /**
@@ -222,7 +216,7 @@ function sail(b: Build, f: Frame, y0: number, y1: number, n: number, luff: (k: n
     const k = (i + 0.5) / n;
     const front = Math.min(luff(i / n), luff((i + 1) / n));
     const back = Math.max(leech(i / n), leech((i + 1) / n));
-    if (front - back > 0.05) b.box(F(k), 0, 0, (front + back) / 2 - luff(k), 0.05, h - 0.012, front - back, shade(tint + (i % 2) * 0.05 + k * 0.08), FLAT);
+    if (front - back > 0.05) b.box(F(k), 0, 0, (front + back) / 2 - luff(k), 0.05, h - 0.012, front - back, shade(tint * (1 + (i % 2) * 0.06 + k * 0.1)), FLAT);
   }
   for (const edge of bound) {
     const way = edge === luff ? -1 : 1;
@@ -272,7 +266,7 @@ const ferry: Shape = (solid, glow) => {
     lamp(solid, glow, s * 1.12, 3.25, 2.2, 0.8);
     solid.box(HOME, s * 0.3, h.top(4.6) - 0.1, 4.5, 0.12, 0.36, 0.12, TAR, FLAT);
   }
-  wake(solid, 11, 3, 0.4, h);
+  wake(solid, 11, 0.4, h);
 };
 
 /** A tug with its nose against a barge of crates, pushing. One rigid tow, so it turns as one. */
@@ -329,7 +323,8 @@ const tow: Shape = (solid, glow) => {
   for (const y of [3.55, 4.05, 4.8]) lamp(solid, glow, 0, y, f + 0.52, 0.85);
   post(solid, 0, 0.65, f - 1.45, 0.16, 0.45, TAR);
   solid.box(T, 0, 1, -1.45, 0.7, 0.08, 0.1, TAR, FLAT);
-  wake(solid, 12.2, 2.4, 0.5);
+  /* The line of foam follows the barge, then steps in to the tug behind it. */
+  wake(solid, 12.2, 0.5, { line: (z) => (z > -1.7 ? 1.53 : 1.12), stem: 5.85 });
 };
 
 /** A fishing boat: wheelhouse aft of a high bow, a mast with a boom, a heap of net, floats and boxes of fish. */
@@ -373,11 +368,11 @@ const fisher: Shape = (solid, glow) => {
   lamp(solid, glow, 0, 3.35, -3.2, 0.9);
   for (const s of [-1, 1]) lamp(solid, glow, s * 0.7, 2.6, 1.5, 0.75);
   sailor(solid, 0.75, 0.55, -1.5, CREAM);
-  wake(solid, 7.6, 2.6, 1, h);
+  wake(solid, 7.6, 1, h);
 };
 
-/** A sloop: one tall mast, a mainsail on a boom that swings out, a jib, a low cabin and someone at the tiller. */
-const sloop: Shape = (solid, glow) => {
+/** A sloop: one tall mast, a mainsail on a boom that swings out, a jib, a low cabin and someone at the tiller. `size` is the scale it will be drawn at. One at anchor leaves no wake. */
+const sloop = (size = 1, moored = false): Shape => (solid, glow) => {
   const h = hull(solid, { len: 7.4, beam: 2.1, free: 0.72, bow: 0.4, stern: 0.12, transom: 0.55, turn: 0.42, deck: 0.62, side: CREAM, boot: DARK, cap: WOOD, floor: WOOD, band: STEEL, rake: 1.2 });
   cabin(solid, glow, 0, 0.6, 0.2, 1.15, 0.5, 2.2, { fore: 1, side: 3, aft: 0, roof: WOOD, high: 0.2, from: 0.2 });
   /* The well the crew sit in. */
@@ -406,36 +401,10 @@ const sloop: Shape = (solid, glow) => {
   solid.box(HOME, 0, 5.7, mz, 0.9, 0.05, 0.05, WOOD, FLAT);
   solid.box(HOME, 0, 9.75, mz - 0.25, 0.02, 0.2, 0.5, PALE, FLAT);
   rod(solid, P(0, 0.95, -3.5), P(0.25, 1.05, -2.5), 0.06, WOOD);
-  sailor(solid, 0.38, 0.45, -2.35, DARK);
+  sailor(solid, 0.38, 0.45, -2.35, DARK, 1 / size);
   lamp(solid, glow, 0, 9.55, mz, 0.7);
   lamp(solid, glow, 0, 1.15, -3.6, 0.8);
-  wake(solid, 7.4, 1.9, 0.8, h);
-};
-
-/** A rowing boat: lapped sides, three seats, one person at the oars and a lantern in the bow. */
-const rower: Shape = (solid, glow) => {
-  const h = hull(solid, { len: 4.4, beam: 1.45, free: 0.48, bow: 0.26, stern: 0.12, transom: 0.6, turn: 0.45, deck: 0.1, side: WOOD, boot: DARK, cap: CREAM, floor: DARK, band: DECK, rake: 0.5 });
-  for (const z of [-1.5, -0.2, 1.1]) solid.box(HOME, 0, 0.36, z, z > 1 ? 1.05 : 1.3, 0.07, 0.3, DECK);
-  /* The rower faces the stern, leaning into the stroke. */
-  const lean = ramp(HOME, 0, 0.4, -0.15, 0.22);
-  solid.box(lean, 0, 0.36, 0, 0.44, 0.66, 0.28, CREAM, FLAT);
-  solid.box(lean, 0, 0.84, -0.02, 0.24, 0.26, 0.24, PALE, FLAT);
-  solid.box(lean, 0, 0.98, -0.04, 0.4, 0.06, 0.42, STEEL, FLAT);
-  solid.box(lean, 0, 1.05, 0, 0.24, 0.1, 0.24, STEEL, FLAT);
-  for (const s of [-1, 1]) {
-    solid.box(HOME, s * 0.13, 0.42, -0.6, 0.16, 0.16, 0.75, DARK, FLAT);
-    rod(solid, P(s * 0.24, 0.95, -0.2), P(s * 0.3, 0.72, -0.78), 0.11, CREAM);
-    /* An oar: a loom through the lock on the rail, and a blade that dips in the water. */
-    rod(solid, P(s * 0.12, 0.76, -0.85), P(s * 1.62, 0.14, -0.26), 0.06, DECK);
-    rod(solid, P(s * 1.57, 0.15, -0.28), P(s * 2.1, -0.08, -0.07), 0.17, CREAM);
-    solid.box(HOME, s * 0.74, 0.62, -0.62, 0.07, 0.2, 0.1, TAR, FLAT);
-  }
-  /* A basket and a coil of rope in the stern, and the lantern on its pole. */
-  solid.box(HOME, -0.2, 0.32, -1.1, 0.4, 0.34, 0.36, DECK);
-  post(solid, 0.3, 0.14, -1.05, 0.2, 0.14, PALE);
-  rod(solid, P(0, 0.4, 1.75), P(0, 1.45, 1.85), 0.05, TAR);
-  lamp(solid, glow, 0, 1.35, 1.98, 1.1);
-  wake(solid, 4.4, 1.2, 0.5, h);
+  if (!moored) wake(solid, 7.4, 0.8, h);
 };
 
 /** A water taxi: a low fast hull, a long cabin of glass, a striped side and benches in the open stern. */
@@ -462,7 +431,7 @@ const taxi: Shape = (solid, glow) => {
   sailor(solid, 0, 0.55, -3, DARK);
   belt(solid, 0.93, 0.78, -1.5, 1);
   belt(solid, -0.93, 0.78, -1.5, -1);
-  wake(solid, 7.6, 2.3, 0.8, h);
+  wake(solid, 7.6, 0.8, h);
 };
 
 /** A pilot boat: a dark hull with a pale house well forward, rails all round, a radar bar and a ladder to climb a ship by. */
@@ -489,46 +458,7 @@ const pilot: Shape = (solid, glow) => {
   for (let k = 0; k < 6; k++) rod(solid, P(-0.2, 0.95 + k * 0.28, -2.55 + k * 0.17), P(0.2, 0.95 + k * 0.28, -2.55 + k * 0.17), 0.04, PALE);
   sailor(solid, 0.55, 0.7, -2.1, CREAM);
   tires(solid, h.half, 0.6, [-1.6, 0.2]);
-  wake(solid, 6.8, 2.3, 1.5, h);
-};
-
-/** A slow container barge: a long low hull stacked with boxes, its wheelhouse right at the stern. */
-const coaster: Shape = (solid, glow) => {
-  const h = hull(solid, { len: 12, beam: 3, free: 0.85, bow: 0.5, stern: 0.25, transom: 0.8, turn: 0.78, deck: 0.7, side: DARK, boot: TAR, cap: STEEL, floor: STEEL, band: PALE, rake: 0.8 });
-  /* The boxes: ribbed sides, and a dark gap between each and the next. */
-  const can = (x: number, y: number, z: number, k: number) => {
-    solid.box(HOME, x, y + 0.5, z, 1.16, 0.96, 2.35, shade(k));
-    const rib = shade(k * 0.72);
-    for (let i = 0; i < 3; i++) solid.box(HOME, x, y + 0.5, z - 0.72 + i * 0.72, 1.2, 0.84, 0.07, rib, FLAT);
-  };
-  const piles: [number, number[], number[]][] = [
-    [3.35, [0.5, 0.2], [0.14]],
-    [0.85, [0.7, 0.32, 0.55], [0.24, 0.6]],
-    [-1.65, [0.18, 0.62], [0.42, 0.82, 0.3]],
-  ];
-  for (const [z, left, right] of piles) {
-    left.forEach((k, i) => can(-0.62, 0.74 + i, z, k));
-    right.forEach((k, i) => can(0.62, 0.74 + i, z, k));
-  }
-  for (const s of [-1, 1]) {
-    solid.box(HOME, s * 1.27, 0.9, 0.85, 0.08, 0.4, 7.7, WOOD);
-    guard(solid, s * 1.36, -5.6, s * 1.42, -3.2, 0.95, 3, 0.45, PALE);
-    lamp(solid, glow, s * 1.15, 3.5, -3.85, 0.8);
-    post(solid, s * 0.5, 0.7, 5, 0.12, 0.35, TAR);
-  }
-  cabin(solid, glow, 0, 0.7, -4.35, 2.3, 1.2, 2, { fore: 0, side: 3, aft: 3, roof: PALE });
-  cabin(solid, glow, 0, 2, -4.1, 2, 1.15, 1.3, { fore: 4, side: 2, aft: 2, roof: STEEL, high: 0.5, from: 0.44 });
-  /* The wheelhouse has a wing each side to look down from. */
-  solid.box(HOME, 0, 2.08, -4.1, 2.9, 0.08, 0.7, STEEL);
-  post(solid, 0.6, 2, -5.05, 0.24, 1.3, DARK);
-  post(solid, 0.6, 2.9, -5.05, 0.26, 0.18, CREAM);
-  solid.box(HOME, 0, 4, -4.1, 0.07, 1.6, 0.07, TAR, FLAT);
-  solid.box(HOME, 0, 3.95, -4.1, 1, 0.09, 0.12, CREAM, FLAT);
-  lamp(solid, glow, 0, 4.85, -4.1);
-  solid.box(HOME, 0, 1.75, 5.1, 0.07, 1.9, 0.07, TAR, FLAT);
-  lamp(solid, glow, 0, 2.7, 5.1);
-  solid.box(HOME, 0, h.top(4.5) - 0.2, 4.6, 0.9, 0.3, 0.4, TAR);
-  wake(solid, 12, 2.9, 1, h);
+  wake(solid, 6.8, 1.5, h);
 };
 
 /** A dredger at work: a square pontoon held by two tall legs, with a cab, a lattice boom and a grab on its cable. */
@@ -593,30 +523,32 @@ const dredger: Shape = (solid, glow) => {
   sailor(solid, 0.9, 0.99, 3.6, CREAM);
 };
 
-/** A schooner: two masts, sails hung from slanting spars, two jibs out to a long bowsprit, and a dark hull with a pale line. */
-const schooner: Shape = (solid, glow) => {
+/** A schooner: two masts, sails hung from slanting spars, two jibs out to a long bowsprit, and a dark hull with a pale line. `cloth` is how pale the sails are, and `size` the scale it will be drawn at. */
+const schooner = (cloth: number, size: number, moored = false): Shape => (solid, glow) => {
+  /* Under dark sails the spars are tarred black. */
+  const SPAR = cloth < 0.3 ? TAR : WOOD;
   const h = hull(solid, { len: 9, beam: 2.4, free: 0.95, bow: 0.55, stern: 0.35, transom: 0.55, turn: 0.45, deck: 0.7, side: DARK, boot: shade(0.4), cap: CREAM, floor: DECK, band: CREAM, rake: 1.5 });
   const nose = P(0, 2.1, 6.4);
-  rod(solid, P(0, 1.4, 3.6), nose, 0.13, WOOD);
+  rod(solid, P(0, 1.4, 3.6), nose, 0.13, SPAR);
   rod(solid, P(0, 0.4, 4), nose, 0.03, STEEL);
   cabin(solid, glow, 0, 0.7, -1.9, 1.2, 0.55, 1.7, { fore: 1, side: 3, aft: 1, roof: WOOD, high: 0.24, from: 0.2 });
   cabin(solid, glow, 0, 0.7, 0.45, 1, 0.45, 1.1, { fore: 0, side: 2, aft: 0, roof: WOOD, high: 0.2, from: 0.16 });
   /* Each lower sail has four corners: its spar slants up and back from the mast. */
   const gaff = (z: number, tall: number, long: number, n: number, tint: number) => {
     const F = sub(HOME, 0, 0, z, 0.26);
-    solid.box(HOME, 0, tall / 2 + 0.6, z, 0.15, tall, 0.15, WOOD, FLAT);
-    solid.box(F, 0, 1.75, -long / 2, 0.1, 0.1, long, WOOD, FLAT);
+    solid.box(HOME, 0, tall / 2 + 0.6, z, 0.15, tall, 0.15, SPAR, FLAT);
+    solid.box(F, 0, 1.75, -long / 2, 0.1, 0.1, long, SPAR, FLAT);
     const top = tall * 0.68;
     sail(solid, F, 1.88, top, n, () => -0.12, (k) => -long * (1 - 0.22 * k), tint);
-    rod(solid, point(F, 0, top - 0.1, -0.1), point(F, 0.02, top + 1.1, -long * 0.8), 0.09, WOOD);
+    rod(solid, point(F, 0, top - 0.1, -0.1), point(F, 0.02, top + 1.1, -long * 0.8), 0.09, SPAR);
     /* The three-cornered piece that fills the slant, and the topsail over it. */
     for (let i = 0; i < 4; i++) {
       const k = (i + 0.5) / 4;
-      solid.box(sub(F, 0, 0, -0.12, 0.12), 0, top + k * 1.05, -long * (0.78 - 0.33 * (1 - k)), 0.05, 0.27, long * 0.66 * (1 - k), shade(tint + 0.06), FLAT);
+      solid.box(sub(F, 0, 0, -0.12, 0.12), 0, top + k * 1.05, -long * (0.78 - 0.33 * (1 - k)), 0.05, 0.27, long * 0.66 * (1 - k), shade(tint * 1.08), FLAT);
     }
     /* A strip along the spar binds the slant. */
     const S = sub(F, 0, 0, -0.12, 0.12);
-    plate(solid, point(S, 0, top - 0.42, -0.1), point(S, 0, top + 0.62, -long * 0.77), point(S, 0, top, 0), point(S, 0, top + 1.05, -long * 0.8), 0.07, shade(tint + 0.03));
+    plate(solid, point(S, 0, top - 0.42, -0.1), point(S, 0, top + 0.62, -long * 0.77), point(S, 0, top, 0), point(S, 0, top + 1.05, -long * 0.8), 0.07, shade(tint * 1.04));
     rod(solid, P(0, tall + 0.4, z), point(F, 0.02, top + 1.1, -long * 0.8), 0.025, STEEL);
     for (const s of [-1, 1]) {
       rod(solid, P(0, tall * 0.82, z), P(s * h.half(z), h.top(z), z - 0.35), 0.03, STEEL);
@@ -627,26 +559,26 @@ const schooner: Shape = (solid, glow) => {
       }
     }
   };
-  gaff(-0.6, 8.2, 3.5, 9, 0.8);
-  gaff(2, 7.4, 2.35, 8, 0.74);
+  gaff(-0.6, 8.2, 3.5, 9, cloth);
+  gaff(2, 7.4, 2.35, 8, cloth * 0.92);
   const jib = (z0: number, y0: number, y1: number, run: number, foot: number, n: number, tint: number) => {
     const slant = (k: number) => -run * k;
     const back = (k: number) => -foot - (run - foot) * k;
     sail(solid, sub(HOME, 0, 0, z0, 0.12), y0, y1, n, slant, back, tint, [slant, back]);
   };
-  jib(6.1, 2.25, 6.6, 3.9, 2.2, 9, 0.86);
-  jib(4.6, 1.95, 5.6, 2.5, 1.9, 7, 0.7);
+  jib(6.1, 2.25, 6.6, 3.9, 2.2, 9, cloth * 1.07);
+  jib(4.6, 1.95, 5.6, 2.5, 1.9, 7, cloth * 0.88);
   rod(solid, nose, P(0, 7.4, 2), 0.03, STEEL);
   rod(solid, P(0, 1.6, 4.55), P(0, 6.2, 2), 0.03, STEEL);
   rod(solid, P(0, 7.6, 2), P(0, 8.4, -0.6), 0.025, STEEL);
   solid.box(HOME, 0, 8.75, -0.9, 0.02, 0.24, 0.6, CREAM, FLAT);
   /* The wheel and the hand at it. */
   for (const a of [0, Math.PI / 4]) solid.box(tilt(HOME, 0, 1.35, -3.3, a), 0, 0, 0, 0.6, 0.6, 0.05 + a * 0.01, WOOD, FLAT);
-  sailor(solid, 0, 0.7, -3.75, PALE);
+  sailor(solid, 0, 0.7, -3.75, PALE, 1 / size);
   lamp(solid, glow, 0, h.top(-4.4) + 0.3, -4.4, 1.2);
   lamp(solid, glow, 0, 8.05, 2, 0.8);
   for (const s of [-1, 1]) lamp(solid, glow, s * 1.05, 1.8, 1.8, 0.8);
-  wake(solid, 9, 2.1, 0.9, h);
+  if (!moored) wake(solid, 9, 0.9, h);
 };
 
 /** A fireboat: a red one in life, dark here, with four water guns, a tower and a hose reel. */
@@ -687,7 +619,7 @@ const fireboat: Shape = (solid, glow) => {
     guard(solid, s * 1.2, -4.2, s * 1.22, -2.2, 0.82, 2, 0.5, CREAM);
   }
   tires(solid, h.half, 0.55, [-2.4, 0]);
-  wake(solid, 9, 2.6, 0.5, h);
+  wake(solid, 9, 0.5, h);
 };
 
 /** A narrowboat: long, thin and low, a row of small lit windows, pots of plants on the roof, and smoke pipe at the front. */
@@ -717,42 +649,60 @@ const narrow: Shape = (solid, glow) => {
   lamp(solid, glow, 0, 1.5, 3.9, 1.2);
   solid.box(HOME, 0, 1.05, 3.9, 0.06, 0.8, 0.06, TAR, FLAT);
   lamp(solid, glow, 0, h.top(-5) + 0.25, -5.1);
-  wake(solid, 10.4, 1.6, 0.7, h);
+  wake(solid, 10.4, 0.7, h);
 };
 
-/** A small tanker: round-topped tanks in a row under a walkway, pipes, a derrick for the hose, and a house at the stern. */
-const tanker: Shape = (solid, glow) => {
-  const h = hull(solid, { len: 11, beam: 2.8, free: 0.7, bow: 0.95, stern: 0.45, transom: 0.7, turn: 0.72, deck: 0.62, side: PALE, boot: DARK, cap: DARK, floor: STEEL, band: DARK, rake: 0.8 });
-  for (let k = 0; k < 4; k++) {
-    const z = 2.9 - k * 1.55;
-    /* A tank lying across the hull. Four slabs through one line make it round. */
-    for (let a = 0; a < 4; a++) solid.box(ramp(HOME, 0, 0.98, z, (a * Math.PI) / 4), 0, 0, 0, 2.3 - a * 0.02, 1.3, 0.54, k % 2 ? CREAM : PALE, FLAT);
-    for (const x of [-0.75, 0.75]) solid.box(HOME, x, 1.05, z, 0.1, 1.32, 1.36, STEEL, FLAT);
-    solid.box(HOME, 0.42, 1.72, z, 0.36, 0.2, 0.36, DARK);
-  }
-  /* The walkway over the tanks. */
-  solid.box(HOME, 0, 1.98, 0.6, 0.5, 0.06, 6.6, WOOD, FLAT);
-  for (let k = 0; k < 5; k++) solid.box(HOME, 0, 1.3, -2.5 + k * 1.55, 0.36, 1.32, 0.07, STEEL, FLAT);
-  guard(solid, -0.25, -2.6, -0.25, 3.8, 2, 6, 0.42, CREAM);
-  for (const x of [-1.2, 1.2]) rod(solid, P(x, 0.85, -2.6), P(x, 0.85, 4), 0.1, CREAM);
-  /* The derrick amidships. */
-  solid.box(HOME, -0.55, 2.7, 0.55, 0.13, 3.6, 0.13, DARK, FLAT);
-  rod(solid, P(-0.55, 2, 0.55), P(-0.35, 3.9, 2.9), 0.09, DARK);
-  rod(solid, P(-0.55, 4.4, 0.55), P(-0.35, 3.9, 2.9), 0.03, STEEL);
-  rod(solid, P(-0.35, 3.9, 2.9), P(-0.35, 2.4, 2.95), 0.05, TAR);
-  cabin(solid, glow, 0, 0.62, -4, 2.1, 1.2, 1.9, { fore: 2, side: 3, aft: 3, roof: DARK });
-  cabin(solid, glow, 0, 1.92, -3.8, 1.8, 1.05, 1.2, { fore: 4, side: 2, aft: 1, roof: DARK, high: 0.5, from: 0.36 });
-  post(solid, 0, 1.9, -4.75, 0.3, 1.6, DARK);
-  post(solid, 0, 2.9, -4.75, 0.33, 0.24, CREAM);
-  solid.box(HOME, 0, 3.7, -3.8, 0.07, 1.3, 0.07, TAR, FLAT);
-  lamp(solid, glow, 0, 4.4, -3.8);
-  solid.box(HOME, 0, h.top(4.6) + 0.5, 4.7, 0.07, 1.4, 0.07, TAR, FLAT);
-  lamp(solid, glow, 0, h.top(4.6) + 1.25, 4.7);
+/** A lantern boat: an open launch with a long awning on thin posts, bulbs strung along both its edges, and people at a table under it. */
+const lanterns: Shape = (solid, glow) => {
+  const h = hull(solid, { len: 8.6, beam: 2.3, free: 0.7, bow: 0.5, stern: 0.25, transom: 0.6, turn: 0.55, deck: 0.45, side: WOOD, boot: TAR, cap: CREAM, floor: DECK, rake: 0.9 });
+  /* The awning: a flat middle and two sides that slope down from it. */
+  solid.box(HOME, 0, 2.62, -0.4, 0.8, 0.05, 5.2, CREAM, FLAT);
   for (const s of [-1, 1]) {
-    lamp(solid, glow, s * 0.98, 2.2, -3.1, 0.75);
-    post(solid, s * 0.4, 0.8, 4.2, 0.1, 0.4, TAR);
+    solid.box(tilt(HOME, s * 0.74, 2.5, -0.4, -s * 0.34), 0, 0, 0, 0.74, 0.05, 5.2, PALE, FLAT);
+    solid.box(HOME, s * 1.08, 2.32, -0.4, 0.04, 0.14, 5.2, DARK, FLAT);
+    for (const z of [-2.8, -0.4, 2]) solid.box(HOME, s * 1, 1.4, z, 0.06, 1.9, 0.06, CREAM, FLAT);
+    for (let k = 0; k < 7; k++) glow.box(HOME, s * 1.1, 2.12 - (k % 2) * 0.05, -2.7 + k * 0.77, 0.14, 0.18, 0.14, WARM, FLAT);
+    solid.box(HOME, s * 0.76, 0.78, -0.4, 0.34, 0.08, 4.6, WOOD, FLAT);
   }
-  wake(solid, 11, 2.7, 1, h);
+  solid.box(HOME, 0, 1.02, -0.4, 0.5, 0.06, 3.8, CREAM, FLAT);
+  for (const z of [-1.8, 1]) solid.box(HOME, 0, 0.74, z, 0.1, 0.52, 0.3, DARK, FLAT);
+  /* Two candles on the table, and three people round it. */
+  for (const z of [-1.3, 0.5]) glow.box(HOME, 0, 1.14, z, 0.1, 0.18, 0.1, WARM, FLAT);
+  for (const [x, z, coat] of [[-0.72, -1.6, DARK], [0.72, -0.6, CREAM], [-0.72, 0.7, STEEL]] as const) {
+    solid.box(HOME, x, 1.1, z, 0.28, 0.58, 0.42, coat, FLAT);
+    solid.box(HOME, x, 1.52, z, 0.22, 0.24, 0.22, PALE, FLAT);
+  }
+  sailor(solid, 0.2, 0.45, -3.5, CREAM);
+  lamp(solid, glow, 0, h.top(4) + 0.5, 3.8, 1.1);
+  solid.box(HOME, 0, h.top(4) + 0.1, 3.8, 0.05, 0.7, 0.05, TAR, FLAT);
+  wake(solid, 8.6, 0.9, h);
+};
+
+/**
+ * The same vessel, larger, or turned on its keel, or both. A big ship is a small
+ * one drawn to a larger scale. The turn is for a vessel at anchor: the scene
+ * points a mover the way it goes, and one that goes nowhere has to be built
+ * facing the way it lies.
+ */
+const drawn = (shape: Shape, size: number, turn = 0): Shape => (solid, glow) => {
+  const to = sub(HOME, 0, 0, 0, turn);
+  /* HOME's z runs toward -z in the world, so a direction's part along it is -z. */
+  const way = (v: THREE.Vector3) => new THREE.Vector3().addScaledVector(to.x, v.x).addScaledVector(to.y, v.y).addScaledVector(to.z, -v.z);
+  const pen = (b: Build) => ({ box: (f: Frame, x: number, y: number, z: number, w: number, h: number, d: number, color: string, kind?: number, seed?: number) => b.box({ o: way(f.o).multiplyScalar(size), x: way(f.x), y: way(f.y), z: way(f.z) }, x * size, y * size, z * size, w * size, h * size, d * size, color, kind, seed) }) as Build;
+  shape(pen(solid), pen(glow));
+};
+
+/** Lamps strung over a tall ship at anchor, from the stern up over both mastheads and down to the bowsprit. */
+const dressed = (shape: Shape): Shape => (solid, glow) => {
+  shape(solid, glow);
+  const line = [P(0, 1.9, -4.5), P(0, 9.1, -0.6), P(0, 8.2, 2), P(0, 2.4, 6.3)];
+  const n = [9, 3, 8];
+  for (let i = 0; i < 3; i++) {
+    for (let k = 0; k < n[i]!; k++) {
+      const p = line[i]!.clone().lerp(line[i + 1]!, k / n[i]!);
+      glow.box({ ...HOME, o: p }, 0, 0, 0, 0.11, 0.13, 0.11, WARM, FLAT);
+    }
+  }
 };
 
 /* ------------------------------------------------------------- where they go */
@@ -805,30 +755,25 @@ class Course {
   }
 }
 
-/** Half a circle across a lane, from the side a boat goes away on to the side it comes back on, or the other way round. */
-const round = (d: number, mid: number, r: number, way: 1 | -1): [number, number][] => [0.25, 0.5, 0.75].map((k) => [d + way * r * Math.sin(k * Math.PI), mid + way * r * Math.cos(k * Math.PI)]);
-
 /**
- * A course up one side of a lane and back down the other. Boats keep to the
- * right, so they go away on the side with the larger `out`. `lane` gives the two
- * sides at a distance along, since a few places come out into the lane and the
- * boats must stand off from them. `far` is how it turns at the far end.
+ * A course up one side of a lane and back down the other, `mid` being its middle.
+ * Boats keep to the right, so they go away on the side with the larger `out`. At
+ * each end the boat swings wide of the lane before it comes about, as a long
+ * boat has to.
  */
-function there(d0: number, d1: number, lane: (d: number) => [number, number], far?: [number, number][]) {
+function lane(d0: number, d1: number, mid: number) {
   const marks: [number, number][] = [];
-  const step = (d1 - d0) / Math.round((d1 - d0) / 9);
-  for (let d = d0; d <= d1 + 0.01; d += step) marks.push([d, lane(d)[1]]);
-  const turn = (d: number, way: 1 | -1) => {
-    const [a, b] = lane(d);
-    return round(d, (a + b) / 2, (b - a) / 2, way);
+  const steps = Math.round((d1 - d0) / 9);
+  const straight = (side: number, from: number, to: number) => {
+    for (let i = 0; i <= steps; i++) marks.push([from + ((to - from) * i) / steps, mid + side * 2.95]);
   };
-  marks.push(...(far ?? turn(d1, 1)));
-  for (let d = d1; d >= d0 - 0.01; d -= step) marks.push([d, lane(d)[0]]);
-  marks.push(...turn(d0, -1));
+  const bulb: [number, number][] = [[7, 4.6], [13, 6.2], [19, 4.8], [21.6, 0], [19, -4.8], [13, -6.2], [7, -4.6]];
+  straight(1, d0, d1);
+  marks.push(...bulb.map(([along, out]): [number, number] => [d1 + along, mid + out]));
+  straight(-1, d1, d0);
+  marks.push(...bulb.map(([along, out]): [number, number] => [d0 - along, mid - out]));
   return new Course(marks);
 }
-
-const ease = (x: number, a: number, b: number) => THREE.MathUtils.smoothstep(x, a, b);
 
 /** What marks a lane: a float with a tower on it, a can, or a cone, each with a lamp on top. */
 function buoy(solid: Build, glow: Build, f: Frame, kind: number, body: string, band: string) {
@@ -842,7 +787,7 @@ function buoy(solid: Build, glow: Build, f: Frame, kind: number, body: string, b
       rod(solid, point(f, s * 0.42, 0.4, 0), point(f, s * 0.1, 1.8, 0), 0.09, band);
       rod(solid, point(f, 0, 0.4, s * 0.42), point(f, 0, 1.8, s * 0.1), 0.09, band);
     }
-    solid.box(f, 0, 1.3, 0, 0.5, 0.42, 0.5, body, FLAT);
+    solid.box(f, 0, 1.05, 0, 0.62, 0.07, 0.62, band, FLAT);
   } else if (kind === 1) {
     eight(0.45, 0.42, 1.3, body);
     eight(0.72, 0.445, 0.28, band);
@@ -858,40 +803,23 @@ function buoy(solid: Build, glow: Build, f: Frame, kind: number, body: string, b
 
 export function harbor(site: Site) {
   const { solid, glow } = site;
-  const swell = (t: number, k: number) => 0.03 * Math.sin(t * (0.9 + (k % 4) * 0.07) + k * 1.7) + 0.01 * Math.sin(t * 1.7 + k);
+  /* The water itself is flat, so a boat only stirs. Any more and its wake would sink or stand up out of it. */
+  const swell = (t: number, k: number) => 0.009 * Math.sin(t * (0.9 + (k % 4) * 0.07) + k * 1.7) + 0.003 * Math.sin(t * 1.7 + k);
 
   /*
-   * Seven courses, none of which touches another. All the boats on a course go at
-   * one speed, so none ever catches the one ahead.
-   * Each course is short and lies where the ride can see the water between the
-   * places, so a boat that sails out of view is soon back in it.
-   * On the left the ice at Glacwell comes out into the lane, and on the right a
-   * pier of the bridge behind Dumbo does, so no course runs there.
+   * Three rings and one lane, none of which touches another. All the boats on a
+   * course go at one speed, so none ever catches the one ahead. Each course is
+   * short, and laid where the ride has a clear line to the water. A crossing
+   * under the rail keeps to the middle of the gap between two rows of piles.
    */
-  const leftStart = there(28, 140, () => [-38, -32.1]);
-  const leftDumbo = there(170, 262, (d) => {
-    const k = ease(d, 160, 186);
-    return [-38.5, -31.6 - 1.2 * k];
-  });
-  const leftFar = there(336, 484, (d) => {
-    /* The left shore has a wharf that comes out here too. */
-    const wharf = ease(d, 376, 394) * (1 - ease(d, 414, 432));
-    return [-37.9 + 1.5 * wharf, -31.6];
-  });
-  /* This one runs out past the end of the line, down the open water under the sun, where the last stop looks. */
-  const sunset = there(512, 594, (d) => {
-    const k = ease(d, 548, 582);
-    return [-37.9 - 12 * k, -31.6 - 11 * k];
-  });
-  const rightNear = there(64, 172, () => [32.1, 38]);
-  const rightSide = (d: number): [number, number] => {
-    const k = ease(d, 258, 276) * (1 - ease(d, 326, 344));
-    /* The wharf on the right shore comes out here, so boats on that side hold in a little. */
-    const wharf = ease(d, 334, 352) * (1 - ease(d, 394, 412));
-    return [31.9 + 2.9 * k, 38.5 + 1.1 * k - 1.9 * wharf];
-  };
-  const rightMiddle = there(262, 388, rightSide);
-  const rightEnd = there(404, 512, rightSide, [[521, 37], [531, 33], [541, 26], [547, 17], [544, 9], [537, 8], [530, 15], [522, 25]]);
+  /* Under the open rail just before Cinch, and back under the Cinch deck. The first stop sees both, and Cinch sees the second. */
+  const cinchRing = new Course([[113, -13], [113, 0], [113, 13], [110, 20], [102, 24.4], [92, 24.4], [82, 23.6], [75, 18.5], [72, 10], [72, 0], [72, -10], [75, -18.5], [82, -23.6], [92, -24.4], [102, -24.4], [110, -20]]);
+  /* Close in past the end of the line, across the light under the sun. The last stop sees the sails over its card. They are pale, so they catch the sun and read as canvas: dark ones were two slabs in front of it. */
+  const sunRing = new Course([[533, -4], [532, -13], [533, -24], [537, -32], [545, -36], [554, -35], [560, -27], [561, -15], [558, -4], [550, 2], [540, 2]]);
+  /* The open water right of the rail before King & Company. The run out of the hoops looks down on it, past the last row of piles. */
+  const kingRing = new Course([[410, 14.5], [418, 13], [428, 14], [437, 16.5], [442, 22.5], [438, 28.5], [429, 31], [418, 30.5], [410, 27.5], [406.5, 20.5]]);
+  /* The lane left of Cinch, with room at the ends for a long boat to come about. */
+  const leftLane = lane(132, 142, -33.2);
 
   /** Puts a vessel on a course, starting at a place on it. */
   let n = 0;
@@ -902,29 +830,37 @@ export function harbor(site: Site) {
       on.put(s0 + t * speed, to).y += swell(t, k);
     });
   };
-  /* The first view takes in the left lane from 40 units on, over the top of the scoreboard, so the sloop with its tall sail is there. */
-  launch(sloop, leftStart, 60, -38, 2.4);
-  launch(tow, leftStart, 54, -32, 2.4);
-  launch(fisher, leftStart, 124, -38, 2.4);
-  launch(ferry, rightNear, 100, 31, 3);
-  launch(rower, rightNear, 84, 38, 3);
-  launch(fireboat, leftDumbo, 190, -33, 3);
-  launch(coaster, leftFar, 352, -38, 2.8);
-  launch(tanker, leftFar, 420, -32, 2.8);
-  launch(schooner, sunset, 552, -33, 2.6);
-  launch(pilot, sunset, 566, -45, 2.6);
-  launch(taxi, rightEnd, 440, 38, 3);
-  launch(narrow, rightMiddle, 370, 32, 3);
-  /* The dredger stands on its legs off the corner of Dumbo and does not sail. Only the swell moves it. */
-  const pit = spot(197, 35.5).p;
-  site.mover(dredger, (t, to) => {
-    to.copy(pit).y += swell(t, 9) * 0.4;
-  });
+  /** Leaves a vessel at anchor, turned `turn` to the right of straight ahead. Only the swell moves it. */
+  const anchor = (shape: Shape, d: number, out: number, turn: number, size = 1) => {
+    const { p } = spot(d, out);
+    const k = n++;
+    site.mover(drawn(shape, size, turn), (t, to) => {
+      to.copy(p).y += swell(t, k) * 0.4;
+    });
+  };
+  launch(ferry, cinchRing, 113, -9, 2.8);
+  launch(lanterns, cinchRing, 92, 24.4, 2.8);
+  launch(fireboat, cinchRing, 72, 0, 2.8);
+  launch(narrow, cinchRing, 92, -24.4, 2.8);
+  launch(sloop(), leftLane, 138, -31.7, 2.2);
+  launch(tow, leftLane, 118, -37.3, 2.2);
+  launch(pilot, kingRing, 418, 13, 2);
+  launch(fisher, kingRing, 442, 22.5, 2);
+  launch(taxi, kingRing, 414, 29.5, 2);
+  launch(drawn(schooner(0.6, 2), 2), sunRing, 532, -13, 1.2);
+  /* The dredger stands on its legs left of the open rail, its boom out over the water, where the run down to Cinch looks. */
+  anchor(dredger, 90, -34, 1);
+  /* Three tall ships at anchor, each in a gap that a stop looks through. A visitor may rest at a stop for as long as he likes, so these stay put. */
+  anchor(dressed(schooner(0.82, 2, true)), 66, -31.5, Math.PI / 2, 2);
+  anchor(sloop(1.5, true), 190, 28.3, 0.7, 1.5);
+  anchor(sloop(1.5, true), 474, -33, Math.PI / 2, 1.5);
 
   /*
-   * The buoys. Both edges of both lanes are marked every 25 units, the outer edge
-   * half a step behind the inner one. Each lane has a light right edge and a
-   * dark left edge. None is laid where the ice, a wharf or the bridge has taken the water.
+   * The buoys. Two lines of them run down each side of the ride, every 25 units
+   * where most of the boats are, and every 50 further on. The outer line is half
+   * a step behind the inner one. Each side has a light right edge and a dark left edge. None is laid where
+   * the ice, a wharf or the bridge has taken the water, nor where a boat sails
+   * or lies at anchor.
    */
   const paint = (d: number) => stops[Math.min(stops.length - 1, Math.max(0, Math.round((d / LEN) * (stops.length - 1))))]!;
   const taken = (d: number, out: number) => (Math.abs(out) < 35 ? (d > 160 && d < 350) || (out < 0 && d > 490 && d < 505) : (out > 0 && ((d > 226 && d < 338) || (d > 358 && d < 394))) || (out < 0 && ((d > 104 && d < 130) || (d > 248 && d < 275) || (d > 326 && d < 340) || (d > 355 && d < 364) || (d > 476 && d < 512))));
@@ -932,7 +868,7 @@ export function harbor(site: Site) {
     const outer = Math.abs(out) > 35;
     for (let i = 0; i < 23; i++) {
       const d = -28 + i * 25 + (outer ? 12.5 : 0);
-      if (d > 516 || taken(d, out)) continue;
+      if (d > 516 || taken(d, out) || (d > 180 && i % 2) || (out < 0 ? [97, 122, 134.5, 147, 159.5] : [184.5, 422]).includes(d)) continue;
       const c = paint(d);
       const light = outer === out > 0;
       buoy(solid, glow, moor(d, out, i * 0.7), i % 3 === (outer ? 1 : 0) ? 0 : light ? 2 : 1, light ? mix(c.horizon, c.accent, 0.45) : mix(c.top, c.horizon, 0.35), light ? mix(c.top, c.deep, 0.5) : CREAM);
@@ -949,33 +885,44 @@ export function harbor(site: Site) {
     for (const s of [-1, 1]) solid.box(f, s * 0.13, 0.66, 0, 0.06, 0.34, 0.06, INK, FLAT);
     solid.box(f, 0, 0.84, 0, 0.32, 0.06, 0.06, INK, FLAT);
   }
-  wreck(solid, glow, moor(117, -41.7, 0), paint(117));
+  wreck(solid, glow, moor(40, -35.5, 0.35), paint(40));
 }
 
-/** An old boat gone down at the edge of the lane: its ribs, a piece of its bow, a leaning mast, and the lit cage that warns the others off. */
+/** An old boat gone down beside the lane: its sides, broken along the top and half under, the ribs that stand out of them, its bow, a leaning mast, and the lit cage that warns the others off. */
 function wreck(solid: Build, glow: Build, f: Frame, c: (typeof stops)[number]) {
-  const wood = mix(c.top, c.horizon, 0.3);
-  const pale = mix(c.top, c.horizon, 0.55);
+  /* Wet timber: nearly the color of the water it lies in, and a shade lighter where it has dried. */
+  const damp = mix(c.deep, c.top, 0.6);
+  const wet = mix(damp, CREAM, 0.035);
+  const wood = mix(damp, CREAM, 0.07);
+  const dry = mix(damp, CREAM, 0.14);
   const lie = tilt(f, 0, 0, 0, 0.16);
-  for (let k = 0; k < 8; k++) {
-    const z = -4.2 + k * 0.95;
-    const wide = 0.82 - Math.abs(k - 3) * 0.09;
-    for (const s of [-1, 1]) {
-      const tall = [1.5, 0.9, 1.7, 1.2, 0.7, 1.8, 1.4, 1.9][(k + (s > 0 ? 3 : 0)) % 8]!;
-      rod(solid, point(lie, s * wide * 0.7, -0.6, z), point(lie, s * wide, tall * 0.55, z), 0.17, wood);
-      rod(solid, point(lie, s * wide, tall * 0.55 - 0.05, z), point(lie, s * wide * 0.92, tall, z), 0.14, pale);
+  /* The outline of the hull at five places from the stern to the stem: how far along, and half its width. */
+  const shape = [[-4.6, 0.95], [-2.6, 1.3], [0, 1.4], [2.2, 1.05], [3.7, 0.06]] as const;
+  const high = [[0.95, 0.5, 1.05, 1.35], [0.7, 1.1, 0.45, 1.3]] as const;
+  for (const s of [-1, 1]) {
+    for (let i = 0; i < 4; i++) {
+      const [[a, wa], [b, wb]] = [shape[i]!, shape[i + 1]!];
+      const top = high[s < 0 ? 0 : 1][i]!;
+      /* Two boards to a stretch, one lapped over the other. The upper one is broken off at its own height. */
+      plate(solid, point(lie, s * wa * 0.8, -0.8, a), point(lie, s * wb * 0.8, -0.8, b), point(lie, s * wa, 0.3, a), point(lie, s * wb, 0.3, b), 0.12, wet);
+      plate(solid, point(lie, s * (wa + 0.05), 0.24, a), point(lie, s * (wb + 0.05), 0.24, b), point(lie, s * (wa + 0.12), top, a), point(lie, s * (wb + 0.12), top + 0.1, b), 0.1, i % 2 ? wood : wet);
+    }
+    /* The ribs, inside the boards. */
+    for (let k = 0; k < 6; k++) {
+      const z = -4.1 + k * 1.1;
+      const wide = 1.22 - Math.abs(k - 3.4) * 0.13;
+      const tall = [1.5, 0.9, 1.8, 1.2, 1.6, 2][(k + (s > 0 ? 3 : 0)) % 6]!;
+      rod(solid, point(lie, s * wide * 0.75, -0.6, z), point(lie, s * wide, tall, z), 0.16, k % 2 ? wood : dry);
     }
   }
-  /* A few boards still hold to the ribs. */
-  for (const [s, y, a, b] of [[-1, 0.35, -4.3, -0.6], [-1, 0.68, -2.5, 1.1], [1, 0.3, -1.5, 2.6], [1, 0.6, 0.4, 2.7]] as const) rod(solid, point(lie, s * 0.98, y, a), point(lie, s * 0.9, y + 0.08, b), 0.24, wood);
-  /* The bow stands clear of the water. */
-  rod(solid, point(lie, 0, -0.6, 3), point(lie, 0, 2.7, 4.5), 0.24, pale);
-  for (const s of [-1, 1]) for (let k = 0; k < 4; k++) rod(solid, point(lie, s * 0.8, 0.1 + k * 0.42, 2.4), point(lie, s * 0.06, 0.45 + k * 0.5, 3.45 + k * 0.24), 0.3, k % 2 ? wood : pale);
-  /* The mast, its yard hanging by one end, and a loose stay. */
-  const top = point(lie, 0.2, 6.2, -2.6);
-  rod(solid, point(lie, 0, -0.6, -0.4), top, 0.2, wood);
-  rod(solid, point(lie, -0.55, 4.9, -2), point(lie, 0.75, 3.5, -1.9), 0.11, wood);
-  rod(solid, top, point(lie, 0, 2.5, 4.4), 0.03, pale);
-  rod(solid, top, point(lie, -0.8, 0.4, -4.2), 0.03, pale);
+  /* A beam across, and what is left of the deck forward. */
+  rod(solid, point(lie, -1.3, 0.5, -1.3), point(lie, 1.3, 0.5, -1.3), 0.2, wood);
+  solid.box(lie, 0, 0.62, 1.7, 1.9, 0.1, 1.5, wood);
+  solid.box(lie, 0, 0.62, 2.9, 0.9, 0.1, 0.9, wood);
+  /* The stem stands clear of the water, and the mast leans back from the deck with its yard hanging by one end. */
+  rod(solid, point(lie, 0, -0.6, 3.5), point(lie, 0, 2.5, 4.3), 0.24, dry);
+  const top = point(lie, 0.2, 5.6, -2.2);
+  rod(solid, point(lie, 0, -0.6, 0), top, 0.22, wood);
+  rod(solid, point(lie, -0.55, 4.4, -1.6), point(lie, 0.75, 3.1, -1.5), 0.12, wood);
   buoy(solid, glow, sub(f, 0.1, 0, 7), 0, mix(c.horizon, c.accent, 0.45), mix(c.top, c.deep, 0.5));
 }

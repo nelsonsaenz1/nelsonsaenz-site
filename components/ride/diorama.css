@@ -1,8 +1,8 @@
 /* A place from the ride, shown on its own as a model to turn. The colors are the level's own, the same values as `.ride[data-stop]` in app/globals.css. */
-.dio { padding-bottom: clamp(3rem, 6vw, 5rem); }
-.dio[data-place="cinch"] { --tint: #4a1a1d; --glow: #cbbba5; }
-.dio[data-place="metaortho"] { --tint: #0a2633; --glow: #4a9bc0; }
-.dio[data-place="dumbo"] { --tint: #131a55; --glow: #4d6dff; }
+.dio { --ink: color-mix(in oklab, var(--tint) 62%, #000); padding-bottom: clamp(3rem, 6vw, 5rem); }
+.dio[data-place="cinch"] { --tint: #4a1a1d; --glow: #cbbba5; --hue: #f0e2cc; }
+.dio[data-place="metaortho"] { --tint: #0a2633; --glow: #4a9bc0; --hue: #8fd0ee; }
+.dio[data-place="dumbo"] { --tint: #131a55; --glow: #4d6dff; --hue: #c5d0ff; }
 
 /* The frame has its final size from the first paint, so nothing jumps when the model arrives. */
 .dio-stage {
@@ -14,10 +14,52 @@
 .dio-view { position: absolute; inset: 0; touch-action: pan-y; cursor: grab; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 .dio-view[data-held="true"] { cursor: grabbing; }
 .dio-view:focus-visible { outline-offset: -6px; }
-.dio-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 500ms steps(6); }
+.dio-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 400ms steps(6); }
 .dio-canvas[data-ready="true"] { opacity: 1; }
 /* The canvas must not take touches for itself, or the page could not scroll from it. */
 .dio-canvas, .dio-canvas * { pointer-events: none; }
+
+/* The level's sky: its low sun, cut by bars as it is on the ride, and a few stars. */
+.dio-sky { position: absolute; inset: 0; pointer-events: none; }
+.dio-sky::before {
+  content: ""; position: absolute; left: 38%; top: 11%; height: 58%; aspect-ratio: 1; translate: -50% 0; border-radius: 50%; background: var(--hue); opacity: 0.3;
+  mask: linear-gradient(#000 0 52%, #0000 52% 53.5%, #000 53.5% 62%, #0000 62% 64.5%, #000 64.5% 72%, #0000 72% 75.5%, #000 75.5% 82%, #0000 82% 86.5%, #000 86.5% 92%, #0000 92%);
+}
+.dio-sky::after {
+  content: ""; position: absolute; inset: 0 0 45%; opacity: 0.75;
+  background:
+    radial-gradient(1.5px 1.5px at 8% 22%, var(--hue) 98%, #0000), radial-gradient(1px 1px at 17% 58%, var(--hue) 98%, #0000), radial-gradient(1.5px 1.5px at 24% 12%, var(--hue) 98%, #0000),
+    radial-gradient(1px 1px at 31% 39%, var(--hue) 98%, #0000), radial-gradient(1px 1px at 69% 15%, var(--hue) 98%, #0000), radial-gradient(1.5px 1.5px at 78% 44%, var(--hue) 98%, #0000),
+    radial-gradient(1px 1px at 86% 20%, var(--hue) 98%, #0000), radial-gradient(1.5px 1.5px at 94% 66%, var(--hue) 98%, #0000), radial-gradient(1px 1px at 90% 8%, var(--hue) 98%, #0000);
+}
+/* A line drawing keeps the place of the model until it is built. */
+.dio-sketch { position: absolute; inset: 0; width: 100%; height: 100%; padding: 6%; pointer-events: none; transition: opacity 500ms steps(6); }
+.dio-sketch path { fill: none; stroke: var(--hue); stroke-width: 1.25; opacity: 0.7; }
+.dio-stage[data-ready="true"] .dio-sketch { opacity: 0; }
+
+/* The pins. The scene moves each one with its spot, so nothing here sets where they are. The layer lets every touch through but those on a pin. */
+.dio-pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
+.dio-pins svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.dio-pins line { stroke: var(--text); stroke-width: 1.5; opacity: 0; transition: opacity 160ms steps(3); }
+.dio-pins line[data-on="true"] { opacity: 0.85; }
+.dio-dot { position: absolute; left: -0.75rem; top: -0.75rem; width: 1.5rem; height: 1.5rem; opacity: 0; cursor: pointer; transition: opacity 160ms steps(3); }
+.dio-dot::before { content: ""; position: absolute; inset: 0.5rem; background: var(--accent); outline: 2px solid var(--ink); }
+.dio-dot[data-picked="true"]::before { inset: 0.4rem; background: var(--ink); outline-color: var(--accent); }
+.dio-dot[data-on="true"] { opacity: 1; pointer-events: auto; }
+.dio-pin {
+  position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 0.5rem; min-height: 2rem; padding: 0.3rem 0.6rem; white-space: nowrap; cursor: pointer; opacity: 0;
+  background: var(--ink); border: 1.5px solid var(--text); color: var(--text);
+  font-family: var(--font-pixel); font-size: 0.75rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; transition: opacity 160ms steps(3), background-color 90ms steps(2);
+}
+/* A finger gets more room than the plate shows. */
+.dio-pin::after { content: ""; position: absolute; inset: -0.4rem -0.25rem; }
+.dio-pin b { font-weight: 500; font-size: 1.1875rem; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--accent); }
+.dio-pin[data-on="true"] { opacity: 1; pointer-events: auto; }
+/* One whose spot is behind the model is still there for the Tab key, and shows itself then. */
+.dio-pin:focus-visible { opacity: 1; z-index: 1; }
+.dio-pin:hover { background: var(--raise); }
+.dio-pin[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--bg); }
+.dio-pin[aria-pressed="true"] b { color: var(--bg); }
 
 /* The same button the screen recordings have. */
 .dio-pause {
@@ -34,5 +76,11 @@
 
 @media (max-width: 48rem) {
   .dio-stage { aspect-ratio: 4 / 5; }
+  /* Only the numbers, so the plates leave the model in view. The words come with the one that is picked. */
+  .dio-pin { gap: 0.4rem; min-height: 1.75rem; padding: 0.25rem 0.4rem; font-size: 0.6875rem; letter-spacing: 0.02em; }
+  .dio-pin::after { inset: -0.5rem -0.25rem; }
+  .dio-pin b { font-size: 1rem; }
+  .dio-pin:not([aria-pressed="true"]):not(:focus-visible) span { display: none; }
+  .dio-sky::before { height: auto; width: 74%; left: 50%; top: 24%; }
 }
 @media (prefers-reduced-motion: reduce) { .dio-pause { display: none; } }

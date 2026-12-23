@@ -80,12 +80,62 @@ const light = (site: Site, P: Frame, x: number, y: number, w: number, h: number,
   site.solid.box(P, x, y, -0.1, 0.1, h, 0.08, t.iron, FLAT);
   site.solid.box(P, x, y + h * 0.14, -0.11, w, 0.1, 0.08, t.iron, FLAT);
 };
-/** A hipped roof made of courses, each smaller than the one below. */
-const hipped = (b: Build, F: Frame, y: number, w: number, d: number, h: number, n: number, color: string, alt = color) => {
+/** A hipped roof with four true slopes. Each slope is laid in lapped courses, the corners are capped, and a board closes it underneath. */
+const hipped = (b: Build, F: Frame, y: number, w: number, d: number, h: number, n: number, color: string, alt = color, trim = alt) => {
+  const run = Math.min(w, d) * 0.47;
+  const pitch = Math.atan2(h, run);
+  const long = Math.hypot(run, h) / n + 0.08;
+  b.box(F, 0, y + 0.02, 0, w - 0.06, 0.14, d - 0.06, trim);
   for (let k = 0; k < n; k++) {
-    const s = (k / n) * Math.min(w, d) * 0.94;
-    b.box(F, 0, y + ((k + 0.5) * h) / n, 0, w - s, h / n + 0.02, d - s, k % 2 ? alt : color, PLAIN);
+    const u = (k + 0.5) / n;
+    const c = k % 2 ? alt : color;
+    /* Its ends stop a little short of the corner at the top, so they stay under the cap. */
+    const v = u + 0.1 / n;
+    /* A course lies a little flatter than the slope, so its lower edge stands proud of the one below. */
+    for (const s of [-1, 1]) {
+      b.box(ramp(F, 0, y + u * h, s * (d / 2 - run * u), s * (pitch - 0.05)), 0, 0, 0, w - 2 * run * v, 0.12, long, c);
+      b.box(tilt(F, s * (w / 2 - run * u), y + u * h, 0, -s * (pitch - 0.05)), 0, 0, 0, long, 0.12, d - 2 * run * v, c);
+    }
   }
+  /* A cap is a flat board down each hip, as wide as one course steps in, so the square ends of the courses finish under it. */
+  const cap = Math.max(0.2, (h / n) * 0.36);
+  const wide = Math.min(0.85, Math.max(cap, (run / n) * 0.8));
+  const hip = Math.hypot(run * Math.SQRT2, h) + 0.1;
+  for (let k = 0; k < 4; k++) {
+    const [p, q] = [k % 2 ? 1 : -1, k > 1 ? 1 : -1];
+    const C = sub(F, p * (w / 2 - run / 2), y + h / 2, q * (d / 2 - run / 2), Math.atan2(-p, -q));
+    b.box(ramp(C, 0, 0, 0, -Math.atan2(h, run * Math.SQRT2)), 0, 0.09, 0, wide, 0.2, hip, trim, FLAT);
+  }
+  b.box(F, 0, y + h + 0.06, 0, w - 2 * run + cap, cap, d - 2 * run + cap, trim, FLAT);
+};
+/** One tier of a round wall or roof that narrows as it rises: flat staves set edge to edge, each leaning in. */
+const staves = (b: Build, F: Frame, y0: number, r0: number, y1: number, r1: number, n: number, color: (k: number) => string, kind = FLAT) => {
+  const lean = Math.atan2(r0 - r1, y1 - y0);
+  for (let k = 0; k < n; k++) b.box(tilt(spoke(F, (k / n) * Math.PI * 2), (r0 + r1) / 2, (y0 + y1) / 2, 0, lean), -0.12, 0, 0, 0.24, Math.hypot(r0 - r1, y1 - y0) + 0.03, 2 * Math.max(r0, r1) * Math.tan(Math.PI / n), color(k), kind);
+};
+/** The same, for a tier that narrows fast. Each side is two boards, one laid along each of its slanting edges, so no corner sticks out past the next side. */
+const gores = (b: Build, F: Frame, y0: number, r0: number, y1: number, r1: number, n: number, color: (k: number) => string) => {
+  const wide = Math.tan(Math.PI / n);
+  const long = Math.hypot(r0 - r1, y1 - y0);
+  const slant = Math.atan2((r0 - r1) * wide, long);
+  for (let k = 0; k < n; k++) {
+    const P = tilt(spoke(F, (k / n) * Math.PI * 2), (r0 + r1) / 2, (y0 + y1) / 2, 0, Math.atan2(r0 - r1, y1 - y0));
+    for (const s of [-1, 1]) b.box(ramp(P, 0, 0, (s * (r0 + r1) * wide) / 2, -s * slant), -0.1, 0, (-s * (r0 * wide + 0.03)) / 2, 0.2, long / Math.cos(slant), r0 * wide + 0.03, color(k), FLAT);
+  }
+};
+/** A pitched roof over a hut: a square stood on its corner fills both gables, two slopes lie on it, and a cap runs along the ridge. `y` is the top of the walls. */
+const gabled = (b: Build, F: Frame, y: number, w: number, d: number, wall: string, roof: string, trim: string) => {
+  const half = w / 2 + 0.28;
+  b.box(tilt(F, 0, y, 0, HALF / 2), 0, 0, 0, w / Math.SQRT2 - 0.04, w / Math.SQRT2 - 0.04, d - 0.06, wall, FLAT);
+  for (const s of [-1, 1]) b.box(tilt(F, (s * half) / 2, y + w / 2 - half / 2 + 0.07, 0, -s * (HALF / 2)), 0, 0, 0, half * Math.SQRT2, 0.12, d + 0.6, roof);
+  b.box(F, 0, y + w / 2 + 0.13, 0, 0.2, 0.14, d + 0.68, trim, FLAT);
+};
+/** The trim on one gable of such a hut: a bargeboard down each slope and a finial where they meet. `s` is which end. */
+const barge = (b: Build, F: Frame, y: number, w: number, d: number, s: number, color: string) => {
+  const half = w / 2 + 0.28;
+  const z = s * (d / 2 + 0.33);
+  for (const e of [-1, 1]) b.box(tilt(F, (e * half) / 2, y + w / 2 - half / 2 - 0.05, z + e * 0.012, -e * (HALF / 2)), 0, 0, 0, half * Math.SQRT2 + 0.06, 0.3, 0.1, color, FLAT);
+  b.box(F, 0, y + w / 2 + 0.2, z + s * 0.05, 0.14, 1.1, 0.14, color, FLAT);
 };
 /** A timber pier on rows of braced piles. x runs across it and z along it. */
 const jetty = (site: Site, F: Frame, w: number, len: number, top: number, t: Tint, step = 5) => {
@@ -112,16 +162,15 @@ function wheel(site: Site, F: Frame, R: number, t: Tint) {
   const W = 1.5;
   const at = (a: number, r: number, z: number): Spot => [Math.cos(a) * r, H + Math.sin(a) * r, z];
   for (const z of [-W, W]) {
-    for (const [r, n, th] of [[R, N, 0.42], [R - 2, N, 0.26], [R * 0.42, 16, 0.24]] as const)
+    for (const [r, n, th] of [[R, N, 0.42], [R - 2, N, 0.26], [R * 0.42, 12, 0.22]] as const)
       for (let k = 0; k < n; k++) bar(solid, F, at((k / n) * Math.PI * 2, r, z), at(((k + 1) / n) * Math.PI * 2, r, z), th, th > 0.3 ? t.pale : t.paint);
     /* The rim is a lattice: a zigzag between its two rings. */
     for (let k = 0; k < N; k++) bar(solid, F, at((k / N) * Math.PI * 2, k % 2 ? R : R - 2, z), at(((k + 1) / N) * Math.PI * 2, k % 2 ? R - 2 : R, z), 0.16, t.paint);
     for (let k = 0; k < 16; k++) bar(solid, F, at((k / 16) * Math.PI * 2, 1.2, z * 0.7), at((k / 16) * Math.PI * 2, R - 2, z), 0.24, t.pale);
-    /* Bulbs round the rim, round the small ring, and along every third spoke. */
-    for (let k = 0; k < 48; k++) glow.box(F, ...at((k / 48) * Math.PI * 2, R + 0.05, z * 1.26), 0.5, 0.5, 0.2, k % 3 ? WARM : t.bright, FLAT);
+    /* Bulbs round the rim, and along every fourth spoke. */
+    for (let k = 0; k < 32; k++) glow.box(F, ...at(((k + 0.5) / 32) * Math.PI * 2, R + 0.05, z * 1.26), 0.42, 0.42, 0.2, k % 3 ? WARM : t.bright, FLAT);
     for (let k = 0; k < 16; k++) {
       const a = (k / 16) * Math.PI * 2;
-      if (k % 2) glow.box(F, ...at(a, R * 0.42, z * 1.16), 0.4, 0.4, 0.2, t.bright, FLAT);
       if (k % 4 === 0) for (let j = 1; j < 5; j++) glow.box(F, ...at(a, R * 0.42 + (j * (R * 0.58 - 2)) / 5, z * 1.16), 0.3, 0.3, 0.2, WARM, FLAT);
     }
   }
@@ -143,67 +192,83 @@ function wheel(site: Site, F: Frame, R: number, t: Tint) {
     round(solid, A, s * 3.3, 1.7, 0.4, t.paint, 5);
     round(glow, A, s * 3.55, 0.9, 0.2, t.bright, 5);
   }
-  /* Two A-frames carry it, one on each side, tied across at three heights. */
+  /* Two A-frames carry it, one on each side, tied across at three heights. A leg is two slim posts that draw together as they rise, laced to each other. */
   for (const z of [-1, 1]) {
-    const leg = (s: number, y: number): Spot => [s * (0.5 + 10.5 * (1 - y / H)), y, z * (3 + 2.6 * (1 - y / H))];
+    const leg = (s: number, y: number, e = 0): Spot => [s * (0.5 + 10.5 * (1 - y / H)) + e * (0.3 + 0.5 * (1 - y / H)), y, z * (3 + 2.6 * (1 - y / H))];
     for (const s of [-1, 1]) {
-      bar(solid, F, leg(s, 0), leg(s, H), 0.95, t.pale);
+      for (const e of [-1, 1]) bar(solid, F, leg(s, 0, e), leg(s, H, e), 0.32, t.pale);
+      for (let k = 0; k < 11; k++) bar(solid, F, leg(s, (H * (k + 0.4)) / 11.4, k % 2 ? 1 : -1), leg(s, (H * (k + 1.4)) / 11.4, k % 2 ? -1 : 1), 0.15, t.paint);
       solid.box(F, s * 11, 0.45, z * 5.6, 2.4, 0.9, 2, t.stone, STONE);
-      for (let k = 1; k < 6; k++) glow.box(F, leg(s, (H * k) / 6)[0], (H * k) / 6, leg(s, (H * k) / 6)[2] + z * 0.58, 0.4, 0.4, 0.14, WARM, FLAT);
+      for (let k = 1; k < 6; k++) glow.box(F, leg(s, (H * k) / 6, s)[0], (H * k) / 6, leg(s, (H * k) / 6)[2] + z * 0.24, 0.34, 0.34, 0.14, WARM, FLAT);
     }
-    for (const u of [0.28, 0.56, 0.78]) bar(solid, F, leg(-1, H * u), leg(1, H * u), 0.4, t.paint);
-    bar(solid, F, leg(-1, H * 0.28), leg(1, H * 0.56), 0.22, t.paint);
-    bar(solid, F, leg(1, H * 0.28), leg(-1, H * 0.56), 0.22, t.paint);
+    for (const u of [0.28, 0.56, 0.78]) bar(solid, F, leg(-1, H * u, -1), leg(1, H * u, 1), 0.3, t.paint);
+    bar(solid, F, leg(-1, H * 0.28), leg(1, H * 0.56), 0.18, t.paint);
+    bar(solid, F, leg(1, H * 0.28), leg(-1, H * 0.56), 0.18, t.paint);
   }
   /* The platform people board from, with a ticket booth. */
   solid.box(F, 0, 0.35, 0, 7, 0.7, 5, t.stone);
   for (const s of [-1, 1]) railing(solid, F, [-3.4, 0.7, s * 2.4], [3.4, 0.7, s * 2.4], 6, t.pale);
 }
 
-/** A helter-skelter: a striped tower with a slide wound round it, and a cone of a roof. */
+/** A helter-skelter: a slim boarded tower with a slide wound round it, and a bell-shaped tent of a roof. It is kept shorter than the wheel beside it. */
 function helter(site: Site, F: Frame, t: Tint) {
   const { solid, glow } = site;
-  const TALL = 23;
-  const wide = (y: number) => 4.7 - (y / TALL) * 2.1;
-  const n = 14;
-  round(solid, F, 0.5, 6.4, 1, t.stone, 6);
-  for (let k = 0; k < n; k++) round(solid, F, 1 + ((k + 0.5) * TALL) / n, wide((k * TALL) / n), TALL / n, k % 2 ? t.paint : CREAM, 6);
-  /* The slide: a floor and an outer wall in short lengths, on brackets, with a bulb on every other one. */
-  const turns = 3.25;
-  const m = 56;
+  const TALL = 15;
+  const wide = (y: number) => 3.5 - (y / TALL) * 1.2;
+  const stripe = (k: number) => (k % 2 ? t.paint : CREAM);
+  round(solid, F, 0.5, 5.4, 1, t.stone, 6);
+  /* The wall is boards from foot to top, painted in turn, with three iron hoops round it. */
+  gores(solid, F, 1, wide(0), 1 + TALL, wide(TALL), 12, stripe);
+  for (let k = 0; k < 3; k++) {
+    const a = (k * TALL) / 3;
+    round(solid, F, 1.12 + a, wide(a) + 0.12, 0.24, t.iron, 6);
+  }
+  /* The slide: a thin floor, a low wall with a pale lip along it, and an iron bracket under every third length. */
+  const turns = 2.75;
+  const m = 42;
+  const from = -HALF + 0.55;
   for (let k = 0; k < m; k++) {
     const u = (k + 0.5) / m;
-    const y = 1.6 + u * (TALL - 2);
-    const r = wide(y) + 0.95;
-    const S = spoke(F, 2.3 + u * turns * Math.PI * 2);
-    const len = (r * turns * Math.PI * 2) / m;
-    const rise = (TALL - 2) / m;
-    const P = ramp(S, r, y, 0, -Math.atan2(rise, len));
-    solid.box(P, 0, 0, 0, 1.7, 0.2, Math.hypot(len, rise) + 0.3, t.bright, FLAT);
-    solid.box(P, 0.85, 0.45, 0, 0.2, 1, Math.hypot(len, rise) + 0.42, k % 2 ? t.bright : t.paint, FLAT);
-    if (k % 2) glow.box(P, 0.88, 1.08, 0, 0.34, 0.34, 0.34, WARM, FLAT);
-    if (k % 3 === 0) bar(solid, S, [r - 1, y - 1.5, 0], [r + 0.6, y - 0.1, 0], 0.18, t.iron);
+    const y = 1.5 + u * (TALL - 1.7);
+    const r = wide(y) + 0.85;
+    const S = spoke(F, from + u * turns * Math.PI * 2);
+    const len = ((r + 0.75) * turns * Math.PI * 2) / m;
+    const rise = (TALL - 1.7) / m;
+    const P = ramp(S, r, y, 0, -Math.atan2(rise, (r * turns * Math.PI * 2) / m));
+    const long = Math.hypot(len, rise) + 0.06;
+    solid.box(P, 0, 0, 0, 1.5, 0.1, long, t.bright, FLAT);
+    solid.box(P, 0.75, 0.32, 0, 0.1, 0.7, long, t.paint, FLAT);
+    solid.box(P, 0.75, 0.72, 0, 0.2, 0.12, long, CREAM, FLAT);
+    if (k % 2) glow.box(P, 0.75, 0.9, 0, 0.26, 0.26, 0.26, WARM, FLAT);
+    if (k % 3 === 0) bar(solid, S, [r - 0.9, y - 1.3, 0], [r + 0.6, y - 0.08, 0], 0.14, t.iron);
   }
   /* The room at the top: a balcony on brackets, an open lantern of posts, and the roof. */
   const T = 1 + TALL;
-  round(solid, F, T + 0.2, 3.9, 0.4, t.iron, 6);
-  round(glow, F, T + 1.9, 1.7, 2.6, WARM, 6);
+  round(solid, F, T + 0.1, 3.2, 0.24, t.iron, 6);
+  round(glow, F, T + 1.45, 1.4, 2.4, WARM, 6);
   for (let k = 0; k < 12; k++) {
     const S = spoke(F, (k / 12) * Math.PI * 2);
-    solid.box(S, 3.7, T + 0.95, 0, 0.14, 1.1, 0.14, CREAM, FLAT);
-    solid.box(S, 3.7, T + 1.5, 0, 0.14, 0.14, 2, CREAM, FLAT);
-    bar(solid, S, [2.5, T - 1.4, 0], [3.7, T, 0], 0.2, t.iron);
-    if (k % 2) solid.box(S, 2.5, T + 1.8, 0, 0.3, 3, 0.3, CREAM, FLAT);
-    glow.box(S, 3.5, T + 3.1, 0, 0.34, 0.34, 0.34, WARM, FLAT);
+    solid.box(S, 3.05, T + 0.72, 0, 0.1, 1, 0.1, CREAM, FLAT);
+    solid.box(S, 3.05, T + 1.22, 0, 0.12, 0.1, 1.66, CREAM, FLAT);
+    bar(solid, S, [2.2, T - 1.3, 0], [3.05, T, 0], 0.14, t.iron);
+    if (k % 2) solid.box(S, 2.1, T + 1.5, 0, 0.2, 2.7, 0.2, CREAM, FLAT);
+    glow.box(S, 3.2, T + 2.66, 0, 0.26, 0.26, 0.26, WARM, FLAT);
   }
-  for (let k = 0; k < 9; k++) round(solid, F, T + 3.55 + k * 0.62, 3.7 * (1 - k / 9.4), 0.63, k % 2 ? CREAM : t.paint, 6);
-  solid.box(F, 0, T + 10.4, 0, 0.16, 3.4, 0.16, t.iron, FLAT);
-  solid.box(F, 0.95, T + 11.5, 0, 1.8, 1, 0.08, t.bright, FLAT);
+  round(solid, F, T + 2.86, 3.2, 0.14, t.iron, 6);
+  for (const [y0, r0, y1, r1] of [[2.9, 3.6, 4.1, 1.95], [4.1, 1.95, 6.6, 0.75]] as const) {
+    gores(solid, F, T + y0, r0, T + y1, r1, 12, () => t.paint);
+    /* Pale seams run down every other joint. */
+    for (let k = 0; k < 6; k++) bar(solid, spoke(F, ((k + 0.25) / 6) * Math.PI * 2), [r0 * 1.03, T + y0, 0], [r1 * 1.03, T + y1, 0], 0.13, CREAM);
+  }
+  round(solid, F, T + 6.62, 0.86, 0.2, CREAM, 6);
+  round(solid, F, T + 6.95, 0.42, 0.5, t.bright, 3);
+  solid.box(F, 0, T + 8, 0, 0.1, 1.8, 0.1, t.iron, FLAT);
+  solid.box(F, 0.6, T + 8.55, 0, 1.1, 0.6, 0.06, t.bright, FLAT);
   /* The door, under a little roof of its own, on the side the ride comes from. */
-  const D = sub(F, 0, 1, -4.7);
-  solid.box(D, 0, 1.6, 0.1, 2.6, 3.2, 0.5, t.pale);
-  glow.box(D, 0, 1.4, -0.18, 1.6, 2.6, 0.08, WARM, GLASS, 3);
-  solid.box(ramp(D, 0, 3.4, -0.5, -0.4), 0, 0, 0, 3.4, 0.2, 1.7, t.paint);
+  const D = sub(F, 0, 1, -3.45);
+  solid.box(D, 0, 1.3, 0.1, 2, 2.6, 0.5, t.pale);
+  glow.box(D, 0, 1.15, -0.18, 1.2, 2.1, 0.08, WARM, GLASS, 3);
+  solid.box(ramp(D, 0, 2.75, -0.5, -0.4), 0, 0, 0, 2.6, 0.14, 1.4, t.paint);
 }
 
 /** A kiosk: a striped counter, a lit hatch, a scalloped awning and a stepped roof. Its hatch looks back down z. */
@@ -215,7 +280,7 @@ function kiosk(site: Site, F: Frame, t: Tint, k: number) {
   solid.box(F, 0, 1.26, -1.5, 3.4, 0.14, 0.5, t.wood);
   glow.box(F, 0, 2, -1.33, 2.7, 1.3, 0.06, WARM, GLASS, k * 7);
   for (let j = 0; j < 5; j++) solid.box(ramp(F, -1.4 + j * 0.7, 2.75, -1.75, -0.45), 0, 0, 0, 0.7, 0.1, 1.2, j % 2 ? CREAM : color, FLAT);
-  hipped(solid, F, 3.2, 3.8, 3.4, 1.5, 4, color, t.pale);
+  hipped(solid, F, 3.2, 3.8, 3.4, 1.5, 2, color, mix(color, t.dark, 0.2), mix(color, t.dark, 0.1));
   glow.box(F, 0, 4.95, 0, 0.4, 0.5, 0.4, WARM, FLAT);
 }
 
@@ -225,18 +290,18 @@ function funfair(site: Site, F: Frame, t: Tint) {
   const Y = 4;
   const [W, L] = [21, 48];
   jetty(site, sub(F, 0, 0, 0, HALF), W, L, Y, t, 6);
-  /* The head of the pier is wider, and carries the helter-skelter. */
+  /* The wheel stands toward the rail, where the ride at stop 6 sees it whole beside the sun. The helter-skelter is behind it, just inside the gate. */
   const D = sub(F, 0, Y, 0);
-  wheel(site, sub(D, -5.6, 0, 0.5), 16, t);
-  helter(site, sub(D, 17.4, 0, 3.9), t);
-  for (const [k, x] of [-20.6, 8.6, 12.9].entries()) kiosk(site, sub(D, x, 0, -7.4), t, k);
-  for (const [k, x] of [-20.6, 8.6].entries()) kiosk(site, sub(D, x, 0, 8, Math.PI), t, k + 1);
+  wheel(site, sub(D, 6.2, 0, 0.5), 15, t);
+  helter(site, sub(D, -14.8, 0, 0), t);
+  for (const [k, x] of [-20.6, -6.6, 18.5].entries()) kiosk(site, sub(D, x, 0, -7.4), t, k);
+  for (const [k, x] of [-20.6].entries()) kiosk(site, sub(D, x, 0, 8, Math.PI), t, k + 1);
   /* The way in from the shore: two towers and a lit arch between them. */
   const G = sub(D, -22.4, 0, 0, HALF);
   for (const s of [-1, 1]) {
     solid.box(G, s * 4.4, 3, 0, 1.8, 6, 1.8, t.wall);
     solid.box(G, s * 4.4, 6.2, 0, 2.3, 0.4, 2.3, t.paint);
-    hipped(solid, sub(G, s * 4.4, 0, 0), 6.4, 1.9, 1.9, 1.8, 4, t.paint, CREAM);
+    hipped(solid, sub(G, s * 4.4, 0, 0), 6.4, 2.3, 2.3, 1.8, 3, t.paint, mix(t.paint, t.dark, 0.2));
   }
   for (let k = 0; k < 12; k++) {
     const a = ((k + 0.5) / 12) * Math.PI;
@@ -247,19 +312,19 @@ function funfair(site: Site, F: Frame, t: Tint) {
   /* Railings along the edges, lamps, and bulbs strung from lamp to lamp. */
   for (const s of [-1, 1]) {
     const z = s * (W / 2 - 0.4);
-    railing(solid, D, [-L / 2 + 0.4, 0.1, z], [L / 2 - 0.4, 0.1, z], 15, t.pale);
+    railing(solid, D, [-L / 2 + 0.4, 0.1, z], [L / 2 - 0.4, 0.1, z], 10, t.pale);
     const xs = [-22, -13, -4, 5, 14, 23];
     xs.forEach((x, k) => {
       lamp(site, D, x, 0, z - s * 0.6, 5, t, 1);
-      if (k) garland(site, D, [xs[k - 1]!, 5, z - s * 0.6], [x, 5, z - s * 0.6], 0.9, 6, t.iron);
+      if (k) garland(site, D, [xs[k - 1]!, 5, z - s * 0.6], [x, 5, z - s * 0.6], 0.9, 4, t.iron);
     });
   }
-  railing(solid, D, [L / 2 - 0.4, 0.1, -W / 2 + 0.4], [L / 2 - 0.4, 0.1, W / 2 - 0.4], 8, t.pale);
-  for (const x of [6, 11]) garland(site, D, [x, 5, -W / 2 + 1], [x, 5, W / 2 - 1], 0.6, 7, t.iron);
-  /* Benches down the middle. */
-  for (const x of [9.6, 13]) {
-    solid.box(D, x, 0.55, -2.4, 2.4, 0.14, 0.8, t.pale, PLANK);
-    solid.box(D, x, 0.27, -2.4, 1.8, 0.5, 0.3, t.iron, FLAT);
+  railing(solid, D, [L / 2 - 0.4, 0.1, -W / 2 + 0.4], [L / 2 - 0.4, 0.1, W / 2 - 0.4], 6, t.pale);
+  garland(site, D, [-8.9, 5, -W / 2 + 1], [-8.9, 5, W / 2 - 1], 0.6, 7, t.iron);
+  /* Benches at the end of the pier, to watch the harbor from. */
+  for (const z of [-2.4, 2.4]) {
+    solid.box(D, 22, 0.55, z, 0.8, 0.14, 2.4, t.pale, PLANK);
+    solid.box(D, 22, 0.27, z, 0.3, 0.5, 1.8, t.iron, FLAT);
   }
 }
 
@@ -329,7 +394,7 @@ const tipper = () => {
 /** The timber coaster: a forest of braced trestles under a loop of track, with one lift hill along the side the ride sees. */
 function coaster(site: Site, F: Frame, t: Tint) {
   const { solid, glow } = site;
-  const N = 50;
+  const N = 46;
   const wood = mix(t.pale, t.plank, 0.35);
   const brace = mix(t.pale, t.steel, 0.6);
   const patch = (s: number): Frame => {
@@ -338,7 +403,7 @@ function coaster(site: Site, F: Frame, t: Tint) {
     const c = course(s);
     return sub(F, c[0], 0, c[2], Math.atan2(q[0] - p[0], q[2] - p[2]));
   };
-  const STEP = 6;
+  const STEP = 7.2;
   const spread = (y: number, top: number) => 1.1 + (top - y) * 0.09;
   let before: { B: Frame; h: number } | null = null;
   for (let k = 0; k <= N; k++) {
@@ -350,7 +415,6 @@ function coaster(site: Site, F: Frame, t: Tint) {
       /* A bent: two legs that lean together, tied across at every level, with one long brace in each bay. */
       for (const e of [-1, 1]) {
         bar(solid, B, [e * spread(-0.8, under), -0.8, 0], [e * 1.1, under, 0], 0.36, wood);
-        if ((k + e) % 4 < 2) solid.box(B, e * spread(0.4, under), 0.4, 0, 0.7, 1.5, 0.7, t.wet, FLAT);
       }
       solid.box(B, 0, under, 0, 2.9, 0.34, 0.4, wood, FLAT);
       for (let y = 2.5, j = k; y < under; y += STEP, j++) {
@@ -399,7 +463,7 @@ function coaster(site: Site, F: Frame, t: Tint) {
     for (const z of [-6.36, 6.36]) solid.box(R, 0, 0, z, 6.1, 0.6, 0.16, CREAM);
     solid.box(R, e * 3.02, -0.2, 0, 0.16, 0.5, 12.88, CREAM);
     /* A valance of small boards hangs under the eave. */
-    for (let j = 0; j < 9; j++) solid.box(S, e * 5.3, 10.5, -5.6 + j * 1.4, 0.1, j % 2 ? 0.5 : 0.8, 0.9, j % 2 ? t.bright : CREAM, FLAT);
+    for (let j = 0; j < 13; j++) solid.box(S, e * 5.3, 10.72, -5.88 + j * 0.98, 0.08, j % 2 ? 0.5 : 0.8, 0.96, j % 2 ? t.bright : CREAM, FLAT);
     garland(site, S, [e * 4, 10.9, -5], [e * 4, 10.9, 5], 0.4, 8, t.iron);
   }
   solid.box(S, 0, 13.35, 0, 0.6, 0.34, 12.9, t.pale);
@@ -407,10 +471,10 @@ function coaster(site: Site, F: Frame, t: Tint) {
     solid.box(S, 0, 14.9, z, 0.14, 3, 0.14, t.iron, FLAT);
     solid.box(S, 0.8, 15.8, z, 1.5, 0.9, 0.08, t.bright, FLAT);
   }
-  /* A flag over the top of the lift. */
-  const T = sub(F, ...course(41 / ROUND));
-  solid.box(T, -1.8, 2.2, 0, 0.18, 5.6, 0.18, t.iron, FLAT);
-  solid.box(T, -0.7, 4.3, 0, 2, 1.2, 0.08, t.bright, FLAT);
+  /* A flag over the top of the lift, on a pole stepped on the bent that stands there. */
+  const T = sub(patch(13 / N), 0, course(13 / N)[1], 0);
+  solid.box(T, -1.4, 2.2, 0, 0.18, 5.6, 0.18, t.iron, FLAT);
+  solid.box(T, -0.3, 4.3, 0, 2, 1.2, 0.08, t.bright, FLAT);
   /* One train of three cars goes round without stopping, slow up the lift and quicker down. */
   const at = (time: number, back: number) => {
     /* Time is shared out round the loop so the climb takes nearly half of it. */
@@ -455,7 +519,13 @@ function boat(site: Site, F: Frame, l: number, mast: number, t: Tint, seed: numb
   solid.box(F, 0, 0.12, -l * 0.12, w + 0.06, 0.24, l * 0.63, trim, FLAT);
   /* The bow: two sides that come together, and the deck between them. */
   for (const s of [-1, 1]) solid.box(sub(F, s * w * 0.27, 0, l * 0.31, -s * 0.52), 0, 0.42, 0, w * 0.4, 1.3, l * 0.36, hull);
-  solid.box(F, 0, 1.05, -l * 0.1, w * 0.92, 0.12, l * 0.66, t.plank, PLANK);
+  /* The deck is scrubbed paler than the pontoons. A capping rail runs round it, and the well for the crew is a dark hollow at the stern. */
+  solid.box(F, 0, 1.05, -l * 0.1, w * 0.92, 0.12, l * 0.66, mix(t.plank, CREAM, 0.4), PLANK);
+  for (const s of [-1, 1]) {
+    solid.box(F, s * (w / 2 - 0.05), 1.14, -l * 0.12, 0.14, 0.32, l * 0.62, trim, FLAT);
+    solid.box(sub(F, s * w * 0.27, 0, l * 0.31, -s * 0.52), s * (w * 0.2 - 0.05), 1.16, 0, 0.16, 0.22, l * 0.34, trim, FLAT);
+  }
+  solid.box(F, 0, 1.13, -l * 0.27, w * 0.55, 0.06, l * 0.2, t.dark, FLAT);
   solid.box(F, 0, 1.45, l * 0.02, w * 0.62, 0.8, l * 0.3, CREAM);
   (seed % 3 ? glow : solid).box(F, 0, 1.52, l * 0.02, w * 0.64, 0.32, l * 0.24, seed % 3 ? WARM : t.dark, GLASS, seed);
   solid.box(F, 0, 1.92, l * 0.02, w * 0.72, 0.14, l * 0.34, seed % 2 ? CREAM : hull);
@@ -493,15 +563,15 @@ function pontoon(site: Site, F: Frame, w: number, len: number, t: Tint) {
   }
 }
 
-/** The small-boat harbor on the left. It lies in the way to the sun, so nothing on it is more than six units above the water. */
+/** The small-boat harbor on the left. Nothing on it is more than six units above the water, so the big wheel shows over it from the ride. */
 function smallcraft(site: Site, F: Frame, t: Tint) {
   const { solid, glow } = site;
   const [X0, X1] = [-15.2, 20];
-  /* The main walk, and five fingers off each side of it with a boat in every berth. */
+  /* The main walk, and four fingers off each side of it with a boat in every berth. */
   pontoon(site, sub(F, (X0 + X1) / 2, 0, 0, HALF), 2.4, X1 - X0, t);
   let seed = 3;
-  for (let k = 0; k < 5; k++) {
-    const x = X0 + 5 + k * 6.8;
+  for (let k = 0; k < 4; k++) {
+    const x = X0 + 5.4 + k * 8.4;
     for (const s of [-1, 1]) {
       const P = sub(F, x, 0, s * 6.2);
       pontoon(site, P, 1, 10, t);
@@ -511,16 +581,29 @@ function smallcraft(site: Site, F: Frame, t: Tint) {
       glow.box(P, 0, 1.85, s * 4.6, 0.36, 0.36, 0.36, WARM, FLAT);
     }
   }
-  /* A breakwater of blocks with a small light at each end keeps the swell out. */
+  /* The mole that keeps the swell out: a paved walk between two copings, on a bank of small rock that is wet and dark at the waterline. */
+  const M = sub(F, (X0 + X1) / 2 + 1, 0, 17);
+  const long = X1 - X0 + 2;
   const r = dice(17);
-  for (let k = 0; k < 20; k++) {
-    const B = tilt(sub(F, X0 + 1 + k * 1.8, 0, 17 + (r() - 0.5), r()), 0, 0.3, 0, (r() - 0.5) * 0.6);
-    solid.box(B, 0, 0, 0, 2.4 + r(), 2.2 + r(), 2.8 + r(), mix(t.stone, t.dark, r() * 0.5), STONE);
+  solid.box(M, 0, 0.1, 0, long, 2.6, 2.6, mix(t.stone, t.dark, 0.3), STONE);
+  solid.box(M, 0, 1.5, 0, long - 0.1, 0.22, 2.3, mix(t.stone, CREAM, 0.12), STONE);
+  for (const s of [-1, 1]) {
+    solid.box(M, 0, 1.6, s * 1.32, long + 0.1, 0.34, 0.42, mix(t.stone, CREAM, 0.3), STONE);
+    for (const [row, n] of [[0, 20], [1, 24]] as const)
+      for (let k = 0; k < n; k++) {
+        const x = -long / 2 + ((k + 0.5 + (r() - 0.5) * 0.5) * long) / n;
+        const R = ramp(tilt(sub(M, x, row ? 0.05 : 0.72, s * ((row ? 2.75 : 1.95) + r() * 0.3), r() * 3), 0, 0, 0, (r() - 0.5) * 0.8), 0, 0, 0, (r() - 0.5) * 0.8);
+        solid.box(R, 0, 0, 0, 1.1 + r() * 0.6, 0.75 + r() * 0.4, 0.9 + r() * 0.5, row ? mix(t.wet, t.stone, 0.04 + r() * 0.14) : mix(t.stone, t.dark, 0.35 + r() * 0.35));
+      }
   }
-  for (const x of [X0 + 1, X1 + 1.6]) {
-    round(solid, sub(F, x, 0, 17), 2, 0.8, 3.6, x < 0 ? t.paint : CREAM, 4);
-    glow.box(F, x, 4.2, 17, 0.8, 0.8, 0.8, WARM, FLAT);
-    solid.box(F, x, 4.75, 17, 1.2, 0.26, 1.2, t.iron);
+  /* A small round light stands on a drum at each end. */
+  for (const s of [-1, 1]) {
+    const E = sub(M, s * (long / 2 - 0.4), 0, 0);
+    round(solid, E, 0.6, 2.2, 3, mix(t.stone, t.dark, 0.15), 5, STONE);
+    round(solid, E, 2.2, 2.35, 0.24, mix(t.stone, CREAM, 0.3), 5);
+    round(solid, E, 3.5, 0.62, 2.5, s < 0 ? t.paint : CREAM, 4);
+    glow.box(E, 0, 5.05, 0, 0.7, 0.7, 0.7, WARM, FLAT);
+    solid.box(E, 0, 5.5, 0, 1.1, 0.22, 1.1, t.iron);
   }
   /* The harbor office, on piles at the shore end. */
   const O = sub(F, X0 - 1, 0, 0);
@@ -528,10 +611,10 @@ function smallcraft(site: Site, F: Frame, t: Tint) {
   solid.box(O, -0.4, 2.8, 0, 4.6, 2, 5.6, t.wall);
   for (const z of [-1.5, 1.5]) light(site, sub(O, 1.9, 0, 0, -HALF), z, 2.9, 1.2, 1, true, t, 5);
   for (const x of [-1.4, 0.6]) light(site, sub(O, x, 0, -2.8), 0, 2.9, 1.1, 1, x > 0, t, 6);
-  hipped(solid, sub(O, -0.4, 0, 0), 3.8, 5.6, 6.6, 1.8, 5, t.paint, mix(t.paint, t.roof, 0.3));
+  hipped(solid, sub(O, -0.4, 0, 0), 3.8, 5.6, 6.6, 1.8, 3, t.paint, mix(t.paint, t.roof, 0.3), t.pale);
 }
 
-/** The lido: a sea-water pool on a stone deck, with striped changing cabins, a diving stage and strings of bulbs. All of it low, for the same reason. */
+/** The lido: a sea-water pool on a stone deck, with striped changing cabins, a diving stage and strings of bulbs. All of it is low, because the sun sets behind it, but for one slim tower at the far corner. */
 function lido(site: Site, F: Frame, t: Tint) {
   const { solid, glow } = site;
   const Y = 2;
@@ -545,21 +628,27 @@ function lido(site: Site, F: Frame, t: Tint) {
   slab(-W / 2, px - PW / 2, pz - PL / 2, pz + PL / 2);
   slab(px + PW / 2, W / 2, pz - PL / 2, pz + PL / 2);
   const P = sub(F, px, 0, pz);
-  /* The water is the indigo of the sky overhead. It is on the lit mesh, because the lamps in its walls light it from inside, and the warm lamplight on the solid mesh would turn it brown. */
-  const pool = mix(stops[7]!.top, CREAM, 0.03);
-  glow.box(P, 0, 0.6, 0, PW, 1.6, PL, pool, FLAT);
-  /* Each lamp in the wall throws a streak across the water, bright at the wall and faint at its tip. */
+  /* The water is the indigo of the sky overhead, taken several steps further from the sea's color and let down with a little cream, so it is cooler than the deck and paler than the sea. Cream alone turns it gray. It is on the lit mesh, because the lamps in its walls light it from inside. It pales toward the edge, where the lamps are. */
+  const deep = mix(stops[7]!.deep, stops[7]!.top, 7);
+  const pool = mix(deep, CREAM, 0.03);
+  glow.box(P, 0, 0.6, 0, PW, 1.6, PL, mix(deep, CREAM, 0.22), FLAT);
+  glow.box(P, 0, 1.4, 0, PW - 1.6, 0.04, PL - 1.6, mix(deep, CREAM, 0.1), FLAT);
+  glow.box(P, 0, 1.42, 0, PW - 3.6, 0.04, PL - 3.6, pool, FLAT);
+  /* Each lamp in the wall lays a short pool of light on the water, and small ripples catch it close by. */
+  const wave = dice(41);
   for (const e of [-1, 1])
     for (let k = 0; k < 7; k++) {
       const x = -PW / 2 + 1.7 + k * 3.27;
-      glow.box(P, x, 1.4, e * (PL / 2 - 0.8), 0.6, 0.04, 1.5, mix(pool, WARM, 0.4), FLAT);
-      glow.box(P, x, 1.4, e * (PL / 2 - 2.3), 0.36, 0.04, 1.1, mix(pool, WARM, 0.14), FLAT);
+      glow.box(P, x, 1.42, e * (PL / 2 - 0.35), 0.9, 0.06, 0.7, mix(deep, WARM, 0.55), FLAT);
+      for (let j = 0; j < 2; j++) glow.box(P, x + (wave() - 0.5) * 1.5, 1.45, e * (PL / 2 - 1 - j * 0.55 - wave() * 0.3), 0.3 + wave() * 0.35, 0.03, 0.08, mix(deep, CREAM, 0.5 - j * 0.15), FLAT);
     }
-  /* A swimmers' raft and two rubber rings float in the middle. */
-  const raft = sub(P, 4.6, 1.5, 0.2, 0.35);
+  /* Two lane ropes, each a line of floats. */
+  for (const z of [-3.1, -1.3]) for (let k = 0; k < 9; k++) solid.box(P, -PW / 2 + 1.278 + k * 2.556, 1.48, z, 2.5, 0.16, 0.16, k % 2 ? CREAM : t.paint, FLAT);
+  /* A swimmers' raft and a rubber ring float in the middle. */
+  const raft = sub(P, 4.6, 1.5, 2, 0.35);
   solid.box(raft, 0, 0.1, 0, 2.6, 0.24, 1.9, CREAM, PLANK);
   solid.box(raft, 0, -0.06, 0, 2.3, 0.2, 2.1, t.paint, FLAT);
-  for (const [x, z, c] of [[-3.4, 0.9, t.bright], [0.3, -1.2, t.paint]] as const) {
+  for (const [x, z, c] of [[-3.4, 2.2, t.bright]] as const) {
     round(solid, sub(P, x, 0, z), 1.46, 0.75, 0.3, c, 4);
     round(glow, sub(P, x, 0, z), 1.62, 0.36, 0.04, pool, 2);
   }
@@ -572,14 +661,14 @@ function lido(site: Site, F: Frame, t: Tint) {
   }
   /* The diving stage at the shore end of the pool: two boards, one above the other. */
   const S = sub(P, -PW / 2 - 1.6, Y, 0);
-  for (const z of [-1, 1]) for (const x of [-0.8, 0.8]) solid.box(S, x, 1.7, z, 0.24, 3.4, 0.24, CREAM, FLAT);
+  for (const z of [-1, 1]) for (const x of [-0.8, 0.8]) solid.box(S, x, 1.6, z, 0.24, 3.2, 0.24, CREAM, FLAT);
   solid.box(S, 0, 1.6, 0, 2.2, 0.2, 2.4, CREAM);
   solid.box(S, 0, 3.05, 0, 2.2, 0.2, 2.4, CREAM);
   solid.box(S, 2.2, 1.78, -0.6, 4.2, 0.14, 0.7, t.bright, FLAT);
   solid.box(S, 2, 3.23, 0.5, 3.6, 0.14, 0.7, t.paint, FLAT);
   for (let k = 0; k < 8; k++) solid.box(S, -1.05, 0.3 + k * 0.38, 0, 0.1, 0.08, 0.9, t.iron, FLAT);
   /* A long row of changing cabins across the far side, with striped doors and one stepped roof each. */
-  for (let k = 0; k < 12; k++) {
+  for (let k = 0; k < 10; k++) {
     const C = sub(F, -W / 2 + 2.2 + k * 3.24, Y, L / 2 - 2.2);
     const color = [t.paint, t.bright, t.steel][k % 3]!;
     solid.box(C, 0, 1.1, 0, 2.5, 2.2, 2.4, CREAM);
@@ -587,12 +676,12 @@ function lido(site: Site, F: Frame, t: Tint) {
     /* The door stands open and the light is on inside. */
     if (k % 4 !== 2) glow.box(C, 0, 1.05, -1.22, 1.1, 1.9, 0.08, WARM, FLAT);
     else solid.box(C, 0, 1.05, -1.22, 1.1, 1.9, 0.08, color, FLAT);
-    for (const s of [-1, 1]) solid.box(tilt(C, s * 0.7, 2.62, -0.1, -s * 0.6), 0, 0, 0, 1.75, 0.16, 2.9, color);
+    gabled(solid, C, 2.2, 2.5, 2.4, CREAM, color, t.pale);
   }
   /* Steps to sit on, sunbeds and parasols. */
   for (let k = 0; k < 3; k++) solid.box(F, px, Y + 0.2 + k * 0.4, pz + PL / 2 + 3 + k * 0.9, PW, 0.4 + k * 0.01, 0.9, mix(t.stone, CREAM, 0.25), STONE);
-  for (let k = 1; k < 6; k++) {
-    const B = sub(F, -11 + k * 5.2, Y, -L / 2 + 2.2);
+  for (let k = 1; k < 5; k++) {
+    const B = sub(F, -12 + k * 6.4, Y, -L / 2 + 2.2);
     for (const x of [-0.7, 0.7]) {
       solid.box(B, x, 0.35, 0, 0.8, 0.14, 1.9, CREAM, FLAT);
       solid.box(ramp(B, x, 0.6, 0.9, 0.7), 0, 0, 0, 0.8, 0.12, 0.9, CREAM, FLAT);
@@ -600,29 +689,69 @@ function lido(site: Site, F: Frame, t: Tint) {
     }
     solid.box(B, 0, 1.3, 0.3, 0.1, 2.6, 0.1, t.pale, FLAT);
     const color = k % 2 ? t.paint : t.bright;
-    round(solid, sub(B, 0, 0, 0.3), 2.4, 1.5, 0.2, color, 4);
-    round(solid, sub(B, 0, 0, 0.3), 2.62, 0.8, 0.26, CREAM, 4);
+    /* A low cone of six panels, with a cap over the middle where they meet and a finial on the pole. */
+    gores(solid, sub(B, 0, 0, 0.3), 2.2, 1.6, 2.66, 0.62, 6, () => color);
+    round(solid, sub(B, 0, 0, 0.3), 2.62, 0.86, 0.2, color, 3);
+    solid.box(B, 0, 2.95, 0.3, 0.2, 0.4, 0.2, CREAM, FLAT);
   }
   /* Posts round the deck with bulbs strung between them. */
   const xs = [-19.2, -9.6, 0, 9.6, 19.2];
   for (const z of [-L / 2 + 0.6, L / 2 - 4.6])
     xs.forEach((x, k) => {
       solid.box(F, x, Y + 1.8, z, 0.18, 3.6, 0.18, t.iron, FLAT);
-      if (k) garland(site, F, [xs[k - 1]!, Y + 3.6, z], [x, Y + 3.6, z], 0.5, 7, t.iron, 0.55);
+      if (k) garland(site, F, [xs[k - 1]!, Y + 3.6, z], [x, Y + 3.6, z], 0.5, 4, t.iron, 0.42);
     });
-  for (const x of [-19.2, 19.2]) garland(site, F, [x, Y + 3.6, -L / 2 + 0.6], [x, Y + 3.6, L / 2 - 4.6], 0.6, 11, t.iron, 0.55);
+  for (const x of [-19.2, 19.2]) garland(site, F, [x, Y + 3.6, -L / 2 + 0.6], [x, Y + 3.6, L / 2 - 4.6], 0.6, 5, t.iron, 0.42);
   /* Railings at the edge. */
-  railing(solid, F, [-W / 2 + 0.3, Y, -L / 2 + 0.2], [W / 2 - 0.3, Y, -L / 2 + 0.2], 14, CREAM);
-  railing(solid, F, [W / 2 - 0.2, Y, -L / 2 + 0.3], [W / 2 - 0.2, Y, L / 2 - 5], 9, CREAM);
-  /* Three yachts lie along the wall on the rail's side, dressed with lights from bow to masthead to stern. They are what shows above the card at the last stop. */
-  for (let k = 0; k < 3; k++) {
-    const B = sub(F, W / 2 + 1.9, 0.05, -9.6 + k * 9.6);
-    boat(site, B, 8.4, 4.5, t, [5, 11, 7][k]!);
-    for (let j = 1; j < 5; j++) {
-      const u = j / 5;
-      glow.box(B, 0, 5.75 - u * 4.4, 1.01 + u * 2.94, 0.34, 0.34, 0.34, WARM, FLAT);
-      glow.box(B, 0, 5.75 - u * 4.4, 1.01 - u * 4.5, 0.34, 0.34, 0.34, WARM, FLAT);
-    }
+  railing(solid, F, [-W / 2 + 0.3, Y, -L / 2 + 0.2], [W / 2 - 0.3, Y, -L / 2 + 0.2], 10, CREAM);
+  railing(solid, F, [W / 2 - 0.2, Y, -L / 2 + 0.3], [W / 2 - 0.2, Y, L / 2 - 5], 7, CREAM);
+  /* A yacht lies along the wall on the rail's side, dressed with lights from bow to masthead to stern. */
+  const B = sub(F, W / 2 + 1.9, 0.05, -5);
+  boat(site, B, 8.4, 4.5, t, 5);
+  for (let j = 1; j < 5; j++) {
+    const u = j / 5;
+    glow.box(B, 0, 5.75 - u * 4.4, 1.01 + u * 2.94, 0.34, 0.34, 0.34, WARM, FLAT);
+    glow.box(B, 0, 5.75 - u * 4.4, 1.01 - u * 4.5, 0.34, 0.34, 0.34, WARM, FLAT);
+  }
+  highdive(site, sub(F, 17, Y, 11.2), t);
+}
+
+/**
+ * The high-diving tower at the far corner of the lido, for jumping into the open
+ * sea: four stages on concrete posts round a lit stair, and a flagstaff dressed
+ * with bulbs. It is the one tall thing at the lido. From the last stop it stands
+ * just left of the sun and never in front of it. x is toward the rail.
+ */
+function highdive(site: Site, F: Frame, t: Tint) {
+  const { solid, glow } = site;
+  const STEP = 3.7;
+  const TOP = STEP * 4;
+  solid.box(F, 0, 0.2, 0, 4.5, 0.4, 4.5, t.stone, STONE);
+  for (const x of [-1.7, 1.7]) for (const z of [-1.7, 1.7]) solid.box(F, x, TOP / 2, z, 0.4, TOP, 0.4, CREAM);
+  /* The stair well is a shaft of lit glass, with one iron bar down the middle of each side and a band at each half landing. */
+  glow.box(F, 0, TOP / 2, 0, 3, TOP - 0.4, 3, WARM, FLAT);
+  for (let k = 0; k < 4; k++) solid.box(F, 0, (k + 0.5) * STEP, 0, 3.1, 0.14, 3.1, t.iron, FLAT);
+  solid.box(F, 0, TOP / 2, 0, 0.14, TOP - 0.3, 3.14, t.iron, FLAT);
+  solid.box(F, 0, TOP / 2, 0, 3.14, TOP - 0.3, 0.14, t.iron, FLAT);
+  for (let k = 1; k < 5; k++) {
+    const y = k * STEP;
+    solid.box(F, 0, y, 0, 4.6, 0.3, 4.6, CREAM);
+    /* A line of lamps under the edge of every stage marks it from far off. */
+    glow.box(F, 0, y - 0.26, -2.2, 4.1, 0.22, 0.16, WARM, FLAT);
+    glow.box(F, 2.2, y - 0.26, 0, 0.16, 0.22, 4.1, WARM, FLAT);
+    railing(solid, F, [-2.2, y + 0.15, -2.2], [2.2, y + 0.15, -2.2], 2, t.paint, 1);
+    /* The boards reach out over the sea toward the rail, each a little longer than the one above. */
+    solid.box(F, 3.6 - k * 0.2, y + 0.24, k % 2 ? -0.9 : 0.9, 5 - k * 0.4, 0.24, 0.9, k % 2 ? t.dark : t.paint, FLAT);
+  }
+  /* The flagstaff, with a yard, a pennant and two strings of bulbs from its head. */
+  const H = TOP + 9;
+  solid.box(F, 0, TOP + 4.5, 0, 0.36, 9, 0.36, CREAM, FLAT);
+  solid.box(F, 0, TOP + 5.6, 0, 4.4, 0.2, 0.2, CREAM, FLAT);
+  glow.box(F, 0, H + 0.3, 0, 0.9, 0.9, 0.9, WARM, FLAT);
+  solid.box(F, 1.3, H - 1, 0, 2.2, 1.1, 0.08, t.paint, FLAT);
+  for (const [q, n] of [[[5.2, STEP + 0.3, -0.9], 9], [[-8.9, 3.7, -0.2], 10]] as [Spot, number][]) {
+    bar(solid, F, [0, H, 0], q, 0.07, t.iron);
+    for (let k = 1; k < n; k++) glow.box(F, (q[0] * k) / n, H + ((q[1] - H) * k) / n, (q[2] * k) / n, 0.6, 0.6, 0.6, WARM, FLAT);
   }
 }
 
@@ -633,7 +762,7 @@ function terminal(site: Site, F: Frame, t: Tint) {
   const roll = dice(29);
   solid.box(F, 0, Q / 2 - 1, 0, 45, Q + 2, 21, t.stone, STONE);
   solid.box(F, 0, Q + 0.1, 0, 45.6, 0.24, 21.6, mix(t.stone, CREAM, 0.2), STONE);
-  for (let x = -21; x < 22; x += 4.2) for (const s of [-1, 1]) solid.box(F, x, 1, s * 10.8, 0.5, 4, 0.5, t.wood, FLAT);
+  for (let x = -21; x < 22; x += 5.6) for (const s of [-1, 1]) solid.box(F, x, 1, s * 10.8, 0.5, 4, 0.5, t.wood, FLAT);
   for (let z = -8; z < 9; z += 4) solid.box(F, 22.8, 1, z, 0.5, 4, 0.5, t.wood, FLAT);
   /* The hall. Each bay is a tall lit window with a round head, between piers that stand proud of the wall. */
   const [W, D, H] = [32, 11, 9];
@@ -652,26 +781,26 @@ function terminal(site: Site, F: Frame, t: Tint) {
       const on = roll() < 0.85;
       const pane = (y: number, pw: number, h: number) => (on ? glow : solid).box(P, x, y, -0.04, pw, h, 0.08, on ? WARM : t.dark, GLASS, k * 11);
       pane(3.7, ww, 4.6);
-      for (let j = 0; j < 4; j++) pane(6 + (j + 0.5) * (ww / 8), ww * Math.sqrt(1 - ((j + 0.5) / 4) ** 2), ww / 8);
-      for (let j = 0; j < 7; j++) {
-        const a = ((j + 0.5) / 7) * Math.PI;
-        solid.box(tilt(P, x + Math.cos(a) * (ww / 2 + 0.2), 6 + Math.sin(a) * (ww / 2 + 0.2), -0.14, a), 0, 0, 0, 0.45, (Math.PI * (ww / 2 + 0.4)) / 7, 0.3, j === 3 ? t.bright : CREAM, FLAT);
+      for (let j = 0; j < 3; j++) pane(6 + (j + 0.5) * (ww / 6), ww * Math.sqrt(1 - ((j + 0.5) / 3) ** 2), ww / 6);
+      for (let j = 0; j < 5; j++) {
+        const a = ((j + 0.5) / 5) * Math.PI;
+        solid.box(tilt(P, x + Math.cos(a) * (ww / 2 + 0.2), 6 + Math.sin(a) * (ww / 2 + 0.2), -0.14, a), 0, 0, 0, 0.45, (Math.PI * (ww / 2 + 0.4)) / 5, 0.3, j === 2 ? t.bright : CREAM, FLAT);
       }
       for (const e of [-1, 0, 1]) solid.box(P, x + (e * ww) / 4, 3.9, -0.12, 0.12, 5.4, 0.1, t.iron, FLAT);
       for (const y of [2.6, 4.2, 5.9]) solid.box(P, x, y, -0.13, ww, 0.14, 0.1, t.iron, FLAT);
       solid.box(P, x, 1.32, -0.24, ww + 0.5, 0.26, 0.5, CREAM);
     }
     solid.box(P, 0, H + 0.2, -0.3, w + 1.2, 0.5, 0.8, CREAM);
-    for (let x = -w / 2; x < w / 2; x += 2) solid.box(P, x + 1, H - 0.18, -0.4, 0.4, 0.26, 0.3, t.pale, FLAT);
+    for (let x = -w / 2; x < w / 2 - 1; x += 2.75) solid.box(P, x + 1.375, H - 0.18, -0.4, 0.4, 0.26, 0.3, t.pale, FLAT);
   };
   side(sub(E, 0, 0, -D / 2), W, 6);
   side(sub(E, 0, 0, D / 2, Math.PI), W, 4);
   side(sub(E, W / 2, 0, 0, -HALF), D, 2);
   /* The roof, with a long glass lantern along its ridge. */
-  hipped(solid, E, H + 0.45, W + 1.4, D + 1.4, 3.2, 8, t.roof, mix(t.roof, t.dark, 0.35));
-  solid.box(E, 0, H + 3.8, 0, 20, 1.5, 3, t.iron);
+  hipped(solid, E, H + 0.45, W + 1.4, D + 1.4, 3.2, 6, t.roof, mix(t.roof, t.dark, 0.35), t.steel);
+  solid.box(E, 0, H + 3.7, 0, 20, 1.7, 3, t.iron);
   for (let k = 0; k < 10; k++) for (const s of [-1, 1]) glow.box(E, -9 + k * 2, H + 3.9, s * 1.53, 1.5, 0.9, 0.08, WARM, GLASS, k);
-  hipped(solid, E, H + 4.5, 20.8, 3.8, 0.9, 3, t.roof);
+  hipped(solid, E, H + 4.62, 20.8, 3.8, 0.9, 2, t.roof, mix(t.roof, t.dark, 0.35), t.steel);
   /* The clock tower. */
   const T = sub(F, -17.4, Q + 0.2, -1);
   const TH = 23;
@@ -686,8 +815,8 @@ function terminal(site: Site, F: Frame, t: Tint) {
     for (const y of [5.4, 12.6]) for (const x of [-0.9, 0.9]) light(site, P, x, y, 0.9, 1.7, (y + x + k) % 3 < 1.6, t, k * 5 + y);
     /* A clock face, lit from inside, with a stone ring, twelve marks and two hands. */
     const C: Frame = { o: point(P, 0, 19.6, 0), x: P.x, y: P.z, z: P.y };
-    round(solid, C, -0.12, 2.6, 0.3, t.iron, 8);
-    round(glow, C, -0.25, 2.25, 0.16, WARM, 8);
+    round(solid, C, -0.12, 2.6, 0.3, t.iron, 6);
+    round(glow, C, -0.25, 2.25, 0.16, WARM, 6);
     const K = sub(P, 0, 19.6, -0.38);
     for (let j = 0; j < 12; j += k > 1 ? 3 : 1) solid.box(tilt(K, 0, 0, 0, (j * Math.PI) / 6), 0, 1.85, 0, j % 3 ? 0.14 : 0.24, 0.5, 0.08, INK, FLAT);
     solid.box(tilt(K, 0, 0, -0.04, -1.05), 0, 0.6, 0, 0.3, 1.4, 0.08, INK, FLAT);
@@ -697,36 +826,49 @@ function terminal(site: Site, F: Frame, t: Tint) {
   glow.box(T, 0, TH + 2.4, 0, 2.4, 2.6, 2.4, WARM, FLAT);
   for (const a of [-1, 1]) for (const b of [-1, 1]) solid.box(T, a * 2.2, TH + 2.5, b * 2.2, 1, 3.6, 1, t.pale);
   for (const s of [-1, 1]) {
-    railing(solid, T, [-2, TH + 0.7, s * 2.6], [2, TH + 0.7, s * 2.6], 5, t.iron, 1);
-    railing(solid, T, [s * 2.6, TH + 0.7, -2], [s * 2.6, TH + 0.7, 2], 5, t.iron, 1);
+    railing(solid, T, [-2, TH + 0.7, s * 2.6], [2, TH + 0.7, s * 2.6], 3, t.iron, 1);
+    railing(solid, T, [s * 2.6, TH + 0.7, -2], [s * 2.6, TH + 0.7, 2], 3, t.iron, 1);
   }
   solid.box(T, 0, TH + 4.5, 0, 6.2, 0.5, 6.2, CREAM);
-  hipped(solid, T, TH + 4.75, 5.6, 5.6, 7, 11, t.roof, mix(t.roof, t.dark, 0.35));
+  hipped(solid, T, TH + 4.82, 5.8, 5.8, 7, 6, t.roof, mix(t.roof, t.dark, 0.35), t.steel);
   solid.box(T, 0, TH + 12.8, 0, 0.2, 3, 0.2, t.bright, FLAT);
   solid.box(T, 0, TH + 13, 0, 0.7, 0.7, 0.7, t.bright, FLAT);
   /* Lamps along the quay, bollards, and a canopy over the way to the boat. */
-  for (const x of [-10, 0, 10, 20]) lamp(site, F, x, Q + 0.2, -9.3, 4.6, t);
-  for (const x of [-14, -5, 5, 14]) round(solid, sub(F, x, Q + 0.2, 9.6), 0.4, 0.4, 0.8, t.dark, 3);
+  for (const x of [-9, 5, 19]) lamp(site, F, x, Q + 0.2, -9.3, 4.6, t);
+  for (const x of [-14, -5, 5, 14]) solid.box(F, x, Q + 0.55, 9.9, 0.5, 0.7, 0.5, t.dark);
   solid.box(F, 5, Q + 3.6, 7.4, 26, 0.24, 4, t.roof);
+  for (let k = 0; k < 9; k++) solid.box(F, -7.8 + k * 3.2, Q + 3.74, 7.4, 0.12, 0.14, 4.06, t.steel, FLAT);
+  solid.box(F, 5, Q + 3.6, 9.44, 26.1, 0.4, 0.1, CREAM, FLAT);
   for (let x = -6; x <= 17; x += 4.6) solid.box(F, x, Q + 1.8, 9, 0.24, 3.4, 0.24, t.iron, FLAT);
-  for (let x = -6; x <= 17; x += 2.3) glow.box(F, x + 1, Q + 3.4, 7.4, 0.5, 0.16, 0.5, WARM, FLAT);
+  for (let x = -6; x <= 17; x += 3.45) glow.box(F, x + 1, Q + 3.4, 7.4, 0.5, 0.16, 0.5, WARM, FLAT);
 
   /* The ferry: a broad double-ended hull, a car deck open at both ends, a saloon of windows, two wheelhouses and a funnel. */
   const B = sub(F, 3, 0, 16.4);
   const [BL, BW] = [32, 8];
   solid.box(B, 0, 0.9, 0, BL - 8, 3, BW, t.iron);
-  for (const s of [-1, 1]) for (const [k, w] of [[0, 0.86], [1, 0.62], [2, 0.32]] as const) solid.box(B, s * (BL / 2 - 4 + 0.7 + k * 1.3), 1 + k * 0.14, 0, 1.6, 2.8, BW * w, t.iron, FLAT);
+  /* Each end is two plates that draw in to a blunt stem, with a pale rubbing strake carried right round. */
+  solid.box(B, 0, 1.75, 0, BL - 8, 0.26, BW + 0.24, t.pale, FLAT);
+  for (const s of [-1, 1]) {
+    for (const e of [-1, 1]) {
+      const A = sub(B, s * (BL / 2 - 2.83), 0, e * 2.65, s * e * 0.735);
+      solid.box(A, 0, 0.9, 0, 3.62, 2.98, 0.4, t.iron, FLAT);
+      solid.box(A, 0, 1.75, e * 0.16, 3.66, 0.26, 0.4, t.pale, FLAT);
+    }
+    solid.box(B, s * (BL / 2 - 1.6), 0.9, 0, 0.4, 2.96, 3.5, t.iron, FLAT);
+    solid.box(B, s * (BL / 2 - 1.44), 1.75, 0, 0.4, 0.26, 3.6, t.pale, FLAT);
+  }
   solid.box(B, 0, 0.25, 0, BL - 7.8, 0.4, BW + 0.08, t.paint, FLAT);
   solid.box(B, 0, 2.5, 0, BL - 3, 0.24, BW + 0.3, t.pale);
   solid.box(B, 0, 3.9, 0, BL - 9, 2.6, BW - 0.8, CREAM);
   for (const s of [-1, 1]) for (let k = 0; k < 9; k++) (k % 4 === 2 ? solid : glow).box(B, -9.6 + k * 2.4, 4.1, s * (BW / 2 - 0.37), 1.6, 1.1, 0.08, k % 4 === 2 ? t.dark : WARM, GLASS, k * 3);
   solid.box(B, 0, 5.32, 0, BL - 6, 0.24, BW + 0.3, t.pale);
-  for (const s of [-1, 1]) railing(solid, B, [-(BL - 6.4) / 2, 5.4, s * BW * 0.5], [(BL - 6.4) / 2, 5.4, s * BW * 0.5], 12, CREAM);
+  for (const s of [-1, 1]) railing(solid, B, [-(BL - 6.4) / 2, 5.4, s * BW * 0.5], [(BL - 6.4) / 2, 5.4, s * BW * 0.5], 7, CREAM);
   for (const s of [-1, 1]) {
     solid.box(B, s * 8.6, 6.6, 0, 3.2, 2.3, 4.6, CREAM);
     glow.box(B, s * 8.6, 6.95, 0, 3.26, 0.9, 4.66, WARM, GLASS, 8);
     solid.box(B, s * 8.6, 7.85, 0, 4, 0.24, 5.4, t.paint);
     solid.box(B, s * 8.6, 9.4, 0, 0.16, 3, 0.16, t.iron, FLAT);
+    glow.box(B, s * 8.6, 11, 0, 0.3, 0.3, 0.3, WARM, FLAT);
   }
   round(solid, sub(B, 0, 0, 0), 7.3, 1.3, 3.8, t.bright, 5);
   round(solid, sub(B, 0, 0, 0), 8.6, 1.36, 0.9, t.iron, 5);
@@ -734,6 +876,9 @@ function terminal(site: Site, F: Frame, t: Tint) {
     bar(solid, B, [x - 1.4, 6.1, s * 3.2], [x + 1.4, 6.1, s * 3.2], 0.8, CREAM);
     for (const e of [-1, 1]) solid.box(B, x + e * 1.3, 6, s * 3.7, 0.14, 1.5, 0.14, t.iron, FLAT);
   }
+  /* Benches for the crossing, back to back on the open deck, with a skylight at each end of the row. */
+  for (const x of [-5.6, 5.6]) solid.box(B, x, 5.6, 0, 1.2, 0.36, 1.6, t.iron, GLASS, 4);
+  for (const x of [-3.6, -2.4, 2.4, 3.6]) solid.box(B, x, 5.72, 0, 0.5, 0.4, 3.6, t.plank, PLANK);
   /* The gangway down to it. */
   bar(solid, F, [12, Q + 0.4, 10.4], [12, 2.8, 12.8], 0.3, t.pale);
   solid.box(F, 12, 2.7, 11.6, 2.4, 0.16, 3, t.plank, PLANK);
@@ -751,9 +896,8 @@ function promenade(site: Site, F: Frame, t: Tint) {
   solid.box(F, 0, 0.35, 0, W + 0.12, 0.7, L + 0.12, t.wet, FLAT);
   const E = sub(F, 0, Y + 0.2, 0);
   for (const s of [-1, 1]) {
-    railing(solid, E, [-W / 2 + 0.2, 0, s * 7.4], [-W / 2 + 0.2, 0, s * (L / 2 - 0.4)], 12, CREAM);
-    for (let k = 0; k < 4; k++) lamp(site, E, -W / 2 + 1.2, 0, s * (9.4 + k * 5.6), 5.2, t);
-    for (let k = 0; k < 3; k++) garland(site, E, [-W / 2 + 1.2, 5, s * (9.4 + k * 5.6)], [-W / 2 + 1.2, 5, s * (15 + k * 5.6)], 0.8, 5, t.iron);
+    railing(solid, E, [-W / 2 + 0.2, 0, s * 7.4], [-W / 2 + 0.2, 0, s * (L / 2 - 0.4)], 9, CREAM);
+    for (let k = 0; k < 3; k++) lamp(site, E, -W / 2 + 1.2, 0, s * (9.4 + k * 8), 5.2, t);
     /* A shelter: a glass back, a bench on each side of it, and a roof on iron brackets. */
     const S = sub(E, -1.6, 0, s * 18);
     solid.box(S, 0, 0.5, 0, 1.7, 0.14, 5.4, t.plank, PLANK);
@@ -763,17 +907,26 @@ function promenade(site: Site, F: Frame, t: Tint) {
       solid.box(S, 0, 1.6, z, 0.22, 3.2, 0.22, CREAM, FLAT);
       for (const e of [-1, 1]) bar(solid, S, [0, 2.3, z], [e * 1.4, 3.1, z], 0.12, CREAM);
     }
-    hipped(solid, S, 3.15, 3.8, 7, 1.1, 4, t.roof, t.paint);
+    hipped(solid, S, 3.2, 3.8, 7, 1.1, 3, t.roof, mix(t.roof, t.paint, 0.3));
     glow.box(S, 0, 2.95, 0, 0.4, 0.3, 0.4, WARM, FLAT);
   }
   /* Beach huts, each painted its own way, with a pitched roof and a step. */
   for (let k = 0; k < 11; k++) {
     const C = sub(E, W / 2 - 2, 0, -L / 2 + 3.4 + k * 4.92, HALF);
     const color = [t.paint, t.iron, t.bright, t.steel][k % 4]!;
-    solid.box(C, 0, 1.4, 0, 2.6, 2.4, 2.8, k % 2 ? CREAM : color);
-    solid.box(C, 0, 1.3, -1.45, 1.2, 2, 0.08, k % 2 ? color : CREAM);
-    for (const s of [-1, 1]) solid.box(tilt(C, s * 0.75, 3.05, -0.1, -s * 0.72), 0, 0, 0, 2, 0.16, 3.3, k % 2 ? color : CREAM);
-    solid.box(C, 0, 2.8, 0, 1.4, 0.9, 2.7, k % 2 ? CREAM : color, FLAT);
+    solid.box(C, 0, 1.4, 0, 2.6, 2.4, 2.8, k % 2 ? CREAM : color, PLANK);
+    /* Every third hut is in use: its light is on and its door stands open. */
+    solid.box(C, 0, 1.3, -1.42, 1.5, 2.2, 0.06, k % 2 ? color : CREAM, FLAT);
+    if (k % 3 === 1) {
+      glow.box(C, 0, 1.25, -1.45, 1.15, 1.95, 0.06, WARM, FLAT);
+      solid.box(sub(C, -0.62, 0, -1.48, 0.5), 0, 1.25, -0.55, 0.08, 1.95, 1.1, k % 2 ? color : CREAM);
+    } else solid.box(C, 0, 1.25, -1.45, 1.15, 1.95, 0.08, k % 2 ? CREAM : color);
+    gabled(solid, C, 2.6, 2.6, 2.8, k % 2 ? CREAM : color, k % 2 ? color : CREAM, t.pale);
+    for (const e of [-1, 1]) barge(solid, C, 2.6, 2.6, 2.8, e, k % 2 ? CREAM : color);
+    /* A small window at the back looks out over the yachts. */
+    solid.box(C, 0, 1.75, 1.42, 1.16, 1.06, 0.1, k % 2 ? color : CREAM, FLAT);
+    (k % 3 === 1 ? glow : solid).box(C, 0, 1.75, 1.47, 0.84, 0.74, 0.08, k % 3 === 1 ? WARM : t.dark, GLASS, k);
+    solid.box(C, 0, 1.75, 1.5, 0.1, 0.74, 0.1, k % 2 ? color : CREAM, FLAT);
     solid.box(C, 0, 0.12, -1.9, 1.8, 0.24, 1, t.plank, PLANK);
   }
   /* The bandstand: a round plinth in a bay of the sea wall, eight iron columns, and a dome of stepped rings. */
@@ -781,7 +934,7 @@ function promenade(site: Site, F: Frame, t: Tint) {
   round(solid, B, Y / 2 - 0.9, 7.2, Y + 2.2, t.stone, 8, STONE);
   round(solid, B, Y + 0.3, 7.4, 0.24, mix(t.stone, CREAM, 0.3), 8);
   round(solid, B, Y + 0.9, 5, 1.2, t.wall, 8);
-  round(solid, B, Y + 1.55, 5.3, 0.2, CREAM, 8);
+  round(solid, B, Y + 1.55, 5.3, 0.2, mix(t.plank, CREAM, 0.25), 8);
   const T = Y + 1.65;
   for (let k = 0; k < 16; k++) {
     const S = spoke(B, ((k + 0.5) / 16) * Math.PI * 2);
@@ -794,9 +947,20 @@ function promenade(site: Site, F: Frame, t: Tint) {
     for (const e of [-1, 1]) bar(solid, S, [4.8, T + 3.8, 0], [4.7, T + 4.7, e * 0.9], 0.14, t.iron);
   }
   round(solid, B, T + 5.05, 5.6, 0.4, CREAM, 8);
-  for (let k = 0; k < 7; k++) {
-    const a = (k / 7.4) * HALF;
-    round(solid, B, T + 5.4 + Math.sin(a) * 2.9, 5.2 * Math.cos(a), 0.68, k % 2 ? mix(t.roof, t.paint, 0.4) : t.roof, 8);
+  /* The dome is twelve gores of sheet metal, each bent in four places. */
+  const bend = [0, 0.4, 0.8, 1.15, 1.45].map((a) => [T + 5.2 + Math.sin(a) * 3.2, 5.3 * Math.cos(a)] as const);
+  for (let k = 0; k < 4; k++) {
+    const [[y0, r0], [y1, r1]] = [bend[k]!, bend[k + 1]!];
+    gores(solid, B, y0, r0, y1, r1, 12, () => mix(t.roof, t.paint, 0.2));
+    /* A raised seam covers every other joint. */
+    for (let j = 0; j < 6; j++) bar(solid, spoke(B, ((j + 0.25) / 6) * Math.PI * 2), [r0 * 1.035, y0, 0], [r1 * 1.035, y1, 0], 0.18, t.paint);
+  }
+  /* The band has gone home and left its music stands, each with its lamp lit. */
+  for (let k = 0; k < 4; k++) {
+    const S = spoke(B, HALF + 0.6 + k * 0.6);
+    solid.box(S, 3, T + 0.55, 0, 0.08, 1.1, 0.08, t.iron, FLAT);
+    solid.box(tilt(S, 3, T + 1.2, 0, 0.4), 0, 0, 0, 0.08, 0.5, 0.7, t.iron, FLAT);
+    glow.box(S, 2.86, T + 1.5, 0, 0.2, 0.1, 0.5, WARM, FLAT);
   }
   round(solid, B, T + 8.7, 0.9, 1, CREAM, 5);
   round(solid, B, T + 9.4, 0.6, 0.6, t.paint, 5);
@@ -807,10 +971,10 @@ function promenade(site: Site, F: Frame, t: Tint) {
 /** The yacht harbor behind the promenade: one long pontoon with tall masts along both sides. */
 function yachts(site: Site, F: Frame, t: Tint) {
   pontoon(site, F, 2, 50, t);
-  for (let k = 0; k < 5; k++)
+  for (let k = 0; k < 4; k++)
     for (const s of [-1, 1]) {
       const l = 8.4 + ((k * 7 + s) % 4) * 0.7;
-      boat(site, sub(F, s * (l / 2 + 1.7), 0.05, -19 + k * 9.5, s * HALF), l, 11 + ((k * 5 + s * 3 + 4) % 5) * 1.1, t, k * 3 + s + 2);
+      boat(site, sub(F, s * (l / 2 + 1.7), 0.05, -18 + k * 12, s * HALF), l, 11 + ((k * 5 + s * 3 + 4) % 5) * 1.1, t, k * 3 + s + 2);
     }
 }
 
@@ -824,7 +988,7 @@ function mouth(site: Site, F: Frame, t: Tint) {
     solid.box(A, 6 + k * 5, 1.3, 0, 5, 5, 4.6, mix(t.stone, t.dark, 0.1 + (k % 2) * 0.08), STONE);
     solid.box(A, 6 + k * 5, 3.92, 0, 4.9, 0.24, 5, mix(t.stone, CREAM, 0.2), STONE);
     if (k % 2) lamp(site, A, 6 + k * 5, 4, 1.7, 3.6, t, 1);
-    for (const s of [-1, 1]) for (let j = 0; j < 2; j++) solid.box(tilt(sub(A, 4 + k * 5 + j * 2.5, 0, s * (2.8 + r()), r() * 3), 0, 0.3, 0, r() - 0.5), 0, 0, 0, 2.6, 2.4, 2.8, mix(t.stone, t.dark, 0.2 + r() * 0.5), PLAIN);
+    for (const s of [-1, 1]) for (let j = 0; j < (s < 0 ? 2 : 1); j++) solid.box(tilt(sub(A, 4 + k * 5 + j * 2.5, 0, s * (2.8 + r()), r() * 3), 0, 0.3, 0, r() - 0.5), 0, 0, 0, 2.6, 2.4, 2.8, mix(t.stone, t.dark, 0.2 + r() * 0.5), PLAIN);
   }
   round(solid, F, 1.2, 4.6, 5.4, t.stone, 8, STONE);
   round(solid, F, 4, 4.8, 0.4, mix(t.stone, CREAM, 0.25), 8);
@@ -833,11 +997,11 @@ function mouth(site: Site, F: Frame, t: Tint) {
     solid.box(S, 4.5, 4.7, 0, 0.12, 1.1, 0.12, CREAM, FLAT);
     solid.box(S, 4.5, 5.2, 0, 0.1, 0.1, 2.4, CREAM, FLAT);
   }
-  /* The tower tapers, in three broad bands. */
-  const [n, H] = [15, 34];
+  /* The tower tapers, in five smooth bands. */
+  const [n, H] = [5, 34];
   const wide = (y: number) => 3.1 - (y / H) * 1.25;
-  for (let k = 0; k < n; k++) round(solid, F, 4.2 + ((k + 0.5) * H) / n, wide((k * H) / n), H / n, Math.floor(k / 3) % 2 ? t.paint : CREAM, 6);
-  for (const [y, a] of [[8, 0], [15, 0.7], [22, 0], [29, 0.7]] as const) light(site, sub(sub(F, 0, 0, 0, a), 0, 4.2 + y, -wide(y - 2)), 0, 0, 0.8, 1.6, true, t, y);
+  for (let k = 0; k < n; k++) staves(solid, F, 4.2 + (k * H) / n, wide((k * H) / n), 4.2 + ((k + 1) * H) / n, wide(((k + 1) * H) / n), 12, () => (k % 2 ? t.paint : CREAM));
+  for (const [y, a] of [[8, 0], [15, HALF / 3], [22, 0], [29, HALF / 3]] as const) light(site, sub(sub(F, 0, 0, 0, a), 0, 4.2 + y, -wide(y - 0.8)), 0, 0, 0.8, 1.6, true, t, y);
   const D = sub(F, 0, 4.2, -3.1);
   solid.box(D, 0, 1.4, 0, 1.9, 2.8, 0.7, t.pale);
   solid.box(D, 0, 1.2, -0.38, 1.1, 2.2, 0.1, t.iron);
@@ -853,23 +1017,25 @@ function mouth(site: Site, F: Frame, t: Tint) {
   }
   round(solid, F, T + 0.9, 1.8, 0.9, CREAM, 6);
   round(glow, F, T + 2.7, 1.45, 2.8, WARM, 6);
-  for (const [y, w] of [[4.3, 2.3], [4.75, 1.9], [5.2, 1.3], [5.65, 0.6]] as const) round(solid, F, T + y, w, 0.46, y < 4.5 ? t.iron : t.paint, 6);
+  round(solid, F, T + 4.2, 2.3, 0.24, t.iron, 6);
+  for (const [y0, r0, y1, r1] of [[4.3, 2.2, 5.1, 1.7], [5.1, 1.7, 5.8, 0.5]] as const) staves(solid, F, T + y0, r0, T + y1, r1, 12, () => t.paint);
+  round(solid, F, T + 5.95, 0.55, 0.5, t.iron, 4);
   solid.box(F, 0, T + 6.8, 0, 0.16, 2, 0.16, t.iron, FLAT);
 }
 
 /**
  * The grand waterfront between the rail and the city, from King & Company to
- * past the end of the line. On the left a ferry terminal, then an amusement pier
- * with a big wheel, then a boat harbor and a lido, both kept low because the sun
- * sets behind them. On the right a promenade, a yacht harbor, a timber coaster
+ * past the end of the line. On the left a ferry terminal, then a boat harbor,
+ * kept low so that the big wheel on the amusement pier shows whole behind it,
+ * then a lido, kept low because the sun sets behind it. On the right a promenade, a yacht harbor, a timber coaster
  * and the light at the harbor mouth.
  */
 export function shoreD(site: Site) {
   const gold = tint(6);
   const dusk = tint(7);
   terminal(site, sea(6, 15, -68), gold);
-  funfair(site, sea(6, 57.8, -66.3), dusk);
-  smallcraft(site, sea(7, 18, -66), dusk);
+  smallcraft(site, sea(6, 50, -66), dusk);
+  funfair(site, sea(6, 88.5, -66.3), dusk);
   lido(site, sea(7, 54, -66), dusk);
   promenade(site, sea(6, 31, 55.4), gold);
   yachts(site, sea(6, 31, 77), gold);

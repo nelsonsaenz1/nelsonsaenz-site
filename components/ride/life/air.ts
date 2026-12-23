@@ -1,21 +1,21 @@
 import * as THREE from "three";
 import { along, WATER } from "@/lib/ride";
-import { type Build, dice, FLAT, frame, mix, point, ramp, sub, tilt, type Frame } from "../kit";
+import { Build, dice, FLAT, frame, mix, point, ramp, sub, tilt, type Frame } from "../kit";
 import { CREAM, HOME, INK, rod, WARM, type Site } from "../parts";
 
 /**
- * What is in the sky: one airship, a seaplane, two hot air balloons, two kites,
- * four flocks and two gulls. All of it is slow, and only the birds by the last
- * pier fly low, so it is the far background of the ride and never in the way of a
- * sign or the marble.
+ * What is in the sky: a small airship, a seaplane, two hot air balloons, two kites,
+ * and birds. All of it is slow, and far off or small.
  * These things fly over several levels, so they are made only of cream, ink and
  * mixes of the two, with warm white for lights. The air tints them for free.
  *
- * Every path is a closed loop walked at a steady speed. The great bridges cross
- * at z -140 and z -412, and the airship, the seaplane and one balloon keep to the
- * water between them. Haze hides whatever is far off and low, so those fly high.
- * The avenue that runs from the end of the rail to the sun is kept clear. The
- * gulls and the small pale flock past the end of the rail stay to the right of it.
+ * Every path is a closed loop walked at a steady speed. The haze decides where
+ * things fly. The top of the picture is only about ten degrees up, and a thing that
+ * low is all haze from about 80 units on. So what should be seen flies within 80 units of
+ * the stop it flies for, and is a small one of its kind: an airship for a crew of two and
+ * balloons for a basket of two. The one far thing, the seaplane, is seen as a dark shape on the sun.
+ * Each path was laid out against the stop it is for, on a wide screen and on a phone,
+ * so that it stays clear of the signs, the header and the scoreboard.
  */
 
 const PALE = mix(CREAM, INK, 0.1);
@@ -23,6 +23,7 @@ const SAND = mix(CREAM, INK, 0.26);
 const DUSK = mix(CREAM, INK, 0.5);
 const SLATE = mix(CREAM, INK, 0.72);
 const DARK = mix(CREAM, INK, 0.88);
+const NIGHT = mix(CREAM, INK, 0.98);
 
 type Spot = [x: number, y: number, z: number];
 type Where = (t: number, to: THREE.Vector3) => void;
@@ -96,9 +97,9 @@ const round = (b: Build, f: Frame, y: number, r: number, h: number, n: number, c
  * lie along the outline, so there are no steps. A panel is as wide as its narrow
  * end, so nothing sticks out past its neighbor, and thick enough that the seam
  * this leaves at its wide end is closed further in. `color` says what color the panel
- * in a row and on a side is.
+ * in a row and on a side is, and whether it goes with the solid things or the lit ones.
  */
-const shell = (b: Build, f: Frame, line: [y: number, r: number][], sides: number, color: (row: number, side: number) => string) => {
+const shell = (f: Frame, line: [y: number, r: number][], sides: number, color: (row: number, side: number) => [Build, string]) => {
   for (let i = 0; i < line.length - 1; i++) {
     const [y1, r1] = line[i]!;
     const [y0, r0] = line[i + 1]!;
@@ -107,43 +108,60 @@ const shell = (b: Build, f: Frame, line: [y: number, r: number][], sides: number
     const w = 2 * Math.min(r0, r1) * Math.tan(Math.PI / sides);
     for (let k = 0; k < sides; k++) {
       const S = ramp(sub(f, 0, 0, 0, (k / sides) * Math.PI * 2), 0, (y0 + y1) / 2, (r0 + r1) / 2, lean);
-      b.box(S, 0, 0, -thick / 2, w, Math.hypot(r1 - r0, y1 - y0) + 0.1, thick, color(i, k), FLAT);
+      const [b, c] = color(i, k);
+      b.box(S, 0, 0, -thick / 2, w, Math.hypot(r1 - r0, y1 - y0) + 0.1, thick, c, FLAT);
     }
   }
 };
 
 /**
- * The cloth of a balloon. It is a shell like the hull above, but a balloon is so
- * round that panels with square corners leave notches down every seam. So each
- * panel is two halves, tipped a little toward each other, and their outer edges
- * run exactly along the seams. The halves lie over each other in the middle, in one
- * plane and one color, so that does not show. A row must be no more than twice as
- * wide at one end as at the other. Near the waist a panel is almost square, and one
- * box does.
+ * The cloth of a balloon: strips from the crown to the mouth, like the hull above.
+ * A balloon is so round that square panels leave a thin notch down every seam, so a
+ * load tape lies over each seam and runs from the crown down to the mouth. Real
+ * balloons have them in the same place: they carry the weight, not the cloth.
  */
-const cloth = (b: Build, line: [y: number, r: number][], sides: number, color: (row: number, side: number) => string) => {
-  const half = Math.tan(Math.PI / sides);
+const cloth = (solid: Build, line: [y: number, r: number][], sides: number, tape: string, color: (row: number, side: number) => [Build, string]) => {
+  const half = Math.PI / sides;
   for (let i = 0; i < line.length - 1; i++) {
     const [y1, r1] = line[i]!;
     const [y0, r0] = line[i + 1]!;
     const long = Math.hypot(r1 - r0, y1 - y0);
+    const lean = Math.atan2(r1 - r0, y1 - y0);
     const thick = Math.max(0.4, Math.abs(r1 - r0) + 0.12);
-    const [top, foot] = [r1 * half, r0 * half];
-    const slant = Math.atan2(foot - top, long);
     for (let k = 0; k < sides; k++) {
-      const S = ramp(sub(HOME, 0, 0, 0, (k / sides) * Math.PI * 2), 0, (y0 + y1) / 2, (r0 + r1) / 2, Math.atan2(r1 - r0, y1 - y0));
-      if (Math.abs(foot - top) < 0.03) {
-        b.box(S, 0, 0, -thick / 2, top + foot, long + 0.06, thick, color(i, k), FLAT);
-        continue;
-      }
-      const w = Math.max(top, foot) * Math.cos(slant);
-      for (const s of [-1, 1]) b.box(tilt(S, (s * (top + foot)) / 2, 0, 0, s * slant), (-s * w) / 2, 0, -thick / 2, w, long / Math.cos(slant) + 0.02, thick, color(i, k), FLAT);
+      const [b, c] = color(i, k);
+      const S = ramp(sub(HOME, 0, 0, 0, k * 2 * half), 0, (y0 + y1) / 2, (r0 + r1) / 2, lean);
+      b.box(S, 0, 0, -thick / 2, (r0 + r1) * Math.tan(half), long + 0.04, thick, c, FLAT);
+      const T = ramp(sub(HOME, 0, 0, 0, (k * 2 + 1) * half), 0, (y0 + y1) / 2, (r0 + r1) / 2 / Math.cos(half), lean);
+      solid.box(T, 0, 0, -0.06, 0.07 * line[3]![1], long + 0.08, 0.24, tape, FLAT);
     }
   }
 };
 
+/**
+ * A turning propeller, the way the eye sees it: a two-bladed one caught as a smear.
+ * The dark piece is where the blades are now, and the paler ones behind it are where
+ * they have just been, a quarter of a turn in all. The rest is open air, so it does not
+ * hide what is behind it. Each piece lies a little behind the one before it.
+ */
+const whirl = (b: Build, f: Frame, x: number, y: number, z: number, r: number, way: number) => {
+  for (let k = 0; k < 7; k++) b.box(tilt(f, x, y, z - k * 0.024, 0.4 + way * k * 0.2), 0, 0, 0, 2 * r, r * 0.2, 0.03, mix(SLATE, PALE, Math.min(1, k / 5)), FLAT);
+};
+
 /** A bar between two spots on a patch. */
 const bar = (b: Build, f: Frame, p: Spot, q: Spot, t: number, color: string) => rod(b, point(f, ...p), point(f, ...q), t, color);
+
+/** A build that makes everything smaller by one factor, round the middle of `HOME`. A thing is drawn at a handy size and then flown at its real one. */
+class Small extends Build {
+  constructor(private to: Build, private k: number) {
+    super();
+  }
+  override box(f: Frame, cx: number, cy: number, cz: number, w: number, h: number, d: number, color: string, kind = FLAT, seed = 0) {
+    const k = this.k;
+    this.to.box({ ...f, o: f.o.clone().multiplyScalar(k) }, cx * k, cy * k, cz * k, w * k, h * k, d * k, color, kind, seed);
+  }
+}
+const small = (k: number, build: (solid: Build, glow: Build) => void) => (solid: Build, glow: Build) => build(new Small(solid, k), new Small(glow, k));
 
 /* ------------------------------------------------------------------ */
 
@@ -156,21 +174,34 @@ const back = (s: number) => LONG * (0.42 - s);
 
 function airship(solid: Build, glow: Build) {
   /* The hull has sixteen sides. Its panels are short where it curves in fast, and longer amidships. */
-  const cuts = [0.003, 0.014, 0.034, 0.063, 0.1, 0.147, 0.205, 0.275, 0.36, 0.45, 0.53, 0.605, 0.675, 0.74, 0.8, 0.855, 0.905, 0.952, 0.994];
+  const cuts = [0.003, 0.02, 0.055, 0.105, 0.175, 0.26, 0.36, 0.48, 0.59, 0.69, 0.78, 0.86, 0.93, 0.994];
   /* On this patch y points at the nose and z points down, so side 0 is the belly and sides 4 and 12 are the flanks. */
   const axis = ramp(HOME, 0, 0, 0, Math.PI / 2);
-  /* A dark band runs the whole length of each flank, with a paler one over and under it. */
-  shell(solid, axis, cuts.map((s) => [back(s), girth(s)]), 16, (_, k) => (k % 8 === 4 ? SLATE : k % 8 === 3 || k % 8 === 5 ? SAND : CREAM));
+  /* The cloth is dark, so the ship is a clean shape on a bright sky. Its keel is lit from inside by three lamps, and a paler stripe runs down each flank. */
+  shell(axis, cuts.map((s) => [back(s), girth(s)]), 16, (i, k) => {
+    const up = Math.min(k, 16 - k);
+    if (up === 4) return [solid, DARK];
+    if (up > 0) return [solid, up > 4 ? NIGHT : INK];
+    const pool = 0.5 - 0.5 * Math.cos((((cuts[i]! + cuts[i + 1]!) / 2 - 0.05) / 0.3) * Math.PI * 2);
+    return [glow, mix(WARM, INK, 0.3 + 0.4 * (1 - pool))];
+  });
   /** A spot on the skin: how far along, how far round from the top toward the right, and how far off the skin. */
   const skin = (s: number, a: number, off = 0): Spot => [Math.sin(a) * (girth(s) + off), Math.cos(a) * (girth(s) + off), back(s)];
+
+  /* The frame under the cloth shows through it: eight girders from nose to tail along the seams, one on each edge of the stripes, and two rings. */
+  for (const seam of [1.5, 3.5, 4.5, 6.5, 9.5, 11.5, 12.5, 14.5]) {
+    const a = (seam / 8) * Math.PI;
+    for (let i = 3; i < cuts.length - 1; i++) bar(solid, HOME, skin(cuts[i]!, a, 0.1), skin(cuts[i + 1]!, a, 0.1), 0.2, SLATE);
+  }
+  for (const s of [0.26, 0.59]) for (let k = 0; k < 16; k++) bar(solid, HOME, skin(s, ((k + 0.5) / 8) * Math.PI, 0.1), skin(s, ((k + 1.5) / 8) * Math.PI, 0.1), 0.2, SLATE);
 
   /* The nose: a cap, the cone that locks on a mooring mast, and battens that stop the wind pushing the nose in. */
   const tip = back(0);
   solid.box(HOME, 0, 0, tip + 0.1, 1.5, 1.5, 0.7, SLATE, FLAT);
   solid.box(HOME, 0, 0, tip + 0.7, 0.7, 0.7, 0.8, DARK, FLAT);
   solid.box(HOME, 0, 0, tip + 1.25, 0.3, 0.3, 0.5, SAND, FLAT);
-  for (let k = 0; k < 12; k++) {
-    const a = ((k + 0.5) / 12) * Math.PI * 2;
+  for (let k = 0; k < 8; k++) {
+    const a = ((k + 0.5) / 8) * Math.PI * 2;
     bar(solid, HOME, skin(0.01, a, 0.3), skin(0.05, a, 0.42), 0.18, DUSK);
     bar(solid, HOME, skin(0.05, a, 0.42), skin(0.12, a, 0.24), 0.15, DUSK);
   }
@@ -178,17 +209,16 @@ function airship(solid: Build, glow: Build) {
   /* Four fins at the tail, stepping back as they rise, each with a dark hinged edge that steers. */
   for (let q = 0; q < 4; q++) {
     const F = tilt(HOME, 0, 0, 0, (q * Math.PI) / 2);
-    const upright = q % 2 === 0;
     const n = 6;
     for (let k = 0; k < n; k++) {
       const y = 1.5 + k * 1.22;
       const front = back(0.765 + k * 0.021);
       const rear = back(0.94 + k * 0.004);
-      solid.box(F, 0, y + 0.61, (front + rear) / 2, 0.42 - k * 0.04, 1.23, front - rear, k === n - 1 ? SLATE : k % 2 ? CREAM : PALE, FLAT);
-      if (k) solid.box(F, 0, y + 0.61, rear - 1.05 + k * 0.05, 0.26, 1.23, 1.8 - k * 0.1, upright ? SLATE : DUSK, FLAT);
+      solid.box(F, 0, y + 0.61, (front + rear) / 2, 0.42 - k * 0.04, 1.23, front - rear, k === n - 1 ? SLATE : NIGHT, FLAT);
+      if (k) solid.box(F, 0, y + 0.61, rear - 1.05 + k * 0.05, 0.26, 1.23, 1.8 - k * 0.1, INK, FLAT);
     }
     /* A slanting front edge covers the steps. */
-    solid.box(ramp(F, 0, 5.16, (back(0.744) + back(0.87)) / 2, -Math.PI / 4), 0, 0, -0.46, 0.34, 10.3, 0.92, CREAM, FLAT);
+    solid.box(ramp(F, 0, 5.16, (back(0.744) + back(0.87)) / 2, -Math.PI / 4), 0, 0, -0.46, 0.34, 10.3, 0.92, DARK, FLAT);
     for (const y of [3.4, 6.2]) solid.box(F, 0, y, back(0.945) - 0.1, 0.56, 0.22, 0.9, DARK, FLAT);
     /* Wires that brace the fin to the hull and to the fin beside it. */
     const G = tilt(HOME, 0, 0, 0, ((q + 1) * Math.PI) / 2);
@@ -201,11 +231,11 @@ function airship(solid: Build, glow: Build) {
 
   /* The car. It hangs from a fairing under the fattest part of the hull. */
   const car = sub(HOME, 0, -FAT - 1.75, back(0.33));
-  solid.box(car, 0, 1.75, -0.3, 2, 1.3, 13, DUSK, FLAT);
-  solid.box(car, 0, 1.18, 0, 2.9, 0.26, 15.2, SLATE);
-  solid.box(car, 0, 0.32, -0.2, 2.6, 1.5, 14, SAND);
-  solid.box(car, 0, -0.62, -0.2, 2.9, 0.4, 14.6, CREAM);
-  solid.box(car, 0, -0.95, -0.4, 2.2, 0.3, 13, SLATE);
+  solid.box(car, 0, 1.75, -0.3, 2, 1.3, 13, DARK, FLAT);
+  solid.box(car, 0, 1.18, 0, 2.9, 0.26, 15.2, NIGHT);
+  solid.box(car, 0, 0.32, -0.2, 2.6, 1.5, 14, DARK);
+  solid.box(car, 0, -0.62, -0.2, 2.9, 0.4, 14.6, SLATE);
+  solid.box(car, 0, -0.95, -0.4, 2.2, 0.3, 13, NIGHT);
   solid.box(car, 0, -1.18, -0.5, 0.6, 0.24, 10, DARK, FLAT);
   /* The bow of the car: a slanted windshield in three panes over a rounded chin. */
   const bow = ramp(car, 0, 0.34, 7.05, -0.42);
@@ -241,12 +271,12 @@ function airship(solid: Build, glow: Build) {
   for (const s of [-1, 1]) {
     for (const [z, y, x] of [[back(0.46), -5.6, 5.5], [back(0.62), -4.4, 5.7]] as const) {
       const E = ramp(HOME, s * x, y, z, Math.PI / 2);
-      round(solid, E, 0, 0.95, 2.8, 4, SAND);
-      round(solid, E, 1.65, 0.72, 0.6, 4, SLATE);
-      round(solid, E, -1.75, 0.62, 0.9, 2, DUSK);
+      round(solid, E, 0, 0.95, 2.8, 4, DARK);
+      round(solid, E, 1.65, 0.72, 0.6, 4, NIGHT);
+      round(solid, E, -1.75, 0.62, 0.9, 2, NIGHT);
       const P = sub(HOME, s * x, y, z);
       solid.box(P, 0, 0, -2.5, 0.36, 0.36, 0.8, DARK, FLAT);
-      solid.box(tilt(P, 0, 0, -2.7, s * (0.5 + z * 0.06)), 0, 0, 0, 3.7, 0.24, 0.1, DUSK, FLAT);
+      whirl(solid, P, 0, 0, -2.66, 1.85, s);
       for (const e of [-0.8, 0.8]) {
         bar(solid, HOME, [s * x, y, z + e], [s * 3.2, y + 0.9, z + e], 0.2, SLATE);
         bar(solid, HOME, [s * x, y, z + e], [s * 4.1, y + 2.4, z + e], 0.2, SLATE);
@@ -255,21 +285,6 @@ function airship(solid: Build, glow: Build) {
     }
   }
 
-  /* Along the flanks, the rope that the ground crew holds: it hangs in shallow loops from patches on the skin. */
-  for (const s of [-1, 1]) {
-    const a = s * 2.05;
-    const n = 6;
-    for (let k = 0; k <= n; k++) {
-      const u = 0.17 + (k / n) * 0.52;
-      const P = tilt(HOME, ...skin(u, a), -a);
-      solid.box(P, 0, 0.06, 0, 0.5, 0.16, 0.5, DUSK, FLAT);
-      if (k === n) continue;
-      const v = u + 0.52 / n;
-      const low = skin((u + v) / 2, a + s * 0.05, 0.2);
-      bar(solid, HOME, skin(u, a, 0.2), low, 0.06, SAND);
-      bar(solid, HOME, low, skin(v, a, 0.2), 0.06, SAND);
-    }
-  }
   /* Mooring lines trail from under the nose, blown back, each with a weight on the end. */
   for (const [x, z, l] of [[-1.7, 0.05, 6.5], [0, 0.03, 8.5], [1.7, 0.05, 6.5]] as const) {
     const y = -Math.sqrt(Math.max(0, girth(z) ** 2 - x * x)) + 0.1;
@@ -292,9 +307,14 @@ function airship(solid: Build, glow: Build) {
 /** A hot air balloon. Its middle is the middle of the envelope. `gore` says which strips of cloth are which color. */
 function balloon(solid: Build, glow: Build, r: number, gore: (row: number, side: number) => string, trim: string, seed: number) {
   /* The envelope: twelve strips, round over the top and drawn in to a mouth below. */
-  const at = [0.975, 0.9, 0.74, 0.5, 0.19, -0.15, -0.5, -0.8, -1.03, -1.22];
+  const at = [0.975, 0.87, 0.65, 0.33, -0.08, -0.5, -0.88, -1.22];
   const wide = (y: number) => (y > 0 ? Math.sqrt(1 - y * y) : 0.24 + 0.76 * Math.cos((Math.min(1, -y / 1.24) * Math.PI) / 2) ** 0.9);
-  cloth(solid, at.map((y) => [y * r, wide(y) * r]), 12, gore);
+  /* The burner lights the cloth from inside, up to the waist. Above that it takes the light of the sky. */
+  cloth(solid, at.map((y) => [y * r, wide(y) * r]), 12, trim, (i, k) => {
+    const c = gore(i, k);
+    const near = (i - 3) / 3;
+    return i < 4 ? [solid, c] : [glow, c === CREAM ? mix(WARM, INK, 0.26 * (1 - near)) : mix(c, WARM, 0.06 + 0.34 * near)];
+  });
   /* The crown is a round flap that lets the hot air out to come down. */
   round(solid, HOME, r * 0.975, r * 0.25, 0.3, 6, trim);
   /* The skirt round the mouth, lit from inside by the burner. */
@@ -353,7 +373,7 @@ function seaplane(solid: Build, glow: Build) {
   for (let k = 0; k < 4; k++) solid.box(tilt(HOME, 0, 0, 4.2, (k * Math.PI) / 4), 0, 0, 0, 1.8, 0.28, 0.45, DARK, FLAT);
   /* The propeller and its hub. */
   solid.box(HOME, 0, 0, 4.95, 0.4, 0.4, 0.5, DARK, FLAT);
-  solid.box(tilt(HOME, 0, 0, 5.1, 0.6), 0, 0, 0, 3.6, 0.26, 0.1, DARK, FLAT);
+  whirl(solid, HOME, 0, 0, 5.16, 1.8, 1);
   /* Two open seats, each with a little windshield and someone in it. */
   for (const z of [1.1, -0.5]) {
     solid.box(HOME, 0, 0.78, z, 0.95, 0.12, 0.95, DARK, FLAT);
@@ -405,42 +425,57 @@ function seaplane(solid: Build, glow: Build) {
 
 /* ------------------------------------------------------------------ */
 
-/** One bird of a flock. `beat` is where its wings are, from -1 down to 1 up. The outer half of a wing bends back the other way. */
-function bird(solid: Build, x: number, y: number, z: number, beat: number, size: number, tone: string) {
-  const f = sub(HOME, x, y, z);
-  solid.box(f, 0, 0, 0, 0.2 * size, 0.19 * size, 0.95 * size, tone, FLAT);
-  for (const s of [-1, 1]) {
-    const a = s * (0.12 + beat * 0.5);
-    const In = tilt(f, s * 0.05 * size, 0.04 * size, 0.08 * size, a);
-    solid.box(In, s * 0.3 * size, 0, 0, 0.62 * size, 0.07 * size, 0.38 * size, tone, FLAT);
-    const Out = tilt(In, s * 0.58 * size, 0, -0.08 * size, -s * (0.25 + beat * 0.3));
-    solid.box(Out, s * 0.33 * size, 0, 0, 0.7 * size, 0.06 * size, 0.25 * size, tone, FLAT);
+/** Where the wings of the birds in a bunch are, one after the other, from -1 right down to 1 straight up. No two neighbors match. */
+const BEATS = [1, -0.75, 0.3, -1, 0.7, -0.2, 0.95, -0.5, 0.1];
+
+/**
+ * One bird: a plump body, a head, a fanned tail, and wings that are broad where they
+ * leave the body. The outer half of a wing sweeps back to a point. With `beat` up, both
+ * halves are raised. On the way down the inner half leads and the tip trails.
+ * A flapping bird flies nose up, which also shows its spread wings to whoever looks from below.
+ * `roll` is how far it leans into its turn. `reach` is how long the wings are, and a pigeon's are short.
+ */
+function bird(solid: Build, x: number, y: number, z: number, beat: number, roll: number, size: number, tone: string, dim: string, reach = 1) {
+  const f = ramp(tilt(HOME, x, y, z, roll), 0, 0, 0, -0.38);
+  const s = size;
+  solid.box(ramp(f, 0, 0, 0, 0.08), 0, 0, 0.08 * s, 0.3 * s, 0.28 * s, 0.52 * s, tone, FLAT);
+  solid.box(f, 0, 0, -0.26 * s, 0.2 * s, 0.19 * s, 0.3 * s, tone, FLAT);
+  solid.box(f, 0, 0.09 * s, 0.43 * s, 0.18 * s, 0.19 * s, 0.24 * s, dim, FLAT);
+  for (const e of [-1, 1]) {
+    solid.box(sub(f, 0, 0.03 * s, -0.34 * s, -e * 0.24), 0, e * 0.012 * s, -0.2 * s, 0.2 * s, 0.04 * s, 0.42 * s, dim, FLAT);
+    const In = tilt(f, e * 0.08 * s, 0.08 * s, 0.08 * s, e * (0.2 + beat * 0.72));
+    solid.box(In, e * 0.28 * reach * s, 0, -0.02 * s, 0.6 * reach * s, 0.08 * s, 0.46 * s, tone, FLAT);
+    const Out = sub(tilt(In, e * 0.54 * reach * s, 0, 0.06 * s, e * (beat > 0 ? 0.1 : 0.45) * beat), 0, 0, 0, e * 0.42);
+    solid.box(Out, e * 0.36 * reach * s, 0, -0.03 * s, 0.76 * reach * s, 0.06 * s, 0.29 * s, dim, FLAT);
   }
 }
 
-/** A flock in a loose V behind its leader. One arm is longer than the other, and nobody keeps the line exactly. */
-function flock(solid: Build, n: number, size: number, tone: string, seed: number) {
+/** Birds wheeling together: a loose bunch, each a little higher or lower than the next. `wide` is how far apart they keep. */
+function bunch(solid: Build, n: number, size: number, tones: [string, string][], seed: number, wide = 1.45, reach = 1) {
   const r = dice(seed);
   for (let k = 0; k < n; k++) {
-    const side = k % 3 === 2 ? -1 : 1;
-    const row = k === 0 ? 0 : side < 0 ? (k + 1) / 3 : k - Math.floor(k / 3);
-    const gap = 1.75 * size;
-    bird(solid, side * row * gap + (r() - 0.5) * gap * 0.5, (r() - 0.5) * 1.1 * size, 4 * size - row * gap * 0.95 + (r() - 0.5) * gap * 0.6, r() * 2 - 1, size * (0.92 + r() * 0.16), tone);
+    /* Steps of the golden angle spread them evenly without rows. */
+    const a = k * 2.4;
+    const out = wide * size * Math.sqrt(k + 0.4);
+    const [tone, dim] = tones[k % tones.length]!;
+    bird(solid, Math.sin(a) * out, (((k * 5) % n) / n - 0.5) * 2.8 * size, Math.cos(a) * out, BEATS[k % BEATS.length]!, (r() - 0.5) * 0.9, size * (0.88 + r() * 0.24), tone, dim, reach);
   }
 }
 
 /** A gull, gliding on long bent wings with dark tips. */
-function gull(solid: Build, s: number) {
-  solid.box(HOME, 0, 0, 0, 0.34 * s, 0.32 * s, 1.1 * s, CREAM, FLAT);
-  solid.box(HOME, 0, 0.09 * s, 0.68 * s, 0.26 * s, 0.26 * s, 0.34 * s, CREAM, FLAT);
-  solid.box(HOME, 0, 0.05 * s, 0.94 * s, 0.09 * s, 0.09 * s, 0.24 * s, SLATE, FLAT);
-  solid.box(HOME, 0, 0.03 * s, -0.75 * s, 0.42 * s, 0.07 * s, 0.5 * s, PALE, FLAT);
+function gull(solid: Build, x: number, y: number, z: number, s: number, roll: number) {
+  const f = tilt(HOME, x, y, z, roll);
+  solid.box(f, 0, 0, 0.04 * s, 0.24 * s, 0.24 * s, 0.86 * s, CREAM, FLAT);
+  solid.box(f, 0, 0.07 * s, 0.56 * s, 0.19 * s, 0.19 * s, 0.26 * s, CREAM, FLAT);
+  solid.box(f, 0, 0.04 * s, 0.77 * s, 0.07 * s, 0.07 * s, 0.2 * s, SLATE, FLAT);
+  solid.box(f, 0, 0.03 * s, -0.56 * s, 0.32 * s, 0.05 * s, 0.42 * s, PALE, FLAT);
   for (const e of [-1, 1]) {
-    const a = tilt(HOME, e * 0.12 * s, 0.1 * s, 0.12 * s, e * 0.34);
-    solid.box(a, e * 0.4 * s, 0, 0, 0.84 * s, 0.08 * s, 0.46 * s, PALE, FLAT);
-    const b = sub(tilt(a, e * 0.8 * s, 0, 0, -e * 0.44), 0, 0, 0, e * 0.22);
-    solid.box(b, e * 0.5 * s, 0, -0.03 * s, 1.04 * s, 0.07 * s, 0.34 * s, PALE, FLAT);
-    solid.box(b, e * 1.18 * s, 0, -0.06 * s, 0.42 * s, 0.065 * s, 0.22 * s, DARK, FLAT);
+    /* The inner wing reaches forward to the wrist, and the outer one sweeps back from it. */
+    const a = sub(tilt(f, e * 0.08 * s, 0.08 * s, 0.1 * s, e * 0.34), 0, 0, 0, -e * 0.2);
+    solid.box(a, e * 0.42 * s, 0, 0, 0.88 * s, 0.055 * s, 0.34 * s, PALE, FLAT);
+    const b = sub(tilt(a, e * 0.8 * s, 0, 0.03 * s, -e * 0.44), 0, 0, 0, e * 0.5);
+    solid.box(b, e * 0.5 * s, 0, 0, 1.04 * s, 0.05 * s, 0.22 * s, PALE, FLAT);
+    solid.box(b, e * 1.16 * s, 0, -0.02 * s, 0.4 * s, 0.045 * s, 0.14 * s, DARK, FLAT);
   }
 }
 
@@ -463,7 +498,7 @@ function flyer(solid: Build, coat: string, hat: string): Spot {
 
 /** The string from the reel up to the kite. It sags a little, so it leaves the hand low and reaches the kite steeply. */
 function string(solid: Build, hand: Spot, kite: Spot, sag: number) {
-  const n = 12;
+  const n = 9;
   const at = (k: number): Spot => {
     const u = k / n;
     const w = 4 * u * (1 - u) * sag;
@@ -478,7 +513,7 @@ function diamond(solid: Build, high: number, far: number) {
   const K = ramp(HOME, 0, high, far, 0.5);
   /* The cloth, in rows cut to the shape: widest above the middle. Each half is its own color, and they change over at the cross spar. */
   const [up, down, half] = [2.1, 4, 2];
-  const n = 14;
+  const n = 11;
   for (let k = 0; k < n; k++) {
     const y = -down + ((k + 0.5) * (up + down)) / n;
     const w = half * (y > 0 ? 1 - y / up : 1 + y / down);
@@ -501,7 +536,7 @@ function diamond(solid: Build, high: number, far: number) {
   }
 }
 
-/** A box kite: four long sticks with a band of cloth round each end, and crossed sticks that hold it square. */
+/** A box kite: four stout sticks with a band of cloth round each end, and crossed sticks that hold it square. */
 function boxkite(solid: Build, high: number, far: number) {
   string(solid, flyer(solid, SAND, SLATE), [0, high - 1.5, far - 0.6], 2.6);
   const K = sub(ramp(HOME, 0, high, far, 0.62), 0, 0, 0, Math.PI / 4);
@@ -512,33 +547,42 @@ function boxkite(solid: Build, high: number, far: number) {
       solid.box(S, 0, 0, w / 2, w, 1.5, 0.06, q % 2 ? CREAM : SAND, FLAT);
       solid.box(S, 0, 0, w / 2 + 0.01, w + 0.02, 0.34, 0.08, SLATE, FLAT);
     }
-    for (const s of [-1, 1]) bar(solid, K, [-w / 2, y, (-s * w) / 2], [w / 2, y, (s * w) / 2], 0.09, DARK);
+    for (const s of [-1, 1]) bar(solid, K, [-w / 2, y, (-s * w) / 2], [w / 2, y, (s * w) / 2], 0.16, DARK);
   }
-  for (const a of [-1, 1]) for (const c of [-1, 1]) solid.box(K, (a * w) / 2, 0, (c * w) / 2, 0.14, 5.5, 0.14, DARK, FLAT);
+  for (const a of [-1, 1]) for (const c of [-1, 1]) solid.box(K, (a * w) / 2, 0, (c * w) / 2, 0.28, 5.5, 0.28, DARK, FLAT);
 }
 
 /* ------------------------------------------------------------------ */
 
 export function air(site: Site) {
-  /* The airship goes round and round over the water between the two great bridges. From the first three stops its far side is open sky, not too near the top of the picture, and it crosses there side on. */
-  site.mover(airship, loop([[52, 68, -300], [28, 69, -275], [-12, 69, -273], [-46, 68, -286], [-60, 67, -322], [-52, 67, -362], [-24, 67, -380], [16, 67, -381], [46, 67, -366], [60, 67, -332]], 3.5, 0.31));
+  /* The airship goes back and forth over the water ahead of the first stop, low enough that a phone shows all of it under its header. It is dark on the bright band of the sky there. The rail runs well below it. */
+  site.mover(small(0.27, airship), loop([[-17, 21.7, -57], [-13, 21.7, -53], [-7, 21.7, -52], [-1, 21.7, -53], [3, 21.7, -57], [-1, 21.7, -61], [-7, 21.7, -62], [-13, 21.7, -61]], 0.8, 0.13));
 
-  /* The seaplane flies a long figure eight nearer the start, behind the first bridge. */
-  site.mover(seaplane, loop([[-42, 53, -238], [-8, 53, -220], [30, 54, -190], [52, 54, -178], [58, 54, -206], [44, 53, -236], [6, 53, -222], [-30, 54, -190], [-52, 54, -178], [-60, 54, -206]], 7));
+  /* The seaplane circles past the end of the line. From the fifth and sixth stops it crosses the sun. From the last one it is above the picture. */
+  site.mover(seaplane, loop([[-43, 36, -536], [-36, 35, -550], [-14, 35, -556], [8, 36, -550], [14, 37, -536], [4, 36, -522], [-18, 36, -518], [-37, 36, -522]], 6, 0.9));
 
-  /* Two balloons. One is striped from crown to mouth, and the airship goes round it. The other has a pattern that winds round it. */
-  site.mover((s, g) => balloon(s, g, 7, (_, k) => (k % 2 ? CREAM : SLATE), SAND, 3), drift(-14, 61, -326, 5, 5, 170, 1.2));
-  site.mover((s, g) => balloon(s, g, 6, (i, k) => ((k + i) % 4 === 0 ? SLATE : (k + i) % 4 === 1 ? DUSK : CREAM), SLATE, 8), drift(-63, 43, -531, 2.5, 3, 150, 1));
+  /* Two balloons, each low over the water to the left, where the sky is open. One is striped from crown to mouth and is for the Cinch stop. The other has a pattern that winds round it and is for Glacwell. */
+  site.mover(small(0.7, (s, g) => balloon(s, g, 4.8, (_, k) => (k % 2 ? CREAM : SLATE), DUSK, 3)), drift(-31, 21.5, -131, 2, 2.5, 150, 0.5));
+  site.mover(small(0.7, (s, g) => balloon(s, g, 4.8, (i, k) => ((k + i) % 4 === 0 ? SLATE : (k + i) % 4 === 1 ? DUSK : CREAM), SLATE, 8)), drift(-34, 16.5, -325, 2, 2.5, 140, 0.5));
 
-  /* Four flocks at four heights, each over its own stretch of water. The last one is small and pale, and passes in front of the dark towers past the end of the rail. */
-  site.mover((s) => flock(s, 9, 1.25, DARK, 11), loop([[34, 42, -196], [-14, 41, -172], [-52, 42, -190], [-30, 43, -226], [22, 43, -230]], 5));
-  site.mover((s) => flock(s, 7, 1.3, SLATE, 23), loop([[40, 48, -470], [10, 49, -438], [-50, 49, -442], [-62, 48, -466], [-40, 48, -496], [16, 48, -497]], 5.5, 0.3));
-  site.mover((s) => flock(s, 9, 1.2, INK, 31), loop([[-6, 37, -484], [-10, 38, -450], [-32, 38, -434], [-58, 38, -454], [-56, 37, -484], [-30, 37, -497]], 5));
-  site.mover((s) => flock(s, 7, 0.8, CREAM, 47), loop([[5, 23, -553], [12, 23, -546], [20, 23, -552], [20, 24, -566], [12, 24, -573], [5, 23, -565]], 3));
+  /* Birds. Each bunch is on a small round so it is nearly always in the picture at its stop. At the first stop they are dark on the bright band of sky, left of the airship. */
+  site.mover((s) => bunch(s, 6, 0.8, [[INK, INK]], 11), loop([[-18.5, 20.9, -27], [-16.5, 21.1, -24], [-14.5, 21, -25], [-14.5, 20.8, -30], [-17, 20.8, -31]], 1.8, 0.1));
+  /* Pigeons over the roofs of the street in Dumbo, pale against the steel of the bridge. */
+  site.mover((s) => bunch(s, 7, 1, [[CREAM, CREAM], [CREAM, PALE]], 23, 1.4, 0.85), loop([[6.5, 17.6, -238], [9, 17.8, -234.5], [12, 17.6, -235], [12.5, 17.4, -239], [10, 17.4, -241.5], [7.5, 17.4, -241]], 2));
+  /* Dark birds on the clear left half of the sun at the integrations stop: four, and larger, so they stand off the steel beside them. They go away from the eye and come back, so they keep off the pylon. */
+  site.mover((s) => bunch(s, 4, 1, [[INK, INK]], 31, 0.6), loop([[-14, 11.8, -375], [-14.9, 12.2, -379], [-16.3, 13.1, -386], [-17.5, 13.9, -392], [-16.9, 13.9, -393], [-15.4, 13.1, -387], [-14.1, 12.2, -380]], 1.4));
+  /* The same on the big sun at the last stop. */
+  site.mover((s) => bunch(s, 7, 0.7, [[INK, INK]], 47), loop([[-9.5, 9.8, -508], [-6.5, 10.1, -506], [-4.5, 10.2, -510], [-6.5, 10.2, -515], [-9.5, 9.8, -514]], 1.8));
 
-  /* Two gulls over the last pier. They fly lower than the rest, well above the lamps, so they are in the picture at the last stop. They stay right of the sun. */
-  site.mover((s) => gull(s, 1), loop([[3, 13, -522], [9, 14, -518], [15, 15, -524], [15, 15, -534], [9, 14, -540], [4, 13, -533]], 3));
-  site.mover((s) => gull(s, 0.9), loop([[4, 17.5, -534], [12, 17.5, -528], [22, 18, -534], [22, 18, -545], [12, 17.5, -551], [5, 17.5, -545]], 2.8, 0.4));
+  /* Three gulls gliding over the lamps of the pier at MetaOrtho, in the gap between the houses. */
+  site.mover(
+    (s) => {
+      gull(s, 0, 0, 1, 0.7, 0.12);
+      gull(s, 1.9, 0.9, -1.6, 0.62, -0.2);
+      gull(s, -1.6, -0.5, -2.2, 0.58, 0.3);
+    },
+    loop([[-3, 13.4, -157], [0.5, 13.7, -154.5], [3.5, 13.5, -158], [2.5, 13.2, -164], [-1.5, 13.2, -164]], 2),
+  );
 
   /* Two kites, flown from the promenade by the last stop. Each flyer stands on its paving, between two lamps, on the far side of the bandstand, so both strings lead away from its dome and pass between the lamps. A boot reaches 0.22 below the middle of the person. */
   const prom = frame(along(6, 31), 55);

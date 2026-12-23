@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { along, stops, UP, WATER } from "@/lib/ride";
+import { along, bank, curve, R as BALL, stops, UP, WATER } from "@/lib/ride";
 import { Build, dice, FLAT, frame, GLASS, mix, PLANK, point, ramp, STONE, sub, tilt, type Frame } from "../kit";
 import { bulbs, crate, CREAM, drum, G, HALF, INK, lantern, rod, streetlamp, WARM } from "../parts";
 
@@ -74,13 +74,15 @@ export function pier(solid: Build, glow: Build) {
 
   /* ---- The deck ---- */
   /* Boards laid across the pier one by one, each a slightly different brown, with their joints staggered from row to row. */
-  const row = (f: Frame, a: number, b: number, wide: number, vary: number) => {
+  const nail = mix(timber, dark, 0.75);
+  const row = (f: Frame, a: number, b: number, wide: number, vary: number, nailed = false) => {
     let x = a - 0.04 - roll() * 0.07;
     const to = b + 0.04 + roll() * 0.07;
     let len = 1.3 + roll() * 2.4;
     while (x < to) {
       const next = to - x - len < 0.9 ? to : x + len;
       solid.box(f, (x + next) / 2, -0.06 - roll() * 0.012, 0, next - x - 0.02, 0.1, wide - 0.018, mix(mix(timber, dark, roll() * 0.4 * vary), worn, roll() * 0.7 * vary));
+      if (nailed) for (const e of [x + 0.12, next - 0.12]) for (const s of [-1, 1]) solid.box(f, e, -0.012, s * wide * 0.25, 0.028, 0.03, 0.028, nail, FLAT);
       x = next;
       len = 2.4 + roll() * 1.6;
     }
@@ -90,7 +92,8 @@ export function pier(solid: Build, glow: Build) {
   const each = (NECK - START) / rows;
   for (let k = 0; k < rows; k++) {
     const d = START + (k + 0.5) * each;
-    row(at(d), -half(d), half(d), each, 1);
+    /* Where the marble comes to rest the deck fills the front of the picture, so there each board has its nails. */
+    row(at(d), -half(d), half(d), each, 1, d > -8 && d < 1.2);
   }
   /* An iron strip on the first board, where the paving ends and the timber begins. */
   solid.box(at(START + 0.14), 0, 0, 0, half(START) * 2 - 0.5, 0.03, 0.2, iron, FLAT);
@@ -203,17 +206,19 @@ export function pier(solid: Build, glow: Build) {
     solid.box(f, 0, 0.14, 0, 0.09, 0.06, 0.52, iron);
     for (const s of [-1, 1]) solid.box(sub(f, 0, 0, 0, s * 0.5), 0, 0.1, 0, 0.3, 0.05, 0.06, line, FLAT);
   };
-  /* A coil of old hemp rope, browner than the lines in use, two turns high at the rim, with its loose end lying on the boards. */
-  const hemp = mix(mix(timber, c.accent, 0.34), dark, 0.3);
+  /* A coil of old hemp rope, darker than the lines in use. Each turn is one length of one tone, laid on the turn below with a gap showing between them, round an open eye. Its loose end lies on the boards. */
+  const hemp = mix(mix(timber, CREAM, 0.12), dark, 0.55);
   const coil = (f: Frame, r: number) => {
-    const turn = (y: number, q: number, k: number) => ring(solid, { o: point(f, 0, y, 0), x: f.x, y: f.z, z: f.y }, q, 0.075, 0.075, 12, (i) => ((i + k) % 2 ? hemp : mix(hemp, dark, 0.22)));
-    for (let k = 0; k < 3; k++) turn(0.045, r - k * 0.12, k);
-    for (let k = 0; k < 2; k++) turn(0.125, r - 0.05 - k * 0.12, k + 1);
-    turn(0.2, r - 0.1, 0);
-    let a = point(f, r - 0.05, 0.045, 0);
+    const turn = (y: number, q: number, dx: number, dz: number, tint: string) => ring(solid, { o: point(f, dx, y, dz), x: f.x, y: f.z, z: f.y }, q, 0.07, 0.07, 18, () => tint);
+    const shade = mix(hemp, dark, 0.35);
+    turn(0.04, r, 0, 0, shade);
+    turn(0.04, r - 0.115, 0.01, 0, hemp);
+    turn(0.14, r - 0.03, -0.012, 0.012, hemp);
+    turn(0.24, r - 0.05, 0.014, -0.01, mix(hemp, worn, 0.3));
+    let a = point(f, r - 0.02, 0.04, 0.04);
     for (let k = 1; k <= 7; k++) {
-      const b = point(f, r - 0.05 + Math.sin(k * 0.75) * 0.24, 0.045, k * 0.17);
-      rod(solid, a, b, 0.07, k % 2 ? hemp : mix(hemp, dark, 0.22));
+      const b = point(f, r - 0.02 + Math.sin(k * 0.75) * 0.24, 0.04, 0.04 + k * 0.17);
+      rod(solid, a, b, 0.065, shade);
       a = b;
     }
   };
@@ -233,7 +238,8 @@ export function pier(solid: Build, glow: Build) {
   bollard(at(10.4, 3.2), 4);
 
   /* ---- Posts and ropes round the edge ---- */
-  const fence = (spots: Frame[], tall = 1) => {
+  const fence = (spots: Frame[], cord = line) => {
+    const tall = 1;
     let last: Frame | null = null;
     for (const f of spots) {
       solid.box(f, 0, tall / 2, 0, 0.17, tall, 0.17, dark);
@@ -241,10 +247,12 @@ export function pier(solid: Build, glow: Build) {
       solid.box(f, 0, tall + 0.09, 0, 0.15, 0.06, 0.15, dark);
       solid.box(f, 0, 0.28, 0, 0.23, 0.12, 0.23, wet);
       for (const y of [0.45, 0.84]) solid.box(f, 0, y * tall, 0, 0.2, 0.09, 0.2, line, FLAT);
-      if (last) for (const y of [0.45, 0.84]) rope(solid, point(last, 0, y * tall, 0), point(f, 0, y * tall, 0), 0.07, 5, 0.045, line);
+      if (last) for (const y of [0.45, 0.84]) rope(solid, point(last, 0, y * tall, 0), point(f, 0, y * tall, 0), 0.07, 5, 0.045, cord);
       last = f;
     }
   };
+  /* Round the stairhead the ropes are old and brown. Pale ones cross each other there and tangle the view from the rail. */
+  const old = mix(timber, dark, 0.35);
   const row2 = (s: number, ds: number[]) => fence(ds.map((d) => at(d, s * (half(d) - 0.36))));
   row2(1, [-14.7, -11.2, -8.8, -6.7]);
   row2(1, [-5.2, -2.8, -0.4, 2, 4.6]);
@@ -254,8 +262,8 @@ export function pier(solid: Build, glow: Build) {
   fence([0, 2.9, 5.8, 8.7, 11.6, 14.5, 17.4, 21.6].map((z) => sub(H, LEFT + 0.36, 0, z)));
   fence([-3.7, -1.1, 1.5, 4.1, 6.7, 9.3, 11.9, 14.5, 16.6].map((x) => sub(H, x, 0, deep - 0.36)));
   fence([21.6, 18.6, 15.6, 12.6, 9.6, 6.6, 3.5, 0.4].map((z) => sub(H, RIGHT - 0.36, 0, z)));
-  fence([4.4, 5.9].map((x) => sub(H, x, 0, 0.4)));
-  fence([9, 11.2, 13.4, 15.2, 16.6].map((x) => sub(H, x, 0, 0.4)));
+  fence([4.4, 5.9].map((x) => sub(H, x, 0, 0.4)), old);
+  fence([9, 11.2, 13.4, 15.2, 16.6].map((x) => sub(H, x, 0, 0.4)), old);
 
   /* ---- Lamps ---- */
   /* On the side toward the sun the lamps are knee high, so they light the edge and hide nothing. */
@@ -273,6 +281,14 @@ export function pier(solid: Build, glow: Build) {
   /* The only tall lamp stands at the far right of the head, so nothing crosses the view on the way in. */
   streetlamp(solid, glow, sub(H, RIGHT - 0.9, 0, 11.6), iron);
 
+  /* The rail stands on a post here whose head comes up through the boards. A sleeper with iron plates caps it. */
+  const cap = at(-9.71);
+  solid.box(cap, 0, 0.08, 0, 2, 0.16, 0.42, dark);
+  for (const s of [-1, 1]) {
+    solid.box(cap, s * 0.82, 0.17, 0, 0.26, 0.03, 0.3, iron, FLAT);
+    for (const e of [-1, 1]) solid.box(cap, s * 0.82, 0.19, e * 0.09, 0.06, 0.04, 0.06, line, FLAT);
+  }
+
   buffers();
   shelter();
   landing();
@@ -281,8 +297,9 @@ export function pier(solid: Build, glow: Build) {
   function buffers() {
     const S = frame(along(7, 1.7));
     const post = mix(timber, CREAM, 0.1);
-    /* Timber sleepers underfoot, and a tray of sand between them. */
-    for (const z of [-0.5, 0.3, 1.1, 1.8]) solid.box(S, 0, G + 0.07, z, 3, 0.14, 0.26, dark);
+    /* Timber sleepers underfoot. The two in front of the posts carry the end of the track. */
+    for (const z of [-1.08, -0.5, 0.3, 1.1, 1.8]) solid.box(S, 0, G + 0.06, z, z < -1 ? 2 : 3, 0.12, 0.26, dark);
+    track();
     for (const s of [-1, 1]) {
       solid.box(S, s * 1.05, -0.16, 0, 0.34, 1.38, 0.34, post);
       /* The raker behind each post, its foot let into a block. */
@@ -299,6 +316,9 @@ export function pier(solid: Build, glow: Build) {
       drum(solid, lying(S, s * 0.62, 0.12, 0), -0.24, 0.17, 0.16, iron);
       drum(solid, lying(S, s * 0.62, 0.12, 0), -0.42, 0.1, 0.26, line);
       drum(solid, lying(S, s * 0.62, 0.12, 0), -0.56, 0.25, 0.07, iron);
+      /* The face of the plate is worn bright, with a dark hub. */
+      drum(solid, lying(S, s * 0.62, 0.12, 0), -0.605, 0.215, 0.03, line);
+      drum(solid, lying(S, s * 0.62, 0.12, 0), -0.63, 0.08, 0.03, iron);
       for (let k = 0; k < 3; k++) drum(solid, lying(S, s * 0.62, 0.12, 0), -0.36 - k * 0.06, 0.14, 0.025, iron);
       /* The lamp on top: a square iron case with a round eye that looks up the line. */
       const L = sub(S, s * 1.05, 0.53, 0);
@@ -324,13 +344,42 @@ export function pier(solid: Build, glow: Build) {
     for (const y of [-0.15, 0.39]) solid.box(S, 0, y, -0.21, 3.04, 0.11, 0.13, iron, FLAT);
     for (const s of [-1, 1]) solid.box(S, s * 1.5, 0.12, -0.05, 0.08, 0.6, 0.52, iron);
     solid.box(S, 0, -0.52, 0.02, 2.4, 0.2, 0.18, post);
+
+    /** The last length of track. The ridden rails stop where the marble does, so these carry on from their ends, on the same line and lean, to an iron shoe under the beam. */
+    function track() {
+      const t = curve.getTangentAt(1);
+      const lean = bank(1);
+      const flat = new THREE.Vector3().crossVectors(t, UP).normalize();
+      const up = new THREE.Vector3().crossVectors(flat, t).normalize();
+      const x = flat.clone().multiplyScalar(Math.cos(lean)).addScaledVector(up, -Math.sin(lean));
+      const y = up.clone().multiplyScalar(Math.cos(lean)).addScaledVector(flat, Math.sin(lean));
+      const gauge = 0.3;
+      const drop = Math.sqrt((BALL + 0.08) ** 2 - gauge ** 2);
+      const T: Frame = { o: curve.getPointAt(1).addScaledVector(y, -drop), x, y, z: t };
+      const [from, to] = [0.004, 1.5];
+      for (const s of [-1, 1]) {
+        const rail = lying(T, s * gauge, 0, 0);
+        drum(solid, rail, (from + to) / 2, 0.088, to - from, CREAM);
+        /* Two plates bolted across the joint. They stand clear of the rails on both sides. */
+        for (const e of [-1, 1]) {
+          solid.box(T, s * gauge + e * 0.135, -0.005, 0.02, 0.035, 0.11, 0.56, iron, FLAT);
+          for (const z of [-0.16, 0.2]) solid.box(T, s * gauge + e * 0.16, 0, z, 0.025, 0.045, 0.045, line, FLAT);
+        }
+        /* An iron chair on each sleeper, and the shoe that holds the rail's end, with a wedge on the rail in front of it. */
+        for (const z of [0.62, 1.2]) solid.box(T, s * gauge, -0.075, z, 0.3, 0.07, 0.19, iron, FLAT);
+        solid.box(T, s * gauge, 0.02, 1.52, 0.27, 0.32, 0.18, iron);
+        solid.box(ramp(T, s * gauge, 0.1, 1.33, 0.55), 0, 0, 0, 0.15, 0.08, 0.32, iron, FLAT);
+        for (const e of [-1, 1]) solid.box(T, s * gauge + e * 0.085, 0.13, 1.425, 0.045, 0.045, 0.03, line, FLAT);
+      }
+    }
   }
 
   /* ---- The head of the pier: the shelter and what stands round it ---- */
   function shelter() {
-    /* It stands at the far end, between the last view's sun and the sign board, where both a wide screen and a phone see its roof and its open bay.
+    /* It stands at the far end. On a wide screen the sign board hides everything right of about out 5 here, and on a phone everything left of about out 3.5.
+       So the house ends at out 4.7, its clock gable stands at 3.4 where both see it, and a low canopy runs on to the right to finish the picture on a phone.
        P is a mirrored patch: its x runs to the left, which puts the lit office on the left and the open bay on the right. */
-    const spot = sub(H, 4.2, 0.2, 18.2);
+    const spot = sub(H, 1.1, 0.2, 18.2);
     const P: Frame = { ...spot, x: spot.x.clone().negate() };
     const [W, D, T] = [6.4, 4.4, 3];
     const trim = mix(CREAM, c.horizon, 0.12);
@@ -506,13 +555,14 @@ export function pier(solid: Build, glow: Build) {
     solid.box(P, 2.3, T + 1.75, 0.9, 0.2, 1.7, 0.2, iron);
     solid.box(P, 2.3, T + 2.66, 0.9, 0.34, 0.06, 0.34, iron);
     solid.box(P, 2.3, T + 2.8, 0.9, 0.22, 0.05, 0.22, iron);
-    lantern(solid, glow, sub(P, -0.5, 0, -D / 2 - 0.35), 2.45, 1.2);
-    solid.box(P, -0.5, 2.87, -D / 2 - 0.15, 0.05, 0.05, 0.5, iron, FLAT);
+    lantern(solid, glow, sub(P, -2.3, 0, -D / 2 - 0.35), 2.45, 1.2);
+    solid.box(P, -2.3, 2.87, -D / 2 - 0.15, 0.05, 0.05, 0.5, iron, FLAT);
     gable();
+    canopy();
 
     /* A small gable over the way in, with the station clock in it and a pennant on top. */
     function gable() {
-      const gx = -0.5;
+      const gx = -2.3;
       const zf = -run - 0.16;
       const y0 = T;
       const wide = 2.1;
@@ -523,7 +573,7 @@ export function pier(solid: Build, glow: Build) {
       solid.box(G0, 0, y0 - 0.02, 0, wide + 0.2, 0.16, 0.2, trim);
       for (const s of [-1, 1]) {
         solid.box(P, gx + s * (wide / 2 - 0.05), y0 + 0.28, zf + 0.55, 0.1, 0.56, 1, mix(wall, timber, 0.15));
-        beam(solid, point(P, gx + s, T - 0.62, -D / 2 + 0.05), point(P, gx + s, y0 - 0.08, zf + 0.04), 0.09, 0.12, paint);
+        beam(solid, point(P, gx + s * 0.8, T - 0.62, -D / 2 + 0.05), point(P, gx + s * 0.8, y0 - 0.08, zf + 0.04), 0.09, 0.12, paint);
         /* Each slope of its roof runs back until the main roof swallows it. */
         const a = Math.atan2(1.25, 1.3);
         const zc = -1.7;
@@ -545,6 +595,66 @@ export function pier(solid: Build, glow: Build) {
       for (let k = 0; k < 6; k++) solid.box(S, 0.09 + k * 0.13, 1.32 - k * 0.02, Math.sin(k * 0.9) * 0.04, 0.135, 0.4 * (1 - k / 7), 0.025, k % 2 ? CREAM : c.horizon, FLAT);
     }
 
+    /** A low canopy on one row of posts, running on from the open end of the house: a seat, a stack of cases and three lamps under a seamed roof. */
+    function canopy() {
+      const [a, b] = [4.4, 10.7];
+      const C = sub(H, 0, 0, 18.3);
+      const long = b - a;
+      const m = (a + b) / 2;
+      const [ridge, eave, out] = [3.1, 2.76, 1.4];
+      const lean = Math.atan2(ridge - eave, out);
+      const width = Math.hypot(ridge - eave, out);
+      solid.box(C, m, 2.68, 0, long - 0.1, 0.16, 0.14, trim);
+      for (const x of [5.2, 7.65, 10.1]) {
+        solid.box(C, x, 0.04, 0, 0.42, 0.08, 0.42, iron);
+        solid.box(C, x, 0.24, 0, 0.27, 0.36, 0.27, paint);
+        solid.box(C, x, 1.4, 0, 0.13, 2.4, 0.13, trim);
+        for (const y of [0.46, 1.86]) solid.box(C, x, y, 0, 0.21, 0.07, 0.21, y > 1 ? paint : trim);
+        solid.box(C, x, 2.67, 0, 0.1, 0.1, 2.5, trim);
+        /* Curved iron brackets, out to each eave and along the beam. */
+        for (const [ex, ez] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const reach = ex ? 0.55 : 0.9;
+          let p = point(C, x + ex * 0.07, 1.9, ez * 0.07);
+          for (let k = 1; k <= 4; k++) {
+            const t = (k / 4) * HALF;
+            const w = 0.07 + reach * (1 - Math.cos(t));
+            const q = point(C, x + ex * w, 1.9 + 0.7 * Math.sin(t), ez * w);
+            rod(solid, p, q, 0.055, paint);
+            p = q;
+          }
+        }
+      }
+      const n = 14;
+      for (const s of [-1, 1]) {
+        const R = ramp(C, m, (ridge + eave) / 2, (s * out) / 2, s * lean);
+        for (let k = 0; k < n; k++) {
+          const x = -long / 2 + ((k + 0.5) * long) / n;
+          solid.box(R, x, 0, 0, long / n - 0.01, 0.05, width, mix(slate, paint, tone() * 0.2), FLAT);
+          if (k) solid.box(R, x - long / n / 2, 0.04, 0, 0.04, 0.05, width, slate, FLAT);
+        }
+        solid.box(C, m, eave - 0.03, s * (out + 0.03), long + 0.04, 0.09, 0.09, paint);
+        const cut = Math.round(long / 0.17);
+        for (let k = 0; k < cut; k++) {
+          const h = [0.14, 0.2, 0.25, 0.2][k % 4]!;
+          solid.box(C, a + ((k + 0.5) * long) / cut, eave - 0.06 - h / 2, s * (out - 0.02), long / cut - 0.012, h, 0.035, trim, FLAT);
+        }
+      }
+      solid.box(C, m, ridge + 0.05, 0, long + 0.06, 0.09, 0.2, paint);
+      for (const x of [6.65, 8.95]) {
+        solid.box(C, x, 2.52, 0, 0.03, 0.18, 0.03, iron, FLAT);
+        solid.box(C, x, 2.42, 0, 0.42, 0.06, 0.42, iron);
+        glow.box(C, x, 2.33, 0, 0.2, 0.12, 0.2, WARM, FLAT);
+      }
+      bench(sub(C, 6.65, 0, -0.35), 1.7);
+      /* Three cases waiting for their owner. */
+      const S = sub(C, 8.95, 0, -0.2, 0.15);
+      for (const [y, w, h, d, tint] of [[0.18, 0.95, 0.32, 0.6, timber], [0.47, 0.8, 0.24, 0.52, paint], [0.69, 0.56, 0.18, 0.4, dark]] as const) {
+        solid.box(S, 0, y, 0, w, h, d, tint);
+        for (const e of [-1, 1]) solid.box(S, e * w * 0.3, y, 0, 0.05, h + 0.02, d + 0.03, line, FLAT);
+        solid.box(S, 0, y + 0.02, -d / 2 - 0.02, 0.18, 0.04, 0.04, iron, FLAT);
+      }
+    }
+
     /* Tubs of flowers at the front corners. */
     for (const x of [-W / 2 - 0.1, W / 2 - 0.15]) {
       const tub = sub(P, x, -0.2, -D / 2 - 0.75);
@@ -556,21 +666,21 @@ export function pier(solid: Build, glow: Build) {
 
     clock(sub(H, 9.9, 0, 5));
     /* A telephone box at each front corner of the shelter: a wide screen shows the left one, a phone the right one. */
-    telephone(sub(H, 0, 0, 15.9, 0.06));
-    telephone(sub(H, 7.75, 0, 14.3, 0.2));
-    postbox(sub(H, 3.5, 0, 13.4, 0.05));
+    telephone(sub(H, -2.9, 0, 14, 0.06));
+    telephone(sub(H, 7.6, 0, 15.2, 0.2));
+    postbox(sub(H, 4.95, 0, 13.4, 0.05));
     flag(sub(H, 15.7, 0, 19));
-    telescope(sub(H, -1.7, 0, 4, -0.2));
+    telescope(sub(H, -2.9, 0, 6.4, -0.2));
     /* Gulls: on the ridge, on two posts of the fence, and on a pile by the boat. */
-    gull(sub(P, -2.2, T + 0.12 + rise + 0.32, 0, 0.6));
-    gull(sub(P, 0.9, T + 0.12 + rise + 0.32, 0, -0.9));
+    gull(sub(P, -0.7, T + 0.12 + rise + 0.32, 0, 0.6));
+    gull(sub(P, 1.5, T + 0.12 + rise + 0.32, 0, -0.9));
     gull(sub(H, 6.7, 1.12, deep - 0.36, 1.2));
     gull(sub(H, 11.2, 1.12, 0.4, -0.7));
     gull(sub(H, 5.4, sea + 3.61, -8.29, 0.4));
     /* Two seats out in the open, facing the city. */
-    for (const [x, z] of [[-2.1, 18.6], [11.2, 19.2]] as const) bench(sub(H, x, 0, z, Math.PI), 2.1);
+    for (const [x, z] of [[7.8, 20.5], [12.4, 20.5]] as const) bench(sub(H, x, 0, z, Math.PI), 2.1);
     yard();
-    lifebuoy(sub(H, RIGHT - 0.85, 0, 8.2));
+    lifebuoy(sub(H, RIGHT - 1.7, 0, 14.6));
     lifebuoy(at(-7.6, half(-7.6) - 0.45, 0, -0.5));
 
     /* A post at each front corner of the head, with a string of bulbs from one to the other, then on to the shelter and the flag mast. */
@@ -596,7 +706,6 @@ export function pier(solid: Build, glow: Build) {
     crate(solid, pallet, -0.3, 0.96, 0.1, 0.56, mix(timber, CREAM, 0.3), dark);
     barrel(sub(H, 12.5, 0, 3.6), 0.32, 0.84);
     barrel(sub(H, 12.9, 0, 2.8), 0.32, 0.84);
-    coil(at(-8.4, -2.75), 0.42);
     coil(sub(H, 5.4, 0, 2.2), 0.46);
   }
 
@@ -659,8 +768,8 @@ export function pier(solid: Build, glow: Build) {
 
   /** What stands on the open right half of the head: a boat keel up on trestles for the winter, a net hung to dry, and a stack of pots. */
   function yard() {
-    const B = sub(H, 12.7, 1.42, 11.6, HALF + 0.12);
-    rowboat({ o: B.o, x: B.x.clone().negate(), y: B.y.clone().negate(), z: B.z }, 4.6, 1, 1, false);
+    const B = sub(H, 11.3, 1.42, 11.4, 0.1);
+    rowboat({ o: B.o, x: B.x.clone().negate(), y: B.y.clone().negate(), z: B.z }, 4.6, 1, 1, false, true);
     for (const [z, top] of [[-1.25, 0.76], [1.15, 0.72]] as const) {
       const T = sub(B, 0, -1.42, z);
       solid.box(T, 0, top - 0.06, 0, 1.9, 0.12, 0.14, dark);
@@ -668,7 +777,7 @@ export function pier(solid: Build, glow: Build) {
       for (const x of [-0.8, 0.8]) solid.box(T, x, 0.3, 0, 0.06, 0.06, 0.42, timber, FLAT);
     }
     /* The net: a rail on three posts, and a mesh of thin cord that sags between them, with corks along its top. */
-    const N = sub(H, 12.6, 0, 15.6, 0.1);
+    const N = sub(H, 15.7, 0, 8.3, HALF);
     for (const x of [-2.2, 0, 2.2]) {
       solid.box(N, x, 1.15, 0, 0.13, 2.3, 0.13, dark);
       for (const e of [-1, 1]) rod(solid, point(N, x, 1.1, 0), point(N, x, 0.04, e * 0.55), 0.07, dark);
@@ -679,10 +788,10 @@ export function pier(solid: Build, glow: Build) {
     for (let k = 0; k <= 6; k++) for (let i = 0; i < 12; i++) rod(solid, sag(-2.1 + i * 0.35, k), sag(-2.1 + (i + 1) * 0.35, k), 0.022, line);
     for (let i = 0; i <= 12; i++) for (let k = 0; k < 6; k++) rod(solid, sag(-2.1 + i * 0.35, k), sag(-2.1 + i * 0.35, k + 1), 0.022, line);
     for (let i = 0; i < 12; i++) solid.box(N, -1.92 + i * 0.35, 2.17, -0.2, 0.13, 0.11, 0.1, i % 3 ? CREAM : c.horizon, FLAT);
-    pot(sub(H, 9.2, 0, 15.2, 0.3));
-    pot(sub(H, 9.3, 0, 15.95, -0.1));
-    pot(sub(H, 9.25, 0.56, 15.55, 0.15));
-    coil(sub(H, 9.4, 0, 13.8), 0.38);
+    pot(sub(H, 15.4, 0, 16.3, 0.3));
+    pot(sub(H, 15.5, 0, 17.05, -0.1));
+    pot(sub(H, 15.45, 0.56, 16.65, 0.15));
+    coil(sub(H, 12.6, 0, 17.4), 0.38);
   }
 
   /** A telephone box: three sides of small panes with the light on inside, and a domed roof. */
@@ -830,9 +939,9 @@ export function pier(solid: Build, glow: Build) {
 
   /** A lifebuoy on a post. */
   function lifebuoy(f: Frame) {
-    solid.box(f, 0, 0.75, 0, 0.12, 1.5, 0.12, CREAM);
-    solid.box(f, 0, 1.12, -0.09, 0.72, 0.72, 0.05, CREAM);
-    solid.box(f, 0, 1.56, -0.12, 0.92, 0.06, 0.34, dark);
+    solid.box(f, 0, 0.78, 0, 0.13, 1.56, 0.13, dark);
+    solid.box(f, 0, 1.59, 0, 0.2, 0.06, 0.2, worn);
+    solid.box(f, 0, 1.37, -0.15, 0.09, 0.05, 0.24, iron, FLAT);
     ring(solid, sub(f, 0, 1.12, -0.18), 0.27, 0.13, 0.12, 16, (k) => (k % 4 < 2 ? c.horizon : CREAM));
     for (let k = 0; k < 4; k++) {
       const a = (k * Math.PI) / 2 + 0.39;
@@ -857,7 +966,7 @@ export function pier(solid: Build, glow: Build) {
       beam(solid, point(H, x0, 0.45, z), point(H, x1, mid + 0.45, z), 0.04, 0.05, dark);
     }
     for (let k = 0; k < n; k++) solid.box(H, x0 + ((x1 - x0) * (k + 0.5)) / n, (mid * (k + 0.5)) / n, -0.8, 0.32, 0.06, 1.06, treads);
-    fence([sub(H, 7.3, 0, 0.3), sub(H, 7.3, 0, -1.36), sub(H, 8.8, 0, -1.36)]);
+    fence([sub(H, 7.3, 0, 0.3), sub(H, 7.3, 0, -1.36), sub(H, 8.8, 0, -1.36)], old);
 
     const M = sub(H, 13.8, mid, -2);
     solid.box(M, 0, -0.06, 0, 2.5, 0.1, 3.8, worn, PLANK);
@@ -945,10 +1054,19 @@ export function pier(solid: Build, glow: Build) {
     solid.box(f, 0, 6.2, z, 0.22, 0.16, 0.22, iron);
     solid.box(f, 0, 9.4, z, 1.5, 0.07, 0.07, iron);
     beam(solid, point(f, 0, 1.55, z - 0.1), point(f, 0, 1.75, -2.9), 0.1, 0.1, trimmed());
-    for (let k = 0; k < 7; k++) {
-      const a = k * 0.45;
-      solid.box(f, 0, 1.78 + k * 0.026, z - 0.4 - a, 0.24 - (k % 2) * 0.05, 0.26 - (k % 2) * 0.05, 0.44, CREAM, FLAT);
-      if (k) solid.box(f, 0, 1.76 + k * 0.026, z - 0.18 - a, 0.26, 0.3, 0.035, iron, FLAT);
+    /* The sail, rolled along the top of the boom. It is one long roll of eight-sided lengths, thick at the mast and thin at the end, pinched where each tie goes round it. */
+    const boom = (w: number) => point(f, 0, 1.55 + (0.6 - w) * 0.057, w);
+    const way = boom(-2.9).sub(boom(0.6)).normalize();
+    const B: Frame = { o: boom(0.36), x: f.x, y: way, z: new THREE.Vector3().crossVectors(f.x, way) };
+    const lift = Math.sign(B.z.y);
+    const rolls = 15;
+    const span = 3.08;
+    for (let k = 0; k < rolls; k++) {
+      const u = (k + 0.5) / rolls;
+      const thick = (0.19 - 0.1 * u) * (k % 3 === 1 ? 1.1 : 0.98);
+      /* Between the ties the cloth sinks a little onto the boom. */
+      drum(solid, sub(B, 0, 0, lift * (0.045 + thick * (k % 3 === 1 ? 0.84 : 0.92))), u * span, thick, span / rolls + 0.03, k % 3 === 1 ? CREAM : mix(CREAM, timber, 0.08));
+      if (k % 3 === 0) drum(solid, sub(B, 0, 0, lift * thick * 0.72), (k / rolls) * span + 0.02, thick * 1.14 + 0.012, 0.028, iron);
     }
     for (const s of [-1, 1]) {
       rod(solid, point(f, s * 0.75, 9.4, z), point(f, 0, top - 0.3, z), 0.025, iron);
@@ -963,45 +1081,73 @@ export function pier(solid: Build, glow: Build) {
   /** A lobster pot: a flat base, three hoops, and thin bars all round for the net. */
   function pot(f: Frame) {
     const [l, r] = [0.9, 0.28];
-    for (let k = 0; k < 4; k++) solid.box(f, 0, 0.03, -0.24 + k * 0.16, l, 0.05, 0.09, timber, FLAT);
+    /* A floor inside a heavy frame, so the pot stands as one thing. */
+    solid.box(f, 0, 0.045, 0, l - 0.06, 0.03, r * 2 - 0.06, timber, FLAT);
+    for (const e of [-1, 1]) {
+      solid.box(f, 0, 0.055, e * r, l + 0.04, 0.11, 0.07, dark, FLAT);
+      solid.box(f, e * (l / 2 - 0.02), 0.055, 0, 0.07, 0.1, r * 2 - 0.07, dark, FLAT);
+    }
     const n = 7;
     const arc = (x: number, k: number) => point(f, x, 0.06 + Math.sin((k / n) * Math.PI) * (r + 0.18), -Math.cos((k / n) * Math.PI) * r);
-    for (const x of [-l / 2 + 0.03, 0, l / 2 - 0.03]) for (let k = 0; k < n; k++) rod(solid, arc(x, k), arc(x, k + 1), 0.045, worn);
-    for (let k = 1; k < n; k++) rod(solid, arc(-l / 2, k), arc(l / 2, k), 0.03, timber);
-    for (const s of [-1, 1]) for (const z of [-0.12, 0, 0.12]) solid.box(f, s * (l / 2 - 0.03), 0.24, z, 0.02, 0.36, 0.02, line, FLAT);
-    for (const x of [-0.22, 0.22]) for (let k = 0; k < n; k++) rod(solid, arc(x, k), arc(x, k + 1), 0.018, line);
+    for (const x of [-l / 2 + 0.03, 0, l / 2 - 0.03]) for (let k = 0; k < n; k++) rod(solid, arc(x, k), arc(x, k + 1), 0.055, dark);
+    for (let k = 1; k < n; k++) rod(solid, arc(-l / 2, k), arc(l / 2, k), 0.035, mix(dark, timber, 0.35));
+    for (const s of [-1, 1]) for (const z of [-0.12, 0, 0.12]) solid.box(f, s * (l / 2 - 0.03), 0.26, z, 0.014, 0.34, 0.014, line, FLAT);
+    for (const x of [-0.22, 0.22]) for (let k = 0; k < n; k++) rod(solid, arc(x, k), arc(x, k + 1), 0.014, line);
   }
 
-  /** A rowing boat, planked in overlapping boards from a pointed bow to a flat stern. Its bow is at +z. It returns where its two ropes are tied. `kit` puts the oars and the loose things in it. */
-  function rowboat(f: Frame, len = 4.6, wide = 1, high = 1, kit = true) {
+  /** A rowing boat, planked in overlapping boards from a pointed bow to a flat stern. Its bow is at +z. It returns where its two ropes are tied. `kit` puts the oars and the loose things in it. `over` is for a boat lying keel up, where the bottom shows: it is painted dark below the waterline, with a line under every lap. */
+  function rowboat(f: Frame, len = 4.6, wide = 1, high = 1, kit = true, over = false) {
     const long = len / 4.6;
-    const N = 11;
+    const N = 14;
+    /* The lengths get shorter toward the bow, where the boards bend the most. */
+    const cut = (k: number) => 1 - (1 - k / N) ** 1.8;
+    const bottom = mix(c.top, c.horizon, 0.42);
     const hull = CREAM;
-    const beamAt = (t: number) => 0.8 * wide * (t < 0.45 ? 0.72 + 0.28 * Math.sin((t / 0.45) * HALF) : Math.cos(((t - 0.45) / 0.55) * HALF) ** 0.75);
-    /* Four boards a side, each with its own height and how far out it sits. */
-    const strake = [[-0.12, 0.5], [0.06, 0.78], [0.24, 0.93], [0.42, 1]] as const;
-    const spot = (t: number, s: number, i: number) => {
-      const sheer = 0.26 * (2 * t - 0.8) ** 2;
-      return point(f, s * Math.max(0.03, beamAt(t) * strake[i]![1]), (strake[i]![0] + sheer * (0.4 + i * 0.2)) * high + 0.04, (t - 0.5) * len);
-    };
+    const beamAt = (t: number) => 0.8 * wide * (t < 0.45 ? 0.72 + 0.28 * Math.sin((t / 0.45) * HALF) : Math.cos(((t - 0.45) / 0.55) * HALF) ** 0.92);
+    /* The edges of four boards a side, from the keel up: how high each edge is, and how far out. Each board leans from one edge to the next and laps the one below, so the hull is closed. */
+    const edges = [[-0.16, 0.02], [-0.08, 0.5], [0.1, 0.8], [0.31, 0.94], [0.555, 1]] as const;
+    const spotY = (t: number, i: number) => (edges[i]![0] + 0.26 * (2 * t - 0.8) ** 2 * (0.4 + i * 0.15)) * high + 0.04;
+    const spot = (t: number, s: number, i: number, inside = 1) => point(f, s * Math.max(0.03, beamAt(t) * edges[i]![1] * inside), spotY(t, i), (t - 0.5) * len);
     for (let k = 0; k < N; k++)
       for (const s of [-1, 1]) {
-        for (let i = 0; i < 4; i++) beam(solid, spot(k / N, s, i), spot((k + 1) / N, s, i), 0.05, 0.27 * high, i === 3 ? c.horizon : i % 2 ? hull : mix(hull, timber, 0.12), FLAT);
-        const a = spot(k / N, s, 3);
-        const b = spot((k + 1) / N, s, 3);
-        a.addScaledVector(f.y, 0.13 * high);
-        b.addScaledVector(f.y, 0.13 * high);
+        for (let i = 0; i < 4; i++) {
+          const low = spot(cut(k), s, i).add(spot(cut(k + 1), s, i)).multiplyScalar(0.5);
+          const up = spot(cut(k), s, i + 1).add(spot(cut(k + 1), s, i + 1)).multiplyScalar(0.5);
+          /* A board runs true along its lower edge, which is the one that shows. Its upper edge is under the next board, or under the rail at the top. */
+          const x = spot(cut(k + 1), s, i).sub(spot(cut(k), s, i));
+          const long = Math.max(x.length(), spot(cut(k + 1), s, i + 1).distanceTo(spot(cut(k), s, i + 1)));
+          x.normalize();
+          const y = up.clone().sub(low);
+          y.addScaledVector(x, -y.dot(x));
+          const tall = y.length();
+          y.normalize();
+          const z = new THREE.Vector3().crossVectors(x, y);
+          const F: Frame = { o: low.add(up).multiplyScalar(0.5), x, y, z };
+          const tint = i === 3 ? c.horizon : over && i < 2 ? mix(bottom, dark, i ? 0 : 0.2) : i % 2 ? hull : mix(hull, timber, 0.12);
+          const side = Math.sign(z.dot(f.x) * s);
+          solid.box(F, 0, -0.008, side * i * 0.008, long + 0.006, tall + 0.02, 0.045, tint, FLAT);
+          if (over && i) solid.box(F, 0, -tall / 2, side * (0.022 + i * 0.008), long + 0.004, 0.026, 0.03, dark, FLAT);
+        }
+        const a = spot(cut(k), s, 4);
+        const b = spot(cut(k + 1), s, 4);
         beam(solid, a, b, 0.11, 0.06, timber);
-        if (k % 2 && k < 10) for (let i = 0; i < 3; i++) rod(solid, spot((k + 0.5) / N, s * 0.94, i), spot((k + 0.5) / N, s * 0.94, i + 1), 0.05, timber);
+        if (k % 2 && k < 7) for (let i = 1; i < 4; i++) rod(solid, spot(cut(k + 0.5), s, i, 0.87), spot(cut(k + 0.5), s, i + 1, 0.9), 0.045, timber);
       }
     /* The floor, the keel, the stem and the stern board. */
-    for (const x of [-0.28, 0, 0.28]) solid.box(f, x * wide, 0, -0.35 * long, 0.24 * wide, 0.05, 3 * long, timber, FLAT);
-    solid.box(f, 0, -0.16 * high, -0.2 * long, 0.9 * wide, 0.14 * high, 3.1 * long, mix(hull, timber, 0.3), FLAT);
+    for (const x of [-0.22, 0, 0.22]) solid.box(f, x * wide, 0.03, -0.55 * long, 0.2 * wide, 0.05, 2.4 * long, timber, FLAT);
+    /* The keel is one dark timber that follows the bottom from the stern to the stem. */
+    for (let k = 0; k < N; k += 2) beam(solid, point(f, 0, spotY(cut(k), 0) - 0.045 * high, (cut(k) - 0.5) * len), point(f, 0, spotY(cut(k + 2), 0) - 0.045 * high, (cut(k + 2) - 0.5) * len), 0.1, 0.15 * high, dark, FLAT);
     solid.box(f, 0, 0.3 * high, len / 2 + 0.02, 0.09, high, 0.12, timber);
-    solid.box(f, 0, 0.32 * high, -len / 2 + 0.02, 1.14 * wide, 0.66 * high, 0.07, timber, PLANK);
-    solid.box(f, 0, 0.67 * high, -len / 2 + 0.02, 1.2 * wide, 0.06, 0.12, dark);
+    /* The stern is stacked boards, each cut to the width of the hull at its own height, so it ends where the planks end. */
+    for (let i = 0; i < 4; i++)
+      for (let q = 0; q < 2; q++) {
+        const [y0, y1] = [spotY(0, i), spotY(0, i + 1)];
+        const out = beamAt(0) * THREE.MathUtils.lerp(edges[i]![1], edges[i + 1]![1], (q + 0.5) / 2) + 0.012;
+        solid.box(f, 0, y0 + ((y1 - y0) * (q + 0.5)) / 2, -len / 2 + 0.035, 2 * out, (y1 - y0) / 2 - 0.006, 0.08, mix(timber, i % 2 ? worn : dark, 0.3), FLAT);
+      }
+    solid.box(f, 0, spotY(0, 4) + 0.02, -len / 2 + 0.03, 2 * beamAt(0) + 0.1, 0.06, 0.13, dark);
     /* Three seats, the locks, and a pair of oars laid across them. */
-    for (const [z, w] of [[-1.8, 1.2], [-0.3, 1.46], [1.15, 1.05]] as const) solid.box(f, 0, 0.37 * high, z * long, w * wide, 0.06, 0.3, worn);
+    for (const [z, w] of [[-1.75, 1.06], [-0.3, 1.38], [1.1, 0.96]] as const) solid.box(f, 0, 0.37 * high, z * long, w * wide, 0.06, 0.3, worn);
     if (kit) for (const s of [-1, 1]) {
       for (const e of [-0.06, 0.06]) solid.box(f, s * 0.8, 0.7, 0.2 + e, 0.05, 0.16, 0.03, iron, FLAT);
       const a = point(f, s * 0.3, 0.46, -2.2);
@@ -1013,7 +1159,7 @@ export function pier(solid: Build, glow: Build) {
     /* A bucket for bailing, and a folded coat of sailcloth in the bow. */
     if (kit) {
       drum(solid, sub(f, 0.05, 0, -1.2), 0.15, 0.13, 0.24, iron);
-      solid.box(f, 0, 0.2, 1.5, 0.5, 0.2, 0.4, paint);
+      solid.box(f, 0, 0.2, 1.28, 0.42, 0.2, 0.36, paint);
     }
     const stern = point(f, 0.5 * wide, 0.7 * high, -len / 2 + 0.1);
     const bow = point(f, 0, 0.8 * high, len / 2);

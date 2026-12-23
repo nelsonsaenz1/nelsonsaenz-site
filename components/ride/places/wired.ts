@@ -1,6 +1,6 @@
 import * as THREE from "three";
 import { along, bank, center, curve, LEN, R as BALL, ringAt, RINGS, stops, WATER } from "@/lib/ride";
-import { BRICK, COBBLE, FLAT, frame, mix, PLANK, point, ramp, STONE, sub, tilt, type Frame } from "../kit";
+import { BRICK, FLAT, frame, mix, PLANK, point, ramp, STONE, sub, tilt, type Frame } from "../kit";
 import { cornice, CREAM, drum, HALF, INK, pane, rod, WARM, type Look, type Site } from "../parts";
 
 /** The height of the steel deck in the world. The rail above it falls half a unit from end to end. The deck is level, as a real one is. */
@@ -11,26 +11,31 @@ const BAY = 0.0062 * LEN;
 const FIRST = (ringAt(0) - center(5)) * LEN;
 /** How far out the gantries stand, and how high their beams are over the deck. */
 const GANTRY = 10.4;
-const BEAM = 7.6;
+const BEAM = 6.9;
+/** How high the lit part of each line crosses the deck: over the railing and under the rail. */
+const LINE = 1.4;
 /** Where the bridge to the relay house leaves the deck, counted from the middle of its last bay. */
 const GATE = 0.3;
 
 /**
  * Integrations: the switchyard the fifteen hoops are wired into. One cabinet
  * stands under each hoop, and one line leaves each cabinet. Eight lines go right
- * and seven go left. Each crosses the yard, climbs to a gantry, hangs from there
- * to a pylon, and comes down at a small platform where it goes under the water.
+ * and seven go left. Each crosses the yard, climbs to a gantry, and comes down at
+ * a small platform where it goes under the water. Twelve of them cross to a pylon
+ * on the way. The three nearest on the left hang straight down to theirs, so the
+ * side the scoreboard is on stays open. The live part of every line is lit, from
+ * its cabinet to the warm lamp on the gantry, so each can be followed and counted.
  */
 export function wired(site: Site) {
   const { solid, glow } = site;
   const c = stops[5]!;
   const dark = mix(c.deep, c.horizon, 0.05);
-  const plate = mix(c.deep, c.horizon, 0.07);
+  const plate = mix(c.deep, c.horizon, 0.1);
   const steel = mix(c.deep, c.horizon, 0.2);
   const zinc = mix(c.top, c.accent, 0.3);
   /* The gantries are painted dark and the pylons behind them light, so one can be told from the other. */
-  const girder = mix(c.deep, c.horizon, 0.1);
-  const mast = mix(c.top, c.accent, 0.74);
+  const girder = mix(c.deep, c.horizon, 0.055);
+  const mast = mix(c.top, c.accent, 0.88);
   const pale = mix(c.horizon, c.accent, 0.6);
   const stone = mix(c.deep, c.accent, 0.17);
   const gravel = mix(c.deep, c.accent, 0.07);
@@ -54,7 +59,7 @@ export function wired(site: Site) {
     solid.box(f, x, y + h / 2, z, r * 0.95, h, r * 0.95, pale, FLAT);
     const side = slabs > 1 ? 2 * r * Math.tan(Math.PI / 6) : r * 1.85;
     for (let k = 0; k < n; k++) for (let j = 0; j < slabs; j++) {
-      solid.box(sub(f, x, 0, z, (j * Math.PI) / 3 + (k % 2) * (slabs > 1 ? Math.PI / 6 : HALF / 2)), 0, y + ((k + 0.5) * h) / n, 0, slabs > 1 ? r * 2 : side, (h / n) * 0.4, side, glaze, FLAT);
+      solid.box(sub(f, x, 0, z, (j * Math.PI) / 3 + (k % 2) * (slabs > 1 ? Math.PI / 6 : HALF / 2)), 0, y + ((k + 0.5) * h) / n, 0, slabs > 1 ? r * 2 : side, (h / n) * 0.3, side, glaze, FLAT);
     }
   };
   /* The same discs strung on a line between two points. */
@@ -63,9 +68,11 @@ export function wired(site: Site) {
     const dir = q.clone().sub(p);
     const step = dir.length() / n;
     dir.normalize();
-    for (let k = 0; k < n; k++) {
-      const m = p.clone().lerp(q, (k + 0.5) / n);
-      rod(solid, m.clone().addScaledVector(dir, -step * 0.24), m.clone().addScaledVector(dir, step * 0.24), r * 1.7, glaze);
+    /* A patch whose y runs down the string, so the discs can be turned about it. */
+    const z = new THREE.Vector3().crossVectors(Math.abs(dir.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0), dir).normalize();
+    const S: Frame = { o: p, x: new THREE.Vector3().crossVectors(dir, z), y: dir, z };
+    for (let k = 0; k < n; k++) for (let j = 0; j < 3; j++) {
+      solid.box(sub(S, 0, (k + 0.5) * step, 0, (j * Math.PI) / 3 + ((k % 2) * Math.PI) / 6), 0, 0, 0, r * 2, step * 0.32, 2 * r * Math.tan(Math.PI / 6), glaze, FLAT);
     }
   };
   /* A wire that hangs between two points. */
@@ -80,8 +87,8 @@ export function wired(site: Site) {
     }
   };
   /* A run of straight bars through a list of points. */
-  const run = (pts: THREE.Vector3[], t: number, color: string) => {
-    for (let k = 1; k < pts.length; k++) rod(solid, pts[k - 1]!, pts[k]!, t, color);
+  const run = (pts: THREE.Vector3[], t: number, color: string, by = solid) => {
+    for (let k = 1; k < pts.length; k++) rod(by, pts[k - 1]!, pts[k]!, t, color);
   };
   /* A square steel lattice column: four legs, a ring of bars at each level, and a brace across each face. `half` gives its half width at each level. The lowest `cross` levels are braced both ways. The legs are single bars from one of the `knots` to the next. */
   const lattice = (f: Frame, ys: number[], half: number[], leg: number, bar: number, color: string, cross = 0, knots = [0, ys.length - 1]) => {
@@ -109,7 +116,7 @@ export function wired(site: Site) {
     const d = ringD(k);
     const S = at(d);
     const l = BAY - 0.05;
-    if (k % 2) for (const x of [-2.03, -0.68, 0.68, 2.03]) solid.box(k < 15 ? at(d + BAY / 2) : S, x, -0.05, 0, 1.32, 0.1, k < 15 ? 2 * BAY - 0.05 : l, plate);
+    if (k % 2) for (const x of [-2.03, -0.68, 0.68, 2.03]) solid.box(k < 15 ? at(d + BAY / 2) : S, x, -0.05, 0, 1.32, 0.1, k < 15 ? 2 * BAY - 0.05 : l, plate, PLANK);
     for (const s of [-1, 1]) {
       const e = span(d, s * 4.2);
       solid.box(S, s * 3.45, -0.045, 0, 1.32, 0.08, e - 0.03, steel, PLANK);
@@ -188,6 +195,8 @@ export function wired(site: Site) {
         solid.box(tilt(C, dx, 0.62, front - 0.085, -0.9 + (i / 14) * 1.8), 0, 0.05, 0, 0.025, 0.13, 0.015, INK, FLAT);
       } else for (let k = 0; k < 2; k++) glow.box(C, x - 0.12 + k * 0.16, 0.72, front - 0.05, 0.08, 0.08, 0.03, k ? c.horizon : c.accent, FLAT);
     }
+    /* The back has three plates bolted on, for whoever flies round behind. */
+    for (const x of [-0.72, 0, 0.72]) solid.box(C, x, 0.52, zc + Z / 2 + 0.015, 0.62, 0.72, 0.03, zinc);
     /* Fifteen lamps along the lid, and as many lit as this cabinet's place in the row. */
     const strip = post ? face - 0.005 : face + 0.07;
     solid.box(C, 0, H + 0.1, strip, 2.1, 0.05, 0.13, INK, FLAT);
@@ -222,7 +231,7 @@ export function wired(site: Site) {
     solid.box(K, 0, d < 20 ? 0.13 : 0.04, 0, 0.34, 0.08, 0.34, zinc);
   }
 
-  /* The yard on each side: beds of crushed stone in concrete curbs, on piles. */
+  /* The yard on each side: beds of rolled grit in concrete curbs, on piles. */
   for (const s of [-1, 1]) for (let k = -1; k <= (s > 0 ? 18 : 15); k++) {
     const d = ringD(k);
     const S = at(d, s * 8.3);
@@ -231,7 +240,7 @@ export function wired(site: Site) {
       /* The long parts run two bays at a time here too. */
       const two = k < 15 || s > 0;
       const T = two ? at(d + BAY / 2, s * 8.3) : S;
-      if (e > 0) solid.box(T, 0, -0.22, 0, 5.5, 0.4, Math.min(span(d, s * 5.4), span(d, s * 11.2)) * (two ? 2 : 1) - 0.04, gravel, COBBLE);
+      if (e > 0) solid.box(T, 0, -0.22, 0, 5.5, 0.4, Math.min(span(d, s * 5.4), span(d, s * 11.2)) * (two ? 2 : 1) - 0.04, gravel, FLAT);
       const le = span(two ? d + BAY / 2 : d, s * 8.3 + e * 2.85, two ? BAY * 2 : BAY) - 0.03;
       solid.box(T, e * 2.85, -0.18, 0, 0.24, 0.56, le, stone, STONE);
       if (e === s) {
@@ -240,6 +249,12 @@ export function wired(site: Site) {
     }
     const J = at(d - BAY / 2, s * 8.3);
     solid.box(J, 0, -0.62, 0, 5.7, 0.42, 0.4, dark);
+    /* The beds are straight and the yard bends, so a concrete sill covers the joint between each two. */
+    if (k % 2 && k > -1) solid.box(J, 0, -0.07, 0, 5.4, 0.16, 0.34, stone, STONE);
+    /* A low lamp on the inner curb, one to a bay, to walk by. */
+    solid.box(J, -s * 2.85, 0.26, 0, 0.1, 0.34, 0.1, dark, FLAT);
+    glow.box(J, -s * 2.85, 0.47, 0, 0.13, 0.08, 0.13, WARM, FLAT);
+    solid.box(J, -s * 2.85, 0.53, 0, 0.19, 0.04, 0.19, dark, FLAT);
     if (k % 2 === 0) for (const e of [-1, 1]) {
       solid.pile(J, e * 2.3, 0, 0.5, 0.5, -0.8, steel);
       solid.box(J, e * 2.3, WATER - DECK + 0.25, 0, 0.68, 0.9, 0.68, dark);
@@ -254,10 +269,14 @@ export function wired(site: Site) {
     /* x runs outward on both sides. */
     const B = at(ringD(i) - 0.38, 0, 0, s > 0 ? 0 : Math.PI);
     for (const z of [-0.3, 0.3]) solid.box(B, 3.55, 0.12, z, 4.9, 0.14, 0.05, zinc, FLAT);
-    for (const z of [-0.17, 0, 0.17]) {
-      solid.box(B, 3.5, 0.16, z, 4.9, 0.13, 0.13, z ? cable : c.horizon, FLAT);
-      rod(solid, point(B, 5.9, 0.16, z), point(B, 6.2, 1.25, z * 0.7), 0.12, z ? cable : c.horizon);
+    for (const z of [-0.17, 0.17]) {
+      solid.box(B, 3.5, 0.16, z, 4.9, 0.13, 0.13, cable, FLAT);
+      rod(solid, point(B, 5.9, 0.16, z), point(B, 6.2, 1.25, z * 0.7), 0.12, cable);
     }
+    /* The live one is lit and rides on a tray above the railing, so the eye can follow each line out from its hoop. */
+    solid.box(B, 3.75, LINE - 0.15, 0, 3.8, 0.06, 0.36, girder, FLAT);
+    for (const x of [2.36, 5.3]) solid.box(B, x, (LINE - 0.18) / 2, 0, 0.09, LINE - 0.18, 0.09, zinc, FLAT);
+    run([point(B, 1.05, 0.75, 0), point(B, 1.9, LINE, 0), point(B, 5.7, LINE, 0), point(B, 6.2, LINE + 0.2, 0)], 0.15, c.accent, glow);
     for (let k = 0; k < 2; k++) solid.box(B, 1.7 + k * 3, 0.24, 0, 0.09, 0.05, 0.62, zinc, FLAT);
     solid.box(B, 4.8, -0.02, 0, 1.2, 0.1, 0.8, plate);
     /* The sealing end, where the cable turns into bare metal. */
@@ -276,7 +295,7 @@ export function wired(site: Site) {
       stack(B, x, 1.52, 0, 1.15, 0.13, 5);
       solid.box(B, x, 2.74, 0, 0.26, 0.14, 0.2, zinc);
     }
-    solid.box(B, 7.55, 2.84, 0, 1.1, 0.07, 0.1, pale, FLAT);
+    glow.box(B, 7.55, 2.84, 0, 1.1, 0.1, 0.1, c.accent, FLAT);
     solid.box(B, 7.05, 0.9, -0.4, 0.05, 1.3, 0.05, dark, FLAT);
     /* The breaker: a tank lying on its side with two bushings standing out of it. */
     leg(9.1, 0.7, 0.3);
@@ -290,92 +309,61 @@ export function wired(site: Site) {
       solid.box(T, 0, 1.33, 0, 0.12, 0.16, 0.12, zinc);
     }
     const tip = (a: number) => point(B, 9.1 + a * 0.62, 2.95, 0);
-    run([point(B, 6.2, 3.0, 0), point(B, 6.6, 3.05, 0), point(B, 7.05, 2.84, 0)], 0.07, pale);
-    run([point(B, 8.05, 2.84, 0), tip(-1)], 0.07, pale);
+    run([point(B, 6.2, 3.0, 0), point(B, 6.6, 3.05, 0), point(B, 7.05, 2.84, 0)], 0.1, c.accent, glow);
+    run([point(B, 8.05, 2.84, 0), tip(-1)], 0.1, c.accent, glow);
     /* Up to the gantry, held clear of its beam by a string of discs. */
     const end = point(B, GANTRY + 1.75, BEAM - 0.25, 0);
-    string(point(B, GANTRY + 0.45, BEAM + 0.1, 0), end, 0.17, 5);
+    string(point(B, GANTRY + 0.36, BEAM, 0), end, 0.17, 5);
+    /* One warm lamp on the beam for each line, fifteen in all, big enough to count from the rail. */
+    solid.box(B, GANTRY, BEAM + 0.19, 0, 0.8, 0.09, 0.5, girder, FLAT);
+    glow.box(B, GANTRY, BEAM + 0.52, 0, 0.44, 0.56, 0.44, WARM, FLAT);
+    for (const y of [0.38, 0.62]) solid.box(B, GANTRY, BEAM + y, 0, 0.49, 0.035, 0.49, girder, FLAT);
+    solid.box(B, GANTRY, BEAM + 0.84, 0, 0.64, 0.08, 0.64, girder, FLAT);
     const [p, q] = [tip(1), point(B, GANTRY + 1.5, BEAM - 3.4, 0)];
     let last = p;
     for (let k = 1; k <= 5; k++) {
       const u = k / 5;
       const m = p.clone().multiplyScalar((1 - u) ** 2).addScaledVector(q, 2 * u * (1 - u)).addScaledVector(end, u * u);
-      rod(solid, last, m, 0.055, pale);
+      rod(glow, last, m, 0.09, c.accent);
       last = m;
     }
     ends.push(end);
   }
 
-  /* The gantries: lattice columns between every second pair of lines, and a lattice beam from each to the next. */
+  /* The gantries: slim steel A frames between the lines, and a pair of tubes from each to the next. They are plain on purpose. The lines are what should be seen, not what holds them up. */
   for (const s of [-1, 1]) {
-    const marks = s > 0 ? [-1, 3, 7, 11, 15] : [0, 4, 8, 12, 14];
+    const marks = s > 0 ? [-1, 5, 9, 13, 15] : [0, 4, 8, 12, 14];
     const tops = marks.map((m) => at(ringD(m) - 0.38, s * GANTRY));
     tops.forEach((f, n) => {
-      const ys = Array.from({ length: 6 }, (_, k) => 0.35 + (k * (BEAM + 0.05)) / 5);
-      solid.box(f, 0, 0.14, 0, 1.4, 0.42, 1.4, stone, STONE);
-      for (const a of [-1, 1]) for (const b of [-1, 1]) solid.box(f, a * 0.42, 0.38, b * 0.42, 0.26, 0.08, 0.26, zinc);
-      lattice(f, ys, ys.map((_, k) => 0.42 - k * 0.01), 0.1, 0.05, girder);
-      /* The spike that takes the lightning, and a lamp over the yard. */
-      lattice(f, [BEAM + 0.4, BEAM + 2.4], [0.36, 0.04], 0.06, 0.04, girder);
-      solid.box(f, 0, BEAM + 3.1, 0, 0.05, 1.5, 0.05, girder, FLAT);
-      glow.box(f, 0, BEAM + 3.9, 0, 0.14, 0.14, 0.14, c.accent, FLAT);
-      rod(solid, point(f, -s * 0.4, 5.1, 0), point(f, -s * 1.5, 5.3, 0), 0.06, girder);
-      solid.box(f, -s * 1.5, 5.22, 0, 0.5, 0.12, 0.8, dark);
-      glow.box(f, -s * 1.5, 5.13, 0, 0.4, 0.06, 0.68, WARM, FLAT);
+      solid.box(f, 0, 0.14, 0, 1.5, 0.42, 0.9, stone, STONE);
+      /* Each leg is three lengths of tube, thinner as it goes up, bolted at a flange. */
+      const ys = [0.4, 2.7, 4.9, BEAM - 0.08];
+      const wide = (y: number) => 0.52 - (0.3 * y) / BEAM;
+      for (const a of [-1, 1]) {
+        solid.box(f, a * 0.52, 0.38, 0, 0.42, 0.07, 0.42, zinc);
+        for (let k = 0; k < 3; k++) {
+          rod(solid, point(f, a * wide(ys[k]!), ys[k]!, 0), point(f, a * wide(ys[k + 1]!), ys[k + 1]!, 0), 0.22 - k * 0.035, girder);
+          if (k) solid.box(f, a * wide(ys[k]!), ys[k]!, 0, 0.3, 0.07, 0.3, girder, FLAT);
+        }
+      }
+      for (const y of [1.5, 2.7, 3.8, 4.9, 5.9]) solid.box(f, 0, y, 0, wide(y) * 2, 0.08, 0.08, girder, FLAT);
+      solid.box(f, 0, BEAM - 0.03, 0, 0.96, 0.12, 0.34, girder, FLAT);
       const g = tops[n + 1];
       if (!g) return;
       const a = f.o.clone().setY(DECK + BEAM);
       const b = g.o.clone().setY(DECK + BEAM);
       const len = a.distanceTo(b);
       const z = b.clone().sub(a).normalize();
-      const x = new THREE.Vector3(-z.z, 0, z.x);
-      const T: Frame = { o: a, x, y: f.y, z };
-      const cells = Math.round(len / 1.25);
-      for (const p of [-1, 1]) for (const q of [-1, 1]) solid.box(T, p * 0.34, q * 0.34, len / 2, 0.09, 0.09, len, girder, FLAT);
-      for (let k = 0; k < cells; k++) {
-        const z0 = (k * len) / cells;
-        const z1 = ((k + 1) * len) / cells;
-        const e = k % 2 ? 1 : -1;
-        for (const p of [-1, 1]) rod(solid, point(T, p * 0.34, -e * 0.34, z0), point(T, p * 0.34, e * 0.34, z1), 0.05, girder);
-        rod(solid, point(T, -e * 0.34, 0.34, z0), point(T, e * 0.34, 0.34, z1), 0.05, girder);
-      }
+      const T: Frame = { o: a, x: new THREE.Vector3(-z.z, 0, z.x), y: f.y, z };
+      for (const p of [-1, 1]) solid.box(T, p * 0.3, 0.06, len / 2, 0.13, 0.17, len - 0.1, girder, FLAT);
+      const cells = Math.round(len / 1.2);
+      for (let k = 1; k < cells; k++) solid.box(T, 0, 0.06, (k * len) / cells, 0.5, 0.07, 0.07, girder, FLAT);
     });
   }
 
-  /* The pylons. Four, two to a side, standing in the water. They carry 4, 4, 4 and 3 lines, which is fifteen. */
-  const carry = (s: number, d: number, lines: number[]) => {
-    const P = at(d, s * 17.4);
+  /* The platform where lines come down and go under. On its patch `D`, x points out to sea and z runs along the platform. `holds` is where each line comes from, and `sag` how far it hangs. */
+  const landing = (D: Frame, holds: THREE.Vector3[], sag: number) => {
     const foot = WATER - DECK;
-    const ys = [foot + 1.2, foot + 5.2, foot + 8.8, foot + 11.8, foot + 14, foot + 15.8, foot + 17.4, foot + 19, foot + 20.6];
-    const half = [2.3, 1.84, 1.42, 1.08, 0.83, 0.62, 0.56, 0.5, 0.44];
-    lattice(P, ys, half, 0.17, 0.08, mast, 5, [0, 5, 8]);
-    lattice(P, [foot + 20.6, foot + 22.6], [0.44, 0.06], 0.1, 0.05, mast);
-    glow.box(P, 0, foot + 22.8, 0, 0.26, 0.3, 0.26, c.accent, FLAT);
-    for (const a of [-1, 1]) for (const b of [-1, 1]) {
-      solid.pile(P, a * 2.3, b * 2.3, 1.3, 1.3, foot + 1, stone, STONE);
-      solid.box(P, a * 2.3, foot + 1.1, b * 2.3, 0.6, 0.24, 0.6, mast);
-    }
-    /* A climbing ladder up one leg face. */
-    for (const z of [-0.18, 0.18]) rod(solid, point(P, -s * 2.3, foot + 1.2, z), point(P, -s * 0.66, foot + 15.8, z), 0.04, pale);
-    for (let k = 1; k < 14; k++) {
-      const u = k / 14;
-      solid.box(P, -s * (2.3 - 1.64 * u), foot + 1.2 + 14.6 * u, 0, 0.04, 0.04, 0.36, pale, FLAT);
-    }
-    /* Two pairs of arms, each a pair of bars to a point and a stay from above. */
-    const arms = [[-1, foot + 15.8, 4.2], [-1, foot + 19, 3.3], [1, foot + 19, 3.3], [1, foot + 15.8, 4.2]] as const;
-    const slots = lines.length === 3 ? [0, 1, 3] : [0, 1, 2, 3];
-    arms.forEach(([e, y, r]) => {
-      const tip = point(P, 0, y, e * r);
-      const h = y > foot + 17 ? 0.5 : 0.62;
-      for (const a of [-1, 1]) {
-        rod(solid, point(P, a * h, y, e * h), tip, 0.09, mast);
-        rod(solid, point(P, a * h * 0.9, y + 1.6, e * h * 0.9), tip, 0.07, mast);
-        for (const u of [0.3, 0.6]) rod(solid, point(P, a * h * (1 - u), y, e * (h + (r - h) * u)), point(P, a * h * 0.9 * (1 - u), y + 1.6 * (1 - u), e * (h * 0.9 + (r - h * 0.9) * u)), 0.05, mast);
-      }
-      for (const u of [0.3, 0.6]) solid.box(P, 0, y, e * (h + (r - h) * u), h * 2 * (1 - u), 0.05, 0.05, mast, FLAT);
-    });
-    /* The platform where the lines come down and go under. */
-    const D = at(d, s * 24);
     const low = foot + 3.4;
     solid.box(D, 0, low - 0.15, 0, 2.6, 0.3, 7.4, plate);
     solid.box(D, 0, low - 0.42, 0, 2.2, 0.26, 7, dark);
@@ -388,38 +376,73 @@ export function wired(site: Site) {
       for (const x of [-1.2, 0, 1.2]) solid.box(D, x, low + 0.53, b * 3.65, 0.06, 1.06, 0.06, zinc, FLAT);
     }
     /* A buoy to seaward, so nobody drops an anchor on the cables. */
-    const Y = at(d + 4.4, s * 26.2);
+    const Y = sub(D, 2.2, 0, 4.4);
     drum(solid, Y, foot + 0.2, 0.5, 0.7, c.horizon);
     drum(solid, Y, foot + 0.6, 0.34, 0.12, CREAM);
     lattice(Y, [foot + 0.6, foot + 1.9], [0.28, 0.1], 0.06, 0.04, zinc);
     glow.box(Y, 0, foot + 2.05, 0, 0.2, 0.24, 0.2, c.accent, FLAT);
-    lines.forEach((i, n) => {
-      const [e, y, r] = arms[slots[n]!]!;
-      const tip = point(P, 0, y, e * r);
-      const hold = tip.clone().setY(tip.y - 1.35);
-      string(tip, hold, 0.17, 5);
-      const from = ends[i]!;
-      /* A pair of wires, with a spacer now and then to hold them apart. */
-      for (const o of [-0.09, 0.09]) {
-        const off = P.z.clone().multiplyScalar(o);
-        hang(from.clone().add(off), hold.clone().add(off), 1.1, 5, 0.055, pale);
-      }
-      const z = (n - (lines.length - 1) / 2) * 1.8;
-      stack(D, 0, low, z, 1.5, 0.18, 5, 1);
+    holds.forEach((hold, n) => {
+      const z = (n - (holds.length - 1) / 2) * 1.8;
+      stack(D, 0, low, z, 1.5, 0.18, 4);
       solid.box(D, 0, low + 0.06, z, 0.6, 0.12, 0.6, stone);
       const cap = point(D, 0, low + 1.6, z);
       solid.box(D, 0, low + 1.56, z, 0.2, 0.14, 0.2, zinc);
-      hang(hold, cap, 0.5, 4, 0.07, pale);
+      hang(hold, cap, sag, sag > 1 ? 7 : 4, 0.07, pale);
       /* Down the outside in a steel sleeve and into the water. */
-      run([point(D, 0, low + 0.15, z), point(D, s * 1.45, low + 0.12, z)], 0.16, cable);
-      solid.pile(D, s * 1.45, z, 0.26, 0.26, low + 0.2, zinc);
-      glow.box(D, s * -1.32, low - 0.12, z, 0.04, 0.12, 0.3, c.accent, FLAT);
+      run([point(D, 0, low + 0.15, z), point(D, 1.45, low + 0.12, z)], 0.16, cable);
+      solid.pile(D, 1.45, z, 0.26, 0.26, low + 0.2, zinc);
+      glow.box(D, -1.32, low - 0.12, z, 0.04, 0.12, 0.3, c.accent, FLAT);
     });
   };
-  carry(1, 13, [0, 2, 4, 6]);
-  carry(1, 37, [8, 10, 12, 14]);
-  carry(-1, 15.5, [1, 3, 5, 7]);
-  carry(-1, 36.5, [9, 11, 13]);
+
+  /* The pylons stand in the water and carry 4 lines each: two on the right and one on the left. With the 3 that need no pylon that is fifteen. On a pylon's patch the arms run along z and x points to its landing, `off` away. The two far ones are turned so their arms face the rail, which is the outline everyone knows. `size` is how tall, where 1 is full height. */
+  const carry = (P: Frame, lines: number[], off: number, size: number, color: string, thick = 1) => {
+    const foot = WATER - DECK;
+    const up = (y: number) => foot + 1.2 + (y - 1.2) * size;
+    const ys = [1.2, 5.2, 8.8, 11.8, 14, 15.8, 17.4, 19, 20.6].map(up);
+    const half = [2.3, 1.84, 1.42, 1.08, 0.83, 0.62, 0.56, 0.5, 0.44];
+    lattice(P, ys, half, 0.26 * thick, 0.11 * thick, color, 4, [0, 5, 8]);
+    lattice(P, [up(20.6), up(22.6)], [0.44, 0.06], 0.17 * thick, 0.08 * thick, color);
+    glow.box(P, 0, up(22.6) + 0.2, 0, 0.26, 0.3, 0.26, c.accent, FLAT);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) {
+      solid.pile(P, a * 2.3, b * 2.3, 1.3, 1.3, foot + 1, stone, STONE);
+      solid.box(P, a * 2.3, foot + 1.1, b * 2.3, 0.6, 0.24, 0.6, color);
+    }
+    /* A climbing ladder up one face. */
+    for (const z of [-0.18, 0.18]) rod(solid, point(P, -2.3, foot + 1.2, z), point(P, -0.66, up(15.8), z), 0.04, color);
+    for (let k = 1; k < 14; k++) {
+      const u = k / 14;
+      solid.box(P, -(2.3 - 1.64 * u), up(1.2 + 14.6 * u), 0, 0.04, 0.04, 0.36, color, FLAT);
+    }
+    /* Two pairs of arms, each a pair of bars to a point and a stay from above. */
+    const arms = [[-1, up(15.8), 4.6], [-1, up(19), 3.4], [1, up(19), 3.4], [1, up(15.8), 4.6]] as const;
+    arms.forEach(([e, y, r]) => {
+      const tip = point(P, 0, y, e * r);
+      const h = y > up(17) ? 0.5 : 0.62;
+      /* A small light at the end of each arm, so nothing flies into it. */
+      glow.box(P, 0, y + 0.18, e * r, 0.16, 0.18, 0.16, c.accent, FLAT);
+      for (const a of [-1, 1]) {
+        rod(solid, point(P, a * h, y, e * h), tip, 0.17 * thick, color);
+        rod(solid, point(P, a * h * 0.9, y + 1.6 * size, e * h * 0.9), tip, 0.13 * thick, color);
+        for (const u of [0.3, 0.6]) rod(solid, point(P, a * h * (1 - u), y, e * (h + (r - h) * u)), point(P, a * h * 0.9 * (1 - u), y + 1.6 * size * (1 - u), e * (h * 0.9 + (r - h * 0.9) * u)), 0.08, color);
+      }
+      for (const u of [0.3, 0.6]) solid.box(P, 0, y, e * (h + (r - h) * u), h * 2 * (1 - u), 0.05, 0.05, color, FLAT);
+    });
+    const holds = lines.map((i, n) => {
+      const [e, y, r] = arms[n]!;
+      const tip = point(P, 0, y, e * r);
+      const hold = tip.clone().setY(tip.y - 1.35);
+      string(tip, hold, 0.17, 5);
+      hang(ends[i]!, hold, 1.1, 6, 0.08, pale);
+      return hold;
+    });
+    landing(sub(P, off, 0, 0), holds, 0.5);
+  };
+  carry(at(13, 17.4), [0, 2, 4, 6], 6.6, 1, mast);
+  carry(at(48, 15.5, 0, -HALF), [8, 10, 12, 14], 4.6, 0.93, mix(c.accent, CREAM, 0.6), 1.4);
+  /* The left one stands alone past the end of the yard, dark, where the rider sees it against the sun. */
+  carry(at(54, -9, 0, -HALF), [13, 11, 7, 9], 4.3, 1.1, girder);
+  landing(at(14.5, -19, 0, Math.PI), [1, 3, 5].map((i) => ends[i]!), 1.4);
 
   /* What stands between the lines. A transformer: a ribbed tank with banks of cooling fins, an oil drum on top and three bushings. */
   const transformer = (d: number, s: number) => {
@@ -445,19 +468,33 @@ export function wired(site: Site) {
   transformer(ringD(1) - 0.38, 1);
   transformer(ringD(9) - 0.38, 1);
   transformer(ringD(6) - 0.38, -1);
-  /* A drum of spare cable: two round wooden ends with the cable wound between them. */
+  /* A drum of spare cable: two round wooden ends with the cable wound between them. The slabs of an end share one plane, so they are one color with no lines, and the cable's own ends are buried in them. */
   const reel = (d: number, out: number, turn: number, r: number) => {
     const R = at(d, out, r, turn);
-    for (const x of [-0.55, 0.55]) for (let k = 0; k < 4; k++) solid.box(ramp(R, x, 0, 0, (k * Math.PI) / 4), 0, 0, 0, 0.1, r * 2, r * 0.83, timber, PLANK);
-    for (let k = 0; k < 4; k++) solid.box(ramp(R, 0, 0, 0, (k * Math.PI) / 4), 0, 0, 0, 1, r * 1.5, r * 0.62, k % 2 ? cable : steel, FLAT);
-    for (const x of [-0.62, 0.62]) solid.box(R, x, 0, 0, 0.06, 0.26, 0.26, dark);
+    for (const x of [-0.55, 0.55]) for (let k = 0; k < 4; k++) solid.box(ramp(R, x, 0, 0, (k * Math.PI) / 4), 0, 0, 0, 0.1, r * 2, r * 0.83, timber, FLAT);
+    for (let k = 0; k < 4; k++) solid.box(ramp(R, 0, 0, 0, (k * Math.PI) / 4), 0, 0, 0, 1.06, r * 1.5, r * 0.62, k % 2 ? cable : steel, FLAT);
+    for (const x of [-0.62, 0.62]) {
+      solid.box(R, x, 0, 0, 0.12, 0.26, 0.26, dark);
+      /* A batten across the boards of each end. */
+      solid.box(R, x, 0, 0, 0.05, 0.16, r * 1.7, mix(timber, c.deep, 0.35), FLAT);
+    }
     for (const z of [-1, 1]) solid.box(R, 0, -r + 0.07, z * r * 0.62, 1.3, 0.14, 0.18, timber);
   };
-  reel(ringD(5) - 1, 7.2, 0.25, 0.95);
-  reel(ringD(5) + 0.9, 8.4, -0.4, 0.75);
+  reel(ringD(5) - 1.45, 7.1, 0.25, 0.95);
+  reel(ringD(5) + 0.6, 8.3, -0.3, 0.75);
   reel(ringD(2) - 0.4, -7.4, 0.3, 0.95);
   reel(ringD(10) - 0.4, -7.6, -0.2, 0.85);
   reel(ringD(13) - 0.4, 7.4, 0.15, 0.95);
+
+  /* In the bays with nothing else in them, a trench for the small cables runs across under four concrete lids, to a steel box on a plinth. */
+  for (const [s, i] of [[1, -1], [1, 3], [1, 7], [1, 11], [-1, 0], [-1, 4], [-1, 8], [-1, 12], [-1, 15]] as const) {
+    const Q = at(ringD(i) - 0.38, 0, 0, s > 0 ? 0 : Math.PI);
+    for (let k = 0; k < 4; k++) solid.box(Q, 6.4 + k * 1.02, 0.01, 0, 0.98, 0.08, 0.9, stone);
+    solid.box(Q, 9.95, 0.08, 0, 0.8, 0.22, 1.1, stone);
+    solid.box(Q, 9.95, 0.74, 0, 0.5, 1.1, 0.8, zinc);
+    solid.box(Q, 9.95, 1.32, 0, 0.62, 0.07, 0.94, steel);
+    glow.box(Q, 9.69, 1, 0, 0.03, 0.1, 0.4, c.accent, FLAT);
+  }
 
   /* The relay house, where the yard is watched from: brick, with the lights on. */
   const L: Look = { wall: mix(c.top, c.horizon, 0.3), pier: steel, stone, dark, metal: zinc };
@@ -465,7 +502,7 @@ export function wired(site: Site) {
   const [hw, hh, hd] = [4.8, 3.3, 4.2];
   solid.box(house, 0, 0.12, 0, hw + 0.3, 0.3, hd + 0.3, stone, STONE);
   solid.box(house, 0, hh / 2, 0, hw, hh, hd, L.wall, BRICK);
-  const walls: [Frame, number, number[]][] = [[sub(house, 0, 0, -hd / 2), hw, [-1.5, 1.5]], [sub(house, -hw / 2, 0, 0, HALF), hd, [-1.2, 0, 1.2]], [sub(house, hw / 2, 0, 0, -HALF), hd, [0]]];
+  const walls: [Frame, number, number[]][] = [[sub(house, 0, 0, -hd / 2), hw, [-1.5, 1.5]], [sub(house, -hw / 2, 0, 0, HALF), hd, [-1.2, 0, 1.2]], [sub(house, hw / 2, 0, 0, -HALF), hd, [0]], [sub(house, 0, 0, hd / 2, Math.PI), hw, [0]]];
   walls.forEach(([F, w, xs], n) => {
     xs.forEach((x, k) => pane(solid, glow, sub(F, x, 1.15, 0), 0.85, 1.25, true, 40 + n * 9 + k, L, false));
     cornice(solid, F, w, hh - 0.35, L);
