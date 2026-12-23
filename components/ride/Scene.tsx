@@ -9,7 +9,7 @@ import { dev } from "./dev";
 import { ExploreRig } from "./Explore";
 import { Fireworks, Places, Signs } from "./Places";
 import { live } from "./signs";
-import { HAZE, hazed, mist, palette, rig, sky, SKY, TONES } from "./state";
+import { HAZE, hazed, mist, palette, rig, SEA, sky, SKY, TONES } from "./state";
 
 /**
  * One rail over still water, drawn at the screen's full sharpness. The light is
@@ -24,7 +24,7 @@ const FRAME = "#a8997c";
 /** Half the distance between the two rails, and how far below the marble's middle they run, so the marble rests on top of them. */
 const GAUGE = 0.3;
 const DROP = Math.sqrt((R + 0.08) ** 2 - GAUGE ** 2);
-const toon = (color: string) => <primitive object={hazed(new THREE.MeshToonMaterial({ color, gradientMap: TONES }))} attach="material" />;
+const toon = (color: string, mirror = false) => <primitive object={hazed(new THREE.MeshToonMaterial({ color, gradientMap: TONES }), mirror)} attach="material" />;
 const FORWARD = new THREE.Vector3(0, 0, 1);
 
 const WORLD = /* glsl */ `
@@ -60,45 +60,42 @@ function Sky() {
   );
 }
 
+/**
+ * The water. It is drawn in two goes, so that reflections can lie in it. First
+ * its color, before anything else and without marking how near it is. Then the
+ * reflections are drawn under it (see `City.tsx`). Then the water is laid over
+ * them again as depth alone, so the real foot of a pile or a tower stays hidden
+ * under the surface.
+ */
 function Water() {
-  const ref = useRef<THREE.Mesh>(null);
+  const ref = useRef<THREE.Group>(null);
   useFrame(({ camera }) => ref.current?.position.set(camera.position.x, WATER, camera.position.z));
   return (
-    <mesh ref={ref} rotation-x={-Math.PI / 2} frustumCulled={false}>
-      <planeGeometry args={[3000, 3000]} />
-      <shaderMaterial
-        uniforms={sky}
-        vertexShader={WORLD}
-        fragmentShader={`${SKY}
-          varying vec3 vW;
-          void main() {
-            vec3 toEye = cameraPosition - vW;
-            float d = length(toEye);
-            vec3 V = toEye / d;
-            /* A mirror, stirred by low ripples that run across the rail. They flatten out with distance, before they could shimmer. */
-            vec3 Rf = reflect(-V, vec3(0.0, 1.0, 0.0));
-            float calm = 1.0 - smoothstep(0.25, 1.1, fwidth(vW.z) * 1.7);
-            Rf.x += (sin(vW.z * 1.7 + uTime * 1.1) * 0.6 + sin(vW.z * 3.9 + vW.x * 0.6 - uTime * 0.8) * 0.4) * 0.02 * calm;
-            vec3 c = blend(uDeep, sky(normalize(Rf), gl_FragCoord.xy), 0.4);
-            /* Glints: short dashes on the surface that blink on and off. */
-            vec2 g = vec2(vW.x * 0.3, vW.z * 1.2);
-            vec2 cell = floor(g);
-            float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
-            vec2 in2 = abs(fract(g) - 0.5);
-            float on = step(0.972, h) * step(0.5, fract(h * 37.0 + uTime * 0.3)) * smoothstep(110.0, 24.0, d) * (1.0 - smoothstep(0.3, 0.5, in2.x)) * (1.0 - smoothstep(0.2, 0.45, in2.y));
-            c = mix(c, uGlow, on * 0.7);
-            /* Far water takes the horizon's color. */
-            float f = 1.0 - exp(-d * 0.0034);
-            gl_FragColor = vec4(blend(c, blend(uHorizon, uDeep, 0.6), clamp(f, 0.0, 1.0)), 1.0);
-            #include <colorspace_fragment>
-          }`}
-      />
-    </mesh>
+    <group ref={ref} rotation-x={-Math.PI / 2}>
+      <mesh frustumCulled={false} renderOrder={-3}>
+        <planeGeometry args={[3000, 3000]} />
+        <shaderMaterial
+          uniforms={sky}
+          depthWrite={false}
+          vertexShader={WORLD}
+          fragmentShader={`${SKY}${SEA}
+            varying vec3 vW;
+            void main() {
+              gl_FragColor = vec4(sea(vW, gl_FragCoord.xy), 1.0);
+              #include <colorspace_fragment>
+            }`}
+        />
+      </mesh>
+      <mesh frustumCulled={false} renderOrder={-1}>
+        <planeGeometry args={[3000, 3000]} />
+        <meshBasicMaterial colorWrite={false} />
+      </mesh>
+    </group>
   );
 }
 
 /** Two rails, the ties between them and the stilts that carry them, built once. */
-function Rail() {
+function Rail({ mirror }: { mirror: boolean }) {
   const { left, right, ties, posts } = useMemo(() => {
     const n = 900;
     const a: THREE.Vector3[] = [];
@@ -144,15 +141,25 @@ function Rail() {
   }, []);
   const tieRef = useRef<THREE.InstancedMesh>(null);
   const postRef = useRef<THREE.InstancedMesh>(null);
+  const tieUnder = useRef<THREE.InstancedMesh>(null);
+  const postUnder = useRef<THREE.InstancedMesh>(null);
   useLayoutEffect(() => {
-    ties.forEach((m, i) => tieRef.current?.setMatrixAt(i, m));
-    posts.forEach((m, i) => postRef.current?.setMatrixAt(i, m));
-    if (tieRef.current) tieRef.current.instanceMatrix.needsUpdate = true;
-    if (postRef.current) postRef.current.instanceMatrix.needsUpdate = true;
-  }, [ties, posts]);
+    for (const mesh of [tieRef.current, tieUnder.current]) {
+      if (!mesh) continue;
+      ties.forEach((m, i) => mesh.setMatrixAt(i, m));
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+    for (const mesh of [postRef.current, postUnder.current]) {
+      if (!mesh) continue;
+      posts.forEach((m, i) => mesh.setMatrixAt(i, m));
+      mesh.instanceMatrix.needsUpdate = true;
+    }
+  }, [ties, posts, mirror]);
   /* The rails are a shade under the marble's white and the frame below them is darker again, so the marble reads as the brightest thing on the track. */
   const mat = toon(CREAM);
   const frame = toon(FRAME);
+  const matUnder = toon(CREAM, true);
+  const frameUnder = toon(FRAME, true);
   return (
     <group>
       <mesh geometry={left} castShadow receiveShadow>{mat}</mesh>
@@ -165,6 +172,21 @@ function Rail() {
         <boxGeometry args={[0.14, 1, 0.14]} />
         {frame}
       </instancedMesh>
+      {/* The rail's reflection in the water: the same shapes upside down under the surface. */}
+      {mirror && (
+        <group position-y={2 * WATER} scale-y={-1}>
+          <mesh geometry={left} renderOrder={-2}>{matUnder}</mesh>
+          <mesh geometry={right} renderOrder={-2}>{matUnder}</mesh>
+          <instancedMesh ref={tieUnder} args={[undefined, undefined, ties.length]} frustumCulled={false} renderOrder={-2}>
+            <boxGeometry args={[0.84, 0.08, 0.14]} />
+            {frameUnder}
+          </instancedMesh>
+          <instancedMesh ref={postUnder} args={[undefined, undefined, posts.length]} frustumCulled={false} renderOrder={-2}>
+            <boxGeometry args={[0.14, 1, 0.14]} />
+            {frameUnder}
+          </instancedMesh>
+        </group>
+      )}
     </group>
   );
 }
@@ -439,9 +461,9 @@ export default function Scene({ progress, wide, onReady }: { progress: RefObject
       <fogExp2 attach="fog" args={[stops[0]!.horizon, HAZE]} />
       <Sky />
       <Water />
-      <Rail />
+      <Rail mirror={light === 0} />
       <Marble progress={progress} wide={wide} shadows={shadows} />
-      <Places tall={tall} />
+      <Places tall={tall} mirror={light === 0} />
       <Signs tall={tall} />
       <Fireworks />
       <Sparks />

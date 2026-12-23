@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { stops } from "@/lib/ride";
+import { stops, WATER } from "@/lib/ride";
 
 /** What every part of the scene shares: the sky's colors, the light's three steps, and where the marble is. */
 
@@ -84,6 +84,44 @@ export const SKY = /* glsl */ `
   }
 `;
 
+/**
+ * The water, as shader code: the color of the surface at a point `P` on it. It is
+ * a mirror of the sky, stirred by low ripples, with glints. The water itself is
+ * drawn with it, and so is anything that shows a reflection in the water, which
+ * has to know what the water under the reflection looks like.
+ */
+export const SEA = /* glsl */ `
+  vec3 sea(vec3 P, vec2 px) {
+    vec3 toEye = cameraPosition - P;
+    float d = length(toEye);
+    vec3 V = toEye / d;
+    /* A mirror, stirred by low ripples that run across the rail. They flatten out with distance, before they could shimmer. */
+    vec3 Rf = reflect(-V, vec3(0.0, 1.0, 0.0));
+    float calm = 1.0 - smoothstep(0.25, 1.1, fwidth(P.z) * 1.7);
+    Rf.x += (sin(P.z * 1.7 + uTime * 1.1) * 0.6 + sin(P.z * 3.9 + P.x * 0.6 - uTime * 0.8) * 0.4) * 0.02 * calm;
+    vec3 c = blend(uDeep, sky(normalize(Rf), px), 0.4);
+    /* Glints: short dashes on the surface that blink on and off. */
+    vec2 g = vec2(P.x * 0.3, P.z * 1.2);
+    vec2 cell = floor(g);
+    float h = fract(sin(dot(cell, vec2(12.9898, 78.233))) * 43758.5453);
+    vec2 in2 = abs(fract(g) - 0.5);
+    float on = step(0.972, h) * step(0.5, fract(h * 37.0 + uTime * 0.3)) * smoothstep(110.0, 24.0, d) * (1.0 - smoothstep(0.3, 0.5, in2.x)) * (1.0 - smoothstep(0.2, 0.45, in2.y));
+    c = mix(c, uGlow, on * 0.7);
+    /* Far water takes the horizon's color. */
+    float f = 1.0 - exp(-d * 0.0034);
+    return blend(c, blend(uHorizon, uDeep, 0.6), clamp(f, 0.0, 1.0));
+  }
+  /* How much of a reflection shows at a point on the water, for a thing that stands h above it: broken into bands that drift, wider apart the further the reflection runs from the thing's foot, and gone in the distance. */
+  float mirrored(vec3 P, float h) {
+    float d = length(cameraPosition - P);
+    float q = h * 0.22 + uTime * 0.16;
+    float w = fwidth(q);
+    float gap = 0.14 + 0.5 * smoothstep(4.0, 150.0, h);
+    float band = mix(step(gap, fract(q)), 1.0 - gap, smoothstep(0.35, 0.9, w));
+    return band * 0.62 * exp(-d * 0.0028);
+  }
+`;
+
 /** How a far thing fades, as shader code: `pos` is where it is in the world. It ends up the color of the sky behind it. */
 export const FADE = /* glsl */ `
   vec3 fade(vec3 c, vec3 pos, vec2 px) {
@@ -102,22 +140,36 @@ export const FADE = /* glsl */ `
   }
 `;
 
+/** The last step of a material's shader: fade into the sky. For a reflection, fade as the real thing would, then let the water show through. */
+const finish = (mirror: boolean) =>
+  mirror
+    ? `vec3 at = vec3(vFar.x, ${(2 * WATER).toFixed(1)} - vFar.y, vFar.z);
+       gl_FragColor.rgb = fade(gl_FragColor.rgb, at, gl_FragCoord.xy);
+       vec3 ray = vFar - cameraPosition;
+       vec3 P = cameraPosition + ray * ((cameraPosition.y - ${WATER.toFixed(1)}) / max(cameraPosition.y - vFar.y, 0.001));
+       gl_FragColor.rgb = mix(linearToOutputTexel(vec4(sea(P, gl_FragCoord.xy), 1.0)).rgb, gl_FragColor.rgb, mirrored(P, at.y - ${WATER.toFixed(1)}));`
+    : "gl_FragColor.rgb = fade(gl_FragColor.rgb, vFar, gl_FragCoord.xy);";
+/** The first step, for a reflection only: what stood under the water would stand above it, so it is left out. */
+const dip = (mirror: boolean) => (mirror ? `#include <clipping_planes_fragment>
+if (vFar.y > ${WATER.toFixed(1)}) discard;` : "#include <clipping_planes_fragment>");
+
 /**
  * Makes one of three.js's own materials fade into the sky with distance, in place
  * of its flat fog color. Then a far tower melts into the band of sky behind it and
  * the view ahead stays clean.
  */
-export function hazed<T extends THREE.Material>(m: T): T {
+export function hazed<T extends THREE.Material>(m: T, mirror = false): T {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, sky);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nvarying vec3 vFar;")
       .replace("#include <fog_vertex>", "#include <fog_vertex>\nvec4 far4 = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nfar4 = instanceMatrix * far4;\n#endif\nvFar = (modelMatrix * far4).xyz;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\nvarying vec3 vFar;\n${SKY}\n${FADE}`)
-      .replace("#include <fog_fragment>", "gl_FragColor.rgb = fade(gl_FragColor.rgb, vFar, gl_FragCoord.xy);");
+      .replace("#include <common>", `#include <common>\nvarying vec3 vFar;\n${SKY}\n${FADE}\n${mirror ? SEA : ""}`)
+      .replace("#include <clipping_planes_fragment>", dip(mirror))
+      .replace("#include <fog_fragment>", finish(mirror));
   };
-  m.customProgramCacheKey = () => "hazed";
+  m.customProgramCacheKey = () => (mirror ? "hazed-mirror" : "hazed");
   return m;
 }
 
@@ -229,17 +281,18 @@ const SURFACE = /* glsl */ `
 `;
 
 /** A material for the boxes from the kit: it draws what each box is made of, and fades into the sky like everything else. `lamp` is for the ones that give light, such as lit windows. */
-export function surfaced<T extends THREE.Material>(m: T, lamp = false): T {
+export function surfaced<T extends THREE.Material>(m: T, lamp = false, mirror = false): T {
   m.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, sky);
     shader.vertexShader = shader.vertexShader
       .replace("#include <common>", "#include <common>\nattribute vec4 face; attribute vec2 made;\nvarying vec3 vFar; varying vec4 vFace; varying vec2 vMade; varying vec3 vWN;")
       .replace("#include <fog_vertex>", "#include <fog_vertex>\nvFar = (modelMatrix * vec4(transformed, 1.0)).xyz; vFace = face; vMade = made; vWN = mat3(modelMatrix) * normal;");
     shader.fragmentShader = shader.fragmentShader
-      .replace("#include <common>", `#include <common>\n${lamp ? "#define LAMP\n" : ""}varying vec3 vFar;\n${SKY}\n${FADE}\n${SURFACE}`)
+      .replace("#include <common>", `#include <common>\n${lamp ? "#define LAMP\n" : ""}varying vec3 vFar;\n${SKY}\n${FADE}\n${mirror ? SEA : ""}\n${SURFACE}`)
+      .replace("#include <clipping_planes_fragment>", dip(mirror))
       .replace("#include <color_fragment>", "#include <color_fragment>\ndiffuseColor.rgb = surface(diffuseColor.rgb);")
-      .replace("#include <fog_fragment>", "gl_FragColor.rgb = fade(gl_FragColor.rgb, vFar, gl_FragCoord.xy);");
+      .replace("#include <fog_fragment>", finish(mirror));
   };
-  m.customProgramCacheKey = () => (lamp ? "surfaced-lamp" : "surfaced");
+  m.customProgramCacheKey = () => (lamp ? "surfaced-lamp" : "surfaced") + (mirror ? "-mirror" : "");
   return m;
 }

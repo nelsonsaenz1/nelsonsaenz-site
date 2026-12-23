@@ -18,6 +18,9 @@ import { FADE, HAZE, hazed, rig, sky, SKY, surfaced, TONES } from "./state";
 /* Shared by every mesh of a kind. All fade into the sky with distance, and the first two draw what each box is made of. */
 const LIT = surfaced(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: TONES }));
 const BRIGHT = surfaced(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), true);
+/* The same two for a reflection in the water. */
+const LIT_UNDER = surfaced(new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: TONES }), false, true);
+const BRIGHT_UNDER = surfaced(new THREE.MeshBasicMaterial({ vertexColors: true, toneMapped: false }), true, true);
 const GLOW = hazed(new THREE.MeshBasicMaterial({ toneMapped: false }));
 const GOLD = hazed(new THREE.MeshToonMaterial({ color: stops[6]!.horizon, gradientMap: TONES }));
 const lit = <primitive object={LIT} attach="material" />;
@@ -289,28 +292,38 @@ function Robots() {
 /** How far off a piece is still drawn. Past this the mist has taken everything that does not stand high above it. */
 const SEEN = 340;
 
-/** One square of one piece of the world. It is not drawn while all of it is lost in the mist. */
-function Part({ part }: { part: ReturnType<typeof world>["parts"][number] }) {
+/** How far off a reflection in the water is still drawn. */
+const MIRRORED = 250;
+
+/** One square of one piece of the world, and its reflection in the water. Neither is drawn while all of it is lost in the mist. */
+function Part({ part, mirror }: { part: ReturnType<typeof world>["parts"][number]; mirror: boolean }) {
   const ref = useRef<THREE.Mesh>(null);
+  const under = useRef<THREE.Mesh>(null);
   useFrame(({ camera }) => {
     const ball = part.geometry.boundingSphere;
     if (!ref.current || !ball) return;
     /* What stands tall shows above the mist from much further off, so it is kept. */
     const tall = ball.center.y + ball.radius - camera.position.y > 60;
-    ref.current.visible = tall || camera.position.distanceTo(ball.center) - ball.radius < SEEN;
+    const far = camera.position.distanceTo(ball.center) - ball.radius;
+    ref.current.visible = tall || far < SEEN;
+    if (under.current) under.current.visible = far < MIRRORED;
   });
   return (
-    <mesh ref={ref} geometry={part.geometry} material={part.glow ? BRIGHT : LIT} castShadow={!part.glow} receiveShadow={!part.glow} />
+    <>
+      <mesh ref={ref} geometry={part.geometry} material={part.glow ? BRIGHT : LIT} castShadow={!part.glow} receiveShadow={!part.glow} />
+      {/* The reflection is the same mesh upside down under the water, drawn between the water's color and the water's depth. See Water in Scene.tsx. */}
+      {mirror && <mesh ref={under} geometry={part.geometry} material={part.glow ? BRIGHT_UNDER : LIT_UNDER} position-y={2 * WATER} scale-y={-1} renderOrder={-2} />}
+    </>
   );
 }
 
-export function Places({ tall }: { tall: boolean }) {
+export function Places({ tall, mirror }: { tall: boolean; mirror: boolean }) {
   const w = world();
   const b = boards(tall);
   return (
     <>
       {w.parts.map((part) => (
-        <Part key={part.key} part={part} />
+        <Part key={part.key} part={part} mirror={mirror} />
       ))}
       <mesh geometry={b.solid} frustumCulled={false} castShadow receiveShadow>{lit}</mesh>
       <City />

@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import * as THREE from "three";
 import { city } from "./towers";
 import { WATER } from "@/lib/ride";
-import { sky, SKY } from "./state";
+import { SEA, sky, SKY } from "./state";
 
 /**
  * Draws the city. Every tower is plain boxes, and this shader puts the floors and
@@ -13,10 +13,22 @@ import { sky, SKY } from "./state";
  * shimmers. The walls are the level's own colors, lit from where the sun sets.
  */
 export function City() {
-  const material = useMemo(
-    () =>
-      new THREE.ShaderMaterial({
+  const [material, mirror] = useMemo(() => [false, true].map(paint), []);
+  const geometry = city().geometry;
+  return (
+    <>
+      <mesh geometry={geometry} material={material} frustumCulled={false} />
+      {/* The same city upside down under the water: its reflection. It is drawn after the water's color and before the water's depth, so it lies in the surface. */}
+      <mesh geometry={geometry} material={mirror} position-y={2 * WATER} scale-y={-1} renderOrder={-2} frustumCulled={false} />
+    </>
+  );
+}
+
+/** The city's material. `mirror` is the one for its reflection. */
+function paint(mirror: boolean) {
+  return new THREE.ShaderMaterial({
         uniforms: { ...sky },
+        defines: mirror ? { MIRROR: "" } : {},
         side: THREE.DoubleSide,
         vertexShader: /* glsl */ `
           attribute vec4 info;
@@ -30,6 +42,7 @@ export function City() {
         fragmentShader: /* glsl */ `
           varying vec3 vW; varying vec3 vN; varying vec2 vUv; varying vec4 vInfo;
           ${SKY}
+          ${SEA}
           float hash2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
           /* The city is far bigger than a place on the rail, so it has thinner air of its own: a tower a long way off is a clean shape against the sky, not a ghost. The mist still lies on the water and takes the foot of every far tower. */
           vec3 air(vec3 c, vec3 pos, vec2 px, float lit) {
@@ -47,6 +60,12 @@ export function City() {
             return mix(c, linearToOutputTexel(vec4(behind, 1.0)).rgb, k);
           }
           void main() {
+            /* In the reflection, what stood below the water would stand above it: leave that out. The real point is the same distance above the water as this one is below. */
+            vec3 at = vW;
+            #ifdef MIRROR
+              if (vW.y > ${WATER.toFixed(1)}) discard;
+              at.y = ${(2 * WATER).toFixed(1)} - vW.y;
+            #endif
             vec3 n = normalize(vN);
             float up = step(0.6, n.y);
             /* Three steps of light, from the side the sun is on. */
@@ -79,10 +98,14 @@ export function City() {
             gl_FragColor = vec4(col, 1.0);
             #include <colorspace_fragment>
             /* A lit window carries a little further through the air than the wall round it. */
-            gl_FragColor.rgb = air(gl_FragColor.rgb, vW, gl_FragCoord.xy, glow);
+            gl_FragColor.rgb = air(gl_FragColor.rgb, at, gl_FragCoord.xy, glow);
+            #ifdef MIRROR
+              /* Where the line of sight meets the water, the water shows through the reflection. */
+              vec3 ray = vW - cameraPosition;
+              vec3 P = cameraPosition + ray * ((cameraPosition.y - ${WATER.toFixed(1)}) / max(cameraPosition.y - vW.y, 0.001));
+              vec3 water = linearToOutputTexel(vec4(sea(P, gl_FragCoord.xy), 1.0)).rgb;
+              gl_FragColor.rgb = mix(water, gl_FragColor.rgb, mirrored(P, at.y - ${WATER.toFixed(1)}));
+            #endif
           }`,
-      }),
-    [],
-  );
-  return <mesh geometry={city().geometry} material={material} frustumCulled={false} />;
+  });
 }
