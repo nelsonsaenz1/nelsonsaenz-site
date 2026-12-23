@@ -9,6 +9,11 @@
  *                                                      a camera anywhere (x, y, z), without the page's words
  *   node scripts/shot.mjs --check [name ...]           every piece: boxes, reach, and what is in the camera's tunnel
  *
+ *   node scripts/shot.mjs out.jpg --explore 60,40,-200,0.4,-0.2
+ *                                                      the home page already flying: x, y, z, then yaw and pitch
+ *   node scripts/shot.mjs out.jpg --page /cinch --ready ".dio-canvas[data-ready=true]" --do "document.querySelector('.dio-canvas').scrollIntoView({block:'center'})"
+ *                                                      another page: wait for a selector, run some script, then take the picture
+ *
  * At most three run at once; a fourth waits its turn.
  * Other flags: --port 3000, --wait 2500 (ms to let the picture settle once it is drawn), --size 1440x900.
  * A picture is a PNG, or a JPEG if the file name ends in .jpg.
@@ -31,6 +36,10 @@ const eye = flag("eye");
 const look = flag("look");
 const phone = flag("phone") !== null;
 const bare = flag("bare") !== null;
+const explore = flag("explore");
+const path = flag("page") || "/";
+const until = flag("ready");
+const act = flag("do");
 const check = flag("check");
 const port = flag("port") || "3000";
 const settle = Number(flag("wait") || "2500");
@@ -53,8 +62,9 @@ if (at) q.set("at", at);
 if (eye) q.set("eye", eye);
 if (look) q.set("look", look);
 if (bare) q.set("bare", "");
+if (explore) q.set("explore", explore);
 if (check !== null) q.set("check", "");
-const url = `http://localhost:${port}/?${q}`;
+const url = `http://localhost:${port}${path}?${q}`;
 const profile = mkdtempSync(join(tmpdir(), "ride-shot-"));
 const file = out ? resolve(out) : null;
 
@@ -147,11 +157,19 @@ await page("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFac
 await page("Page.navigate", { url });
 const ask = async (expression) => (await page("Runtime.evaluate", { expression, returnByValue: true })).result?.value;
 /* Wait until the picture is drawn (and the checker has answered), then let it settle. */
-const ready = `(() => { const c = document.querySelector(".ride-canvas"); return !!c && c.dataset.ready === "true" && (${check === null} || !!document.getElementById("ride-check")); })()`;
+const ready = until
+  ? `!!document.querySelector(${JSON.stringify(until)})`
+  : `(() => { const c = document.querySelector(".ride-canvas"); return !!c && c.dataset.ready === "true" && (${check === null} || !!document.getElementById("ride-check")); })()`;
 const began = Date.now();
 while (!(await ask(ready))) {
   if (Date.now() - began > 90000) done(1, `The ride did not come up.${logged.length ? `\nThe page logged:\n  ${[...new Set(logged)].slice(0, 12).join("\n  ")}` : ""}`);
   await new Promise((r) => setTimeout(r, 300));
+}
+/* Something to do on the page before the picture: a click, a scroll, a key. It may be a promise. */
+if (act) {
+  const r = await page("Runtime.evaluate", { expression: `(async () => { ${act} })()`, awaitPromise: true, returnByValue: true });
+  if (r.exceptionDetails) console.log(`--do failed: ${r.exceptionDetails.exception?.description?.split("\n")[0] ?? r.exceptionDetails.text}`);
+  else if (r.result?.value !== undefined) console.log(`--do returned: ${JSON.stringify(r.result.value)}`);
 }
 await new Promise((r) => setTimeout(r, check === null ? settle : 300));
 if (logged.length) console.log(`The page logged:\n  ${[...new Set(logged)].slice(0, 12).join("\n  ")}`);
