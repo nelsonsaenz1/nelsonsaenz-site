@@ -47,7 +47,8 @@ function build() {
   const blocks: Build["blocks"] = [];
   const tally: Tally[] = [];
   let boxes = 0;
-  const place = <T>(name: string, make: (site: Site) => T): T | undefined => {
+  /* `hides` is whether the piece is near enough to the rail to stand between the camera and a sign. */
+  const place = <T>(name: string, make: (site: Site) => T, hides = true): T | undefined => {
     const solid = new Build(name);
     const glow = new Build(name);
     const mine: Mover[] = [];
@@ -77,7 +78,7 @@ function build() {
     part.glow.computeBoundingSphere();
     parts.push(part);
     movers.push(...mine);
-    blocks.push(...solid.blocks, ...glow.blocks);
+    if (hides) blocks.push(...solid.blocks, ...glow.blocks);
     const n = solid.count + glow.count + mine.reduce((sum, m) => sum + m.solid.count + m.glow.count, 0);
     boxes += n;
     tally.push({ name, boxes: n, error });
@@ -91,12 +92,12 @@ function build() {
   place("wired", wired);
   place("kingco", (s) => kingCompany(s.solid, s.planes));
   place("pier", (s) => pier(s.solid, s.glow));
-  place("shore-a", shoreA);
-  place("shore-b", shoreB);
-  place("shore-c", shoreC);
-  place("shore-d", shoreD);
-  place("harbor", harbor);
-  place("air", air);
+  place("shore-a", shoreA, false);
+  place("shore-b", shoreB, false);
+  place("shore-c", shoreC, false);
+  place("shore-d", shoreD, false);
+  place("harbor", harbor, false);
+  place("air", air, false);
   /* A mover's boxes are joined into its own two meshes, which are carried along its path. */
   const moving = movers.map((m) => ({ where: m.where, shape: { solid: m.solid.geometry(), glow: m.glow.geometry() } }));
   return { parts, screens: screens.geometry(), blocks, planes, lamps, movers: moving, train, robots, boxes, tally };

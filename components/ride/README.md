@@ -33,7 +33,7 @@ One file is one piece of the world, and one piece has one owner. **Change only y
 | `city/downtown.ts`, `shores.ts`, `ruins.ts` | The far city | as they stand now |
 | `city/landmarks.ts`, `port.ts` | Six towers to know the skyline by; a container port | the ground kept for them in `KEPT` in `city/kit.ts` |
 | `city/fold.ts` | Past downtown, where the city bends up into the sky | z beyond -1090 |
-| `city/bridges.ts` | The great bridges | piers 60 or more from the rail; a span may cross the rail only 45 or more above it |
+| `city/bridges.ts` | The great bridges | two crossings, at z -140 and z -412, on the ground kept for them in `KEPT`; a span crosses the rail 45 or more above it, and nothing stands within 60 of the rail |
 
 | `Explore.tsx` (and `explore.css` beside it) | Leaving the rail to fly round the world | the camera, while `live.explore` is true |
 

@@ -90,6 +90,8 @@ export const KEPT: [number, number, number, string][] = [
   [175, -170, 52, "port"],
   [175, -250, 52, "port"],
   [175, -330, 52, "port"],
+  /* Two great bridges cross the water, one over the MetaOrtho stop and one over the King & Company stop: a tower in the water each side, and the way up to the deck through the shore behind it. */
+  ...[-140, -412].flatMap((z) => [-1, 1].flatMap((s) => [104, 150, 200].map((x): [number, number, number, string] => [s * x, z, 18, "bridges"]))),
 ];
 /** Whether a spot is free to build on: off the avenue and off kept ground. */
 export const open = (x: number, z: number, margin = 0) => street(x, z) >= 44 + margin && KEPT.every(([kx, kz, r]) => Math.hypot(x - kx, z - kz) > r + margin);
