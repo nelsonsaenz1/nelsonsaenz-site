@@ -29,7 +29,7 @@ One file is one piece of the world, and one piece has one owner. **Change only y
 | `places/pier.ts` | Stop 7, contact, the end of the line | stop 6 d 54 to stop 7 d 40, out -28 to 28 |
 | `life/shore-a.ts` to `shore-d.ts` | The middle distance between the rail and the city | out 42 to 96 on both sides. a: stop 0 d -40 to stop 2 d 0. b: stop 2 to stop 4. c: stop 4 to stop 6. d: stop 6 to stop 7 d 70 |
 | `life/harbor.ts` | Boats, barges, buoys | the lanes at out 30 to 40 on both sides, which nothing else builds in, and the open water |
-| `life/air.ts` | A blimp, birds, a plane | 30 or more above the rail |
+| `life/air.ts` | An airship, balloons, kites, birds, a plane | The airship and plane 30 or more above the rail. Birds and kites may fly lower, clear of the camera's path |
 | `city/downtown.ts`, `shores.ts`, `ruins.ts` | The far city | as they stand now |
 | `city/landmarks.ts`, `port.ts` | Six towers to know the skyline by; a container port | the ground kept for them in `KEPT` in `city/kit.ts` |
 | `city/fold.ts` | Past downtown, where the city bends up into the sky | z beyond -1090 |
@@ -86,7 +86,7 @@ Keep movers slow and few. They are the background. Nothing may compete with the 
 5. **Build it the way the real thing is built.** A window has a sill, a lintel, a frame and bars. A pier stands on braced piles. A crane has a cab, a boom, cables and a counterweight. Small parts are what make it look real: 100 times more detail was the ask.
 6. **No floating, no clipping.** Everything stands on something that reaches the ground or the water. Two faces never lie in the same plane: keep 0.02 between them or they flicker.
 7. **Real logos only.** Do not draw a stand-in for any company's logo or product. Apple's badge may not be drawn at all.
-8. **Budgets**, in boxes: a place 7,000, a shore piece 5,000, the harbor 2,500, the air 1,500, a city district 6,000 (landmarks 1,500, port 2,500, fold 4,000, bridges 2,500). Movers: 14 in the harbor, 12 in the air, 3 in any other piece.
+8. **Budgets**, in boxes: a place 7,000 (Dumbo 12,000), a shore piece 5,000, the harbor 2,500, the air 1,500, a city district 6,000 (landmarks 1,500, port 2,500, fold 4,000, bridges 2,500). Movers: 14 in the harbor, 12 in the air, 3 in any other piece.
 9. **Where people look.** On a wide screen the scoreboard covers the bottom left of the picture and the camera looks a little left of the rail. On a phone it covers the bottom half. Put what matters right of the rail and at or above eye height.
 10. **Write plainly.** Comments say what a thing is and why, in short sentences. No dashes used as punctuation.
 
@@ -101,6 +101,12 @@ node scripts/shot.mjs /path/shot.jpg --at 4:10 --phone        the same on a phon
 node scripts/shot.mjs /path/shot.jpg --eye 60,40,-200 --look 0,5,-260 --bare
                                                               a camera anywhere in world x,y,z
 node scripts/shot.mjs --check your-piece                      boxes, reach, and what is in the tunnel
+node scripts/shot.mjs /path/shot.jpg --explore 60,40,-200,0,-10
+                                                              the home page already flying: x, y, z, yaw, pitch
+node scripts/shot.mjs /path/shot.jpg --page /cinch --ready ".dio-canvas[data-ready=true]" --do "some script"
+                                                              another page: wait for a selector, run a step, then take it
+node scripts/shot.mjs /path/shot.jpg --at 3:0 --dpr 2 --uncapped --do "count frames and return the number"
+                                                              time frames with the browser's cap off
 ```
 
 At most three of these run at once on one machine; a fourth waits its turn. In the first round eight builders each ran several at once, the machine could not keep up, and most pictures timed out. Take one picture at a time and open it before taking the next.

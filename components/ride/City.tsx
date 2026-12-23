@@ -55,7 +55,7 @@ function paint(mirror: boolean) {
             k = max(k, (1.0 - exp(-d * d * ${(0.0042 * 0.0042).toFixed(10)})) * low);
             k *= 1.0 - 0.35 * lit;
             float soft = 0.004 + 0.3 * (1.0 - k) * (1.0 - k);
-            vec3 sea = blend(uHorizon, uDeep, 0.6);
+            vec3 sea = offing(-dir.y);
             vec3 up = blend(uHorizon, uTop, band(vec3(dir.x, max(dir.y, 0.0), dir.z), px));
             vec3 behind = mix(sea, up, smoothstep(-soft, soft, dir.y));
             return mix(c, linearToOutputTexel(vec4(behind, 1.0)).rgb, k);
@@ -92,9 +92,9 @@ function paint(mirror: boolean) {
               float area = vInfo.z > 2.5 ? 0.54 : (vInfo.z > 1.5 ? 0.56 : 0.32);
               float h = hash2(id + vInfo.w * 91.0 + n.xz * 7.0);
               float on = step(h, vInfo.y);
-              /* One window in fourteen is somebody coming home or going to bed: it changes, on a slow clock of its own. */
+              /* One window in fourteen is somebody coming home or going to bed: it changes, on a slow clock of its own. A wall with no lit windows at all stays dark. */
               float who = hash2(id.yx + vInfo.w * 17.0 + 3.7);
-              float turn = step(0.93, who) * step(0.5, fract(uTime / (26.0 + 44.0 * fract(who * 57.0)) + h));
+              float turn = step(0.93, who) * step(0.001, vInfo.y) * step(0.5, fract(uTime / (26.0 + 44.0 * fract(who * 57.0)) + h));
               on = abs(on - turn);
               vec3 dark = wall * 0.5;
               vec3 warm = blend(vec3(1.0, 0.91, 0.68), uGlow, 0.3);

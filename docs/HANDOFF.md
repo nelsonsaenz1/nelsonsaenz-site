@@ -4,7 +4,17 @@ Branch `claude/ride-places`, December 23, 2026. Pull request 11 is open from it 
 
 ## Where things stand
 
-Four rounds on this branch, December 22 and 23, 2026. The newest is first.
+Five rounds on this branch, December 22 and 23, 2026. The newest is first.
+
+**Fifth, the second agent round.** Nelson said "Run round 2". 69 agents ran, four at a time, in about three hours: for each of 23 pieces an Opus agent improved it, a Sonnet agent judged it from fresh pictures, and an Opus agent fixed what the review found. The brief was not more boxes. It was to make what is there right: the ride's own view first, wide and on a phone, then how each piece looks when a visitor flies round it. The session that directed them then looked at every stop and fixed what sat between pieces.
+
+- **Every place, shore and district was gone over again.** The box count is nearly the same (84,000 in the places and shores, 28,300 in the city). The boxes moved to where eyes are. Cinch has a chair that reads as a chair and a phone whose top is in the frame. King & Company's lamps and windows are in the glowing mesh. The last stop's shelter stands clear of the GitHub board.
+- **Explore has places to go and a tour.** A list of the eight stops and eight sights (the old bridge, the port, the new bridge, the big wheel, the coaster, the round window, the lantern, the fold). Picking one flies there in a few seconds. Tour flies one line through the best views in about a minute and a half and hands the camera back on any key, drag or touch. The sky wears the colors of the nearest stop. `PLACES` and `TOUR` at the top of `Explore.tsx` hold every position.
+- **The models on the detail pages have pins.** Each pin is a number already stated on that page or on the ride's scoreboard, tied to the part of the model it counts: 63 database tables on the cabinet, 290,000 lines on the corridor of slabs, 28 biomarkers on the lamps, and so on. Picking a pin turns the model to it. On a phone a pin shows its number and gives its words when picked.
+- **The opening.** The page opens looking up at the bridge, the sun and the skyline, then tilts down to the marble over about four seconds. Reduced motion skips it. At rest the first stop now looks a little higher, so the whole sun is in the frame.
+- **The horizon is mist, not a line.** Far water takes the sky's own color at the horizon (`offing` in `state.ts`), so the flat dark band that lay across the first stop is gone. The sun's reflection is a lit path on the water.
+- **Small things.** About one city window in fourteen comes on or goes off on a slow clock. The schooner past the last stop has pale sails, so it reads as a ship against the sun. A visitor who flies to the MetaOrtho pier finds its lamps lit and its board at 28. On a phone the GitHub board stands left of the rail, off the station house. `public/og.png` is the new opening.
+- **The screenshot script** opens other pages (`--page`), starts in Explore (`--explore`), runs a step first (`--do`), and can time frames (`--dpr 2 --uncapped`). It runs at most three at once. The machine's load stayed near 6 this round, against 900 in the first.
 
 **Fourth, the agent build.** Nelson asked for a team of Sonnet and Opus agents, directed from one session, to build far more of the world in the same direction. So `world.ts` was split into one file per piece, each piece got one owner, and 67 agents ran: for each of 22 pieces an Opus agent built it, a Sonnet agent reviewed it from fresh pictures, and an Opus agent fixed what the review found. One more built the models on the detail pages.
 
@@ -58,6 +68,7 @@ Before that, three rounds:
 
 ## Checked
 
+- Fifth round: `tsc --noEmit` and a production build pass (home 123 kB, 234 kB first load). The checker finds nothing in the camera's path and every piece is within its budget. Every stop viewed at 1440x900 and at 390x844 after the agents finished. All eight sights flown to from the list and the tour sampled at 12, 38 and 66 seconds, on the dev server and again on the production build. The three models viewed wide and on a phone, with no sideways scroll, and every pin's number checked against its page or `signs.ts`. No console errors on the production build. Frames were timed in headless Chrome with its cap off, at 2880 by 1800: 117 to 146 a second at the start, Cinch, the agents street, the hoops and the last stop, 133 to 159 while flying over the city, 270 on the agents model. The app's own browser was hidden during this round, so nothing was timed on a visible screen. `docs/screens/round2` is from this round, taken on the production build.
 - Fourth round: `tsc --noEmit` and a production build pass. The checker finds nothing in the camera's path. Every stop viewed at 1440x900 and at 390x844 on the dev server after the agents finished, plus three views from the air. 60 frames a second at the start, Cinch, the agents street, King & Company and the last stop at 2880 by 1800 at full sharpness on this Mac. The same five stops measured 61 on the production build with no console errors. The three models load on the production build. Explore opens and shows its controls. `docs/screens/round1` is from this round; the numbered pictures beside it are older.
 - Third round: `tsc --noEmit` and a production build pass. The home page is 110 kB, 221 kB first load. Every stop viewed at 1440x900 on the dev server, stops 0, 1, 4 and 7 again on the production build with no console errors, and stops 1, 3, 5 and 7 at 375x812 with no sideways scroll. A dot jump reaches its stop in under 3 seconds. A flick across two stops takes about 12. `docs/screens` 01, 02, 10 and the new 14 are from this round. 03 to 06, 09, 11 and 12 still show the old cards and the old skyline.
 - Second round: `tsc --noEmit` and a production build passed.
@@ -68,10 +79,16 @@ Before that, three rounds:
 
 ## Not done
 
-- From the agent round, known and open: King & Company is passed the glowing mesh but does not use it yet, so its lamps are on the shaded mesh. Much of the shores, the port, the bridges, the landmarks and the folded quarter is hidden from the ride by nearer places or sits above the camera's frame, so it mostly pays off in Explore. Many agents judged their last edits in their own offline drawings because the machine was overloaded; every stop was looked at afterwards, but not every side of every piece.
-- Explore was opened and looked at, not flown through end to end. The models on the detail pages were not tried with a real two-finger pinch or in Safari.
+- From the second agent round, known and open:
+  - The logo on a sign board is a real page element laid over the picture, so it cannot be half hidden. A far board whose logo would be partly covered stands blank until it is clear. At the fifteen hoops a near board fills the left third of a wide screen for a moment as it passes.
+  - On a phone the sun is out of the frame at the last stop. Turning the camera to it would push the marble off the screen.
+  - The cabinet of 63 drawers leaves the wide frame by 8 units past the Cinch stop and never shows on a phone. The model on `/cinch` shows it.
+  - The folded quarter cannot be made out from the ride. It is for Explore.
+  - From very high up the mist turns the city one tone.
+  - Bridges, the port and the landmarks have no moving parts: a city district is given no movers.
+  - The reviewers' notes for each piece are not in the repo.
+- Explore's touch flying was driven with made-up touch events, not a finger. The models were not tried with a real two-finger pinch or in Safari.
 - A tab left in the background used to be read as a slow device and stepped down to the lightest picture for good. `Pace` now ignores a hidden or unfocused page. Not watched on a real slow device.
-- A second agent round was planned and not run: a stricter pass on each piece, places to jump to in Explore, and labels on the models.
 - Not seen on a real phone, in Safari or in Firefox. This picture is much heavier than the last one: full sharpness, a shadow pass, and many more boxes. A phone is where that will show first. If it is slow, `Pace` steps the picture down by itself, but nobody has watched it do so on a real device.
 - The Dumbo building is a loft of the right kind, not Nelson's real one. A street name or a photo would fix that.
 - King & Company and Glacwell are set in type. Their logo files are not in the repo. Put them in `public/logos` and change the sign in `signs.ts`.
@@ -79,7 +96,6 @@ Before that, three rounds:
 - The light rides with the camera, so shadows turn slowly as the rail turns. A fixed sun would hold them still but leave some stops looking at unlit walls.
 - The marble hop, party mode, a click on a sign and reduced motion were not re-tested after this rebuild.
 - Once during development, with hot reload, a few stray squares floated in the sky at the first two stops. They did not come back after a fresh load. Watch for them.
-- `public/og.png` still shows the old start screen.
 - Nothing was downloaded and nothing was spent.
 
 ## Run it

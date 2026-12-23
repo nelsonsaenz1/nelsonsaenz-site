@@ -73,6 +73,8 @@ export const SKY = /* glsl */ `
     float t = pow(smoothstep(-0.01, 0.26, d.y), 0.8);
     return clamp(t + (bayer4(px) - 0.5) / 96.0, 0.0, 1.0);
   }
+  /* The color of the water a long way off, by how far below the horizon the eye looks. Right at the horizon the water is the sky's own color, so the two meet in mist and not at a hard line. */
+  vec3 offing(float down) { return blend(uHorizon, uDeep, 0.6 * smoothstep(0.0, 0.05, down)); }
   vec3 sky(vec3 d, vec2 px) {
     float q = band(d, px);
     vec3 c = blend(uHorizon, uTop, q);
@@ -101,7 +103,10 @@ export const SEA = /* glsl */ `
     vec3 Rf = reflect(-V, vec3(0.0, 1.0, 0.0));
     float calm = 1.0 - smoothstep(0.25, 1.1, fwidth(P.z) * 1.7);
     Rf.x += (sin(P.z * 1.7 + uTime * 1.1) * 0.6 + sin(P.z * 3.9 + P.x * 0.6 - uTime * 0.8) * 0.4) * 0.02 * calm;
-    vec3 c = blend(uDeep, sky(normalize(Rf), px), 0.4);
+    vec3 up = normalize(Rf);
+    /* The sun's own reflection is brighter than the sky's: a lit path on the water, not a dull disc. */
+    float lit = step(length(up - uSun), 0.1) * step(0.0, dot(up, uSun));
+    vec3 c = blend(uDeep, sky(up, px), 0.4 + 0.34 * lit);
     /* Glints: short dashes on the surface that blink on and off. */
     vec2 g = vec2(P.x * 0.3, P.z * 1.2);
     vec2 cell = floor(g);
@@ -111,7 +116,7 @@ export const SEA = /* glsl */ `
     c = mix(c, uGlow, on * 0.7);
     /* Far water takes the horizon's color. */
     float f = 1.0 - exp(-d * 0.0034);
-    return blend(c, blend(uHorizon, uDeep, 0.6), clamp(f, 0.0, 1.0));
+    return blend(c, offing(V.y), clamp(f, 0.0, 1.0));
   }
   /* How much of a reflection shows at a point on the water, for a thing that stands h above it: broken into bands that drift, wider apart the further the reflection runs from the thing's foot, and gone in the distance. */
   float mirrored(vec3 P, float h) {
@@ -135,7 +140,7 @@ export const FADE = /* glsl */ `
     float k = 1.0 - exp(-d * d * rho * rho);
     /* Above the horizon it fades to the band of sky behind it, below to the far water. A far thing takes the horizon as a hard line, as the view behind it does. A near thing is only tinted, so there the line is soft and does not show as a seam. */
     float soft = 0.004 + 0.3 * (1.0 - k) * (1.0 - k);
-    vec3 sea = blend(uHorizon, uDeep, 0.6);
+    vec3 sea = offing(-dir.y);
     vec3 air = blend(uHorizon, uTop, band(vec3(dir.x, max(dir.y, 0.0), dir.z), px));
     vec3 behind = mix(sea, air, smoothstep(-soft, soft, dir.y));
     return mix(c, linearToOutputTexel(vec4(behind, 1.0)).rgb, k);

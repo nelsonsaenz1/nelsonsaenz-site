@@ -14,6 +14,8 @@
  *   node scripts/shot.mjs out.jpg --page /cinch --ready ".dio-canvas[data-ready=true]" --do "document.querySelector('.dio-canvas').scrollIntoView({block:'center'})"
  *                                                      another page: wait for a selector, run some script, then take the picture
  *
+ *   add --dpr 2 for a sharp screen, and --uncapped to let the page draw as fast as it can (to time frames with --do)
+ *
  * At most three run at once; a fourth waits its turn.
  * Other flags: --port 3000, --wait 2500 (ms to let the picture settle once it is drawn), --size 1440x900.
  * A picture is a PNG, or a JPEG if the file name ends in .jpg.
@@ -106,7 +108,7 @@ process.on("exit", () => rmSync(slot, { force: true }));
 
 const chrome = spawn(
   CHROME,
-  ["--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--mute-audio", "--enable-gpu", "--use-angle=metal", "--ignore-gpu-blocklist", `--window-size=${width},${height}`, "about:blank"],
+  ["--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--mute-audio", "--enable-gpu", "--use-angle=metal", "--ignore-gpu-blocklist", ...(flag("uncapped") !== null ? ["--disable-frame-rate-limit", "--disable-gpu-vsync"] : []), `--window-size=${width},${height}`, "about:blank"],
   { stdio: ["ignore", "ignore", "pipe"] },
 );
 const done = (code, message) => {
@@ -153,7 +155,7 @@ const { sessionId } = await send("Target.attachToTarget", { targetId: targetInfo
 const page = (method, params) => send(method, params, sessionId);
 await page("Page.enable");
 await page("Runtime.enable");
-await page("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: phone ? 2 : 1, mobile: phone });
+await page("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: Number(flag("dpr")) || (phone ? 2 : 1), mobile: phone });
 await page("Page.navigate", { url });
 const ask = async (expression) => (await page("Runtime.evaluate", { expression, returnByValue: true })).result?.value;
 /* Wait until the picture is drawn (and the checker has answered), then let it settle. */

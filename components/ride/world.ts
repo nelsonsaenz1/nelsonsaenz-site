@@ -195,7 +195,7 @@ function stand(tall: boolean) {
 
   /* The last sign stands on the pier past the buffer stop. */
   const e = stops[7]!;
-  const gf = tall ? frame(along(7, 7), 0, 3.3) : frame(along(7, 6.5), 3.1, 2.8, 0.3);
+  const gf = tall ? frame(along(7, 8.5), -2.5, 3.5, -0.24) : frame(along(7, 6.5), 3.1, 2.8, 0.3);
   board(solid, gf, 2.4, 2.4, INK, mix(e.deep, e.horizon, 0.1));
   planes.github = plane(sub(gf, 0, 0, 0.04), 1.9, 1.9, center(7) - 0.1);
 

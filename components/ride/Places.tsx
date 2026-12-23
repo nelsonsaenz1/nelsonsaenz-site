@@ -111,6 +111,8 @@ function Lamps({ tall }: { tall: boolean }) {
     if (rig.p < center(2) - 0.06) st.n = 0;
     const chase = rig.here === 2 ? Math.floor((clock.elapsedTime - rig.arrived) * 7) : 0;
     st.n = Math.min(pier, Math.max(st.n, passed, chase));
+    /* A visitor flying round has not ridden in, so the pier is found lit and its board reads all 28. */
+    if (live.explore) st.n = pier;
     live.lit = st.n;
     const near = rig.p > center(1) - 45 / LEN;
     for (let i = 0; i < spots.length; i++) mesh.setColorAt(i, i < pier ? (i < st.n ? st.on : st.off) : near ? st.on : st.dim);
