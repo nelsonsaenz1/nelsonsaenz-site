@@ -90,7 +90,12 @@ function paint(mirror: boolean) {
               else if (vInfo.z > 1.5) { iny = mix(iny, 1.0, 0.85); }
               float win = inx * iny;
               float area = vInfo.z > 2.5 ? 0.54 : (vInfo.z > 1.5 ? 0.56 : 0.32);
-              float on = step(hash2(id + vInfo.w * 91.0 + n.xz * 7.0), vInfo.y);
+              float h = hash2(id + vInfo.w * 91.0 + n.xz * 7.0);
+              float on = step(h, vInfo.y);
+              /* One window in fourteen is somebody coming home or going to bed: it changes, on a slow clock of its own. */
+              float who = hash2(id.yx + vInfo.w * 17.0 + 3.7);
+              float turn = step(0.93, who) * step(0.5, fract(uTime / (26.0 + 44.0 * fract(who * 57.0)) + h));
+              on = abs(on - turn);
               vec3 dark = wall * 0.5;
               vec3 warm = blend(vec3(1.0, 0.91, 0.68), uGlow, 0.3);
               float far = smoothstep(0.3, 1.0, max(w.x, w.y));
