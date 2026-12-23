@@ -674,10 +674,13 @@ type Pinch = Event & { scale: number };
 /** The angle each place is first seen from: to the right of the marble's way, and above. */
 const START: Record<Place, [yaw: number, pitch: number]> = { cinch: [0.48, 0.5], metaortho: [0.75, 0.42], dumbo: [0.42, 0.58] };
 
+/** How close each model starts. At 1 the whole board fits at every angle, which leaves the model small in its frame. */
+const NEAR: Record<Place, number> = { cinch: 1.3, metaortho: 1.22, dumbo: 1.34 };
+
 export default function Diorama({ place }: { place: Place }) {
   const { hash, name, shows } = PLACES[place];
   const view = useRef<HTMLDivElement>(null);
-  const hand = useRef<Hand>({ yaw: START[place][0], pitch: START[place][1], zoom: 1, spin: 0, held: false, paused: false, rest: 0, wake: () => {} });
+  const hand = useRef<Hand>({ yaw: START[place][0], pitch: START[place][1], zoom: NEAR[place], spin: 0, held: false, paused: false, rest: 0, wake: () => {} });
   /** The fingers or the mouse on the stage, where each was last seen, and when. */
   const down = useRef(new Map<number, { x: number; y: number; t: number }>());
   const [near, setNear] = useState(false);

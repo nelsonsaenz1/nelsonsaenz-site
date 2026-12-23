@@ -103,6 +103,8 @@ node scripts/shot.mjs /path/shot.jpg --eye 60,40,-200 --look 0,5,-260 --bare
 node scripts/shot.mjs --check your-piece                      boxes, reach, and what is in the tunnel
 ```
 
+At most three of these run at once on one machine; a fourth waits its turn. In the first round eight builders each ran several at once, the machine could not keep up, and most pictures timed out. Take one picture at a time and open it before taking the next.
+
 Then open the picture and look at it. Take the ride's own view every 10 units through your stretch, on a wide screen and on a phone, because that is what a visitor sees. Take one from the side and one from above to find floating and clipping. A piece is not done until its pictures look right and the checker finds nothing of yours in the tunnel.
 
 To turn a rail position into world numbers for `--eye`: stop `i` is near `z = -68.6 * i`, and the rail's height there is about `2.2 + 12.8 * (1 - i / 7) ** 2.2`.

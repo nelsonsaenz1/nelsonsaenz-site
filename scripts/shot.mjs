@@ -9,12 +9,13 @@
  *                                                      a camera anywhere (x, y, z), without the page's words
  *   node scripts/shot.mjs --check [name ...]           every piece: boxes, reach, and what is in the camera's tunnel
  *
+ * At most three run at once; a fourth waits its turn.
  * Other flags: --port 3000, --wait 2500 (ms to let the picture settle once it is drawn), --size 1440x900.
  * A picture is a PNG, or a JPEG if the file name ends in .jpg.
  * It prints any errors the page logged. It exits 1 if the picture was not made.
  */
 import { spawn } from "node:child_process";
-import { existsSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 
@@ -57,6 +58,42 @@ const url = `http://localhost:${port}/?${q}`;
 const profile = mkdtempSync(join(tmpdir(), "ride-shot-"));
 const file = out ? resolve(out) : null;
 
+/* No more than three of these run at once on one machine. More than that and they starve each other and time out. */
+const SLOTS = join(tmpdir(), "ride-shot-slots");
+mkdirSync(SLOTS, { recursive: true });
+const alive = (pid) => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+let slot = null;
+for (let waited = 0; !slot; waited += 400) {
+  for (let i = 0; i < 3 && !slot; i++) {
+    const p = join(SLOTS, `${i}.pid`);
+    try {
+      writeFileSync(p, String(process.pid), { flag: "wx" });
+      slot = p;
+    } catch {
+      /* Taken. If the run that took it has died, the slot is free again. */
+      try {
+        if (!alive(Number(readFileSync(p, "utf8")))) rmSync(p, { force: true });
+      } catch {
+        /* It was freed between the two looks. */
+      }
+    }
+  }
+  if (slot) break;
+  if (waited > 900000) {
+    console.error("Waited 15 minutes for another picture to finish. Is a run stuck?");
+    process.exit(1);
+  }
+  await new Promise((ok) => setTimeout(ok, 400));
+}
+process.on("exit", () => rmSync(slot, { force: true }));
+
 const chrome = spawn(
   CHROME,
   ["--headless=new", `--user-data-dir=${profile}`, "--remote-debugging-port=0", "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--mute-audio", "--enable-gpu", "--use-angle=metal", "--ignore-gpu-blocklist", `--window-size=${width},${height}`, "about:blank"],
@@ -73,6 +110,8 @@ const done = (code, message) => {
     process.exit(code);
   });
   chrome.kill("SIGKILL");
+  /* If Chrome never reports that it closed, leave anyway. */
+  setTimeout(() => process.exit(code), 4000);
 };
 setTimeout(() => done(1, "Timed out. Is the dev server running on this port, and does the page load?"), 120000);
 

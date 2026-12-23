@@ -412,6 +412,11 @@ function Pace({ onSlow }: { onSlow: () => void }) {
   useFrame((_, delta) => {
     if (dev.on) return;
     const s = st.current;
+    /* A tab in the background, or a window behind another, is given about one frame a second. That is the browser saving power, not a slow device, so it does not count. */
+    if (document.hidden || !document.hasFocus() || delta > 0.5) {
+      s.t = s.n = s.slow = 0;
+      return;
+    }
     s.t += delta;
     s.n++;
     if (s.t < 2.5) return;

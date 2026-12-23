@@ -678,7 +678,7 @@ function phone(solid: Build, glow: Build, planes: Record<string, Plane>, p: Pain
     for (let col = 0; col < 4; col++) {
       const x = (col - 1.5) * 1.8;
       const y = y1 - 1.75 - r * 1.8;
-      const own = r === 1 && col === 2;
+      const own = r === 4 && col === 2;
       const tint = tiles[Math.floor(roll() * tiles.length)]!;
       const T = sub(f, x, y, 0);
       if (own) {

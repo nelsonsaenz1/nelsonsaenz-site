@@ -59,7 +59,10 @@ Small things that move, each with one job. None of them adds a control. Nothing 
 - The code on the two monitors moves up one line a second.
 - The 28 lamps on the pier come on one by one when the marble arrives, and the dial on the board counts them.
 - A train crosses the bridge, then the bridge is empty for a while.
-- Glacwell's three robots take turns, five seconds each: one looks out from the roof, one climbs to the sign, one carries a crate.
+- Glacwell's three robots take turns, five seconds each: one looks out from the lookout deck, one rides a hoist up the ad board, one carries a crate.
+- Thirty things cross the world on their own paths: boats and ferries in the harbor, trains, an airship and birds. A boat has a wake and a reflection.
+- Explore lets a visitor leave the rail and fly round the city. Back to the ride puts everything where it was.
+- On the Cinch, MetaOrtho and Agents pages the place from the ride stands as a model that turns by itself and can be dragged.
 - Fifteen cables plug into fifteen hoops, one after another. A puff of sparks as the marble goes through each hoop.
 - A click or tap on open sky makes the marble hop.
 - Small stars blink, and every few seconds one falls.
