@@ -254,6 +254,9 @@ body {
 .ride .btn-solid { background: var(--hue); border-color: var(--hue); color: var(--ink); }
 .ride .btn-solid:hover { background: var(--paper); border-color: var(--paper); }
 
+/* A builder's view, asked for with ?bare in the address: the picture alone. */
+.ride[data-bare] :is(.ride-card, .ride-top, .ride-rail) { display: none; }
+
 /* Each stop speaks from a dialog box: a solid panel in the level's darkest color, a light border, a hard shadow. */
 .ride-card { position: absolute; z-index: 10; left: var(--gutter); bottom: clamp(6rem, 14vh, 8.5rem); max-width: min(42rem, calc(100% - 2 * var(--gutter))); transition: opacity 200ms linear; }
 .ride-card-in {

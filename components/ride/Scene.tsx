@@ -4,6 +4,9 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 import * as THREE from "three";
 import { bank, curve, LEN, R, stops, UP, WATER } from "@/lib/ride";
+import { Check } from "./Check";
+import { dev } from "./dev";
+import { ExploreRig } from "./Explore";
 import { Fireworks, Places, Signs } from "./Places";
 import { live } from "./signs";
 import { HAZE, hazed, mist, palette, rig, sky, SKY, TONES } from "./state";
@@ -254,6 +257,7 @@ function Marble({ progress, wide, shadows }: { progress: RefObject<number>; wide
     const most = ((live.rush >= 0 ? 400 : TOP) / LEN) * dt;
     rig.p += Math.max(-most, Math.min(most, gap * (1 - Math.exp(-dt * 2.2))));
     if (live.rush >= 0 && Math.abs(live.rush - rig.p) < 0.004) live.rush = -1;
+    if (dev.pin >= 0) rig.p = dev.pin;
     live.p = rig.p;
     live.on = true;
     const p = Math.min(1, Math.max(0, rig.p));
@@ -308,9 +312,14 @@ function Marble({ progress, wide, shadows }: { progress: RefObject<number>; wide
     v.look.copy(v.p).addScaledVector(v.t, 7).addScaledVector(v.side, w ? -2.5 : 0).addScaledVector(UP, (w ? 0.2 : -2.6) + rise);
     const k = v.first ? 1 : 1 - Math.exp(-dt * 3.2);
     v.first = false;
-    camera.position.lerp(v.eye, k);
+    /* While the visitor is off exploring, the camera is theirs. The aim is kept up to date so the view comes back cleanly. */
+    if (!live.explore) camera.position.lerp(v.eye, k);
     v.aim.lerp(v.look, k);
-    camera.lookAt(v.aim);
+    if (!live.explore) camera.lookAt(v.aim);
+    if (dev.eye) {
+      camera.position.copy(dev.eye);
+      camera.lookAt(dev.look);
+    }
 
     /* Each level holds its colors at a stop and changes to the next one in between. */
     const f = p * (stops.length - 1);
@@ -386,6 +395,7 @@ function Marble({ progress, wide, shadows }: { progress: RefObject<number>; wide
 function Pace({ onSlow }: { onSlow: () => void }) {
   const st = useRef({ t: 0, n: 0, slow: 0 });
   useFrame((_, delta) => {
+    if (dev.on) return;
     const s = st.current;
     s.t += delta;
     s.n++;
@@ -435,7 +445,9 @@ export default function Scene({ progress, wide, onReady }: { progress: RefObject
       <Signs tall={tall} />
       <Fireworks />
       <Sparks />
+      <ExploreRig />
       <Pace onSlow={slower} />
+      {dev.check && <Check />}
     </Canvas>
   );
 }

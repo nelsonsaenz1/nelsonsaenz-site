@@ -6,6 +6,8 @@ import { A } from "@/components/Link";
 import { links, role, type JobStage } from "@/lib/content";
 import { center, stopAt, stops, type StopId } from "@/lib/ride";
 
+import { dev } from "./dev";
+import { ExploreUI } from "./Explore";
 import { CODE, live, signs, UNIT, type Sign } from "./signs";
 
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
@@ -209,6 +211,11 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     };
   }, [mode]);
 
+  /* A builder's view asked for in the address: no words over the picture. */
+  useEffect(() => {
+    if (dev.bare && track.current) track.current.dataset.bare = "";
+  }, [mode]);
+
   /* A turn of the wheel or a finger on the glass takes the ride back from a jump, and the top speed with it. */
   useEffect(() => {
     const slow = () => {
@@ -306,7 +313,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       typed.push(e.key.length === 1 ? e.key.toLowerCase() : e.key);
       if (typed.length > CODE.length) typed.shift();
       if (typed.join() === CODE.join()) live.party = performance.now() + 14000;
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target instanceof Element && e.target.closest("a, button, input, textarea"))) return;
+      if (live.explore || e.metaKey || e.ctrlKey || e.altKey || (e.target instanceof Element && e.target.closest("a, button, input, textarea"))) return;
       if (/^[1-8]$/.test(e.key)) goTo(Number(e.key) - 1);
       else if (e.key === "ArrowRight") goTo(Math.min(stops.length - 1, stopNow.current + 1));
       else if (e.key === "ArrowLeft") goTo(Math.max(0, stopNow.current - 1));
@@ -333,7 +340,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
   return (
     <div ref={track} className="ride" data-stop={id} style={{ height: `${stops.length * SCROLL}svh` }}>
       {/* A click or tap on the open view makes the marble hop. */}
-      <div className="ride-view" onPointerDown={(e) => { if (!(e.target as Element).closest("a, button, .ride-card")) live.hop = performance.now(); }}>
+      <div className="ride-view" onPointerDown={(e) => { if (!live.explore && !(e.target as Element).closest("a, button, .ride-card")) live.hop = performance.now(); }}>
         <div className="ride-canvas" data-ready={ready} aria-hidden>
           {mode === "3d" && <Scene progress={progress} wide={wide} onReady={() => setReady(true)} />}
         </div>
@@ -424,6 +431,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
           </div>
         </div>
 
+        {mode === "3d" && <ExploreUI />}
         <nav aria-label="Stops on the ride" className="ride-rail">
           <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className="ride-play cursor-pointer" aria-keyshortcuts="Space">
             {auto ? "Pause" : "Play"}

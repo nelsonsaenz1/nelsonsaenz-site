@@ -226,6 +226,35 @@ function Train() {
   );
 }
 
+/** Everything that moves on its own: boats, a blimp, birds. Each follows its own path and turns to face the way it is going. */
+function Movers() {
+  const refs = useRef<(THREE.Group | null)[]>([]);
+  const movers = world().movers;
+  const v = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3() }), []);
+  useFrame(({ clock }) => {
+    movers.forEach((m, i) => {
+      const g = refs.current[i];
+      if (!g) return;
+      m.where(clock.elapsedTime, v.a);
+      m.where(clock.elapsedTime + 0.1, v.b);
+      g.position.copy(v.a);
+      v.b.sub(v.a);
+      /* Built nose toward -z, so this turns the nose along the way it moves. Standing still, it keeps the way it faced. */
+      if (v.b.x * v.b.x + v.b.z * v.b.z > 1e-8) g.rotation.y = Math.atan2(-v.b.x, -v.b.z);
+    });
+  });
+  return (
+    <>
+      {movers.map((m, i) => (
+        <group key={i} ref={(g) => { refs.current[i] = g; }}>
+          <mesh geometry={m.shape.solid} frustumCulled={false}>{lit}</mesh>
+          <mesh geometry={m.shape.glow} frustumCulled={false}>{bright}</mesh>
+        </group>
+      ))}
+    </>
+  );
+}
+
 /** Glacwell's three robots. They take turns, five seconds each: one looks out from the roof, one climbs to the sign, one carries a crate. */
 function Robots() {
   const scout = useRef<THREE.Mesh>(null);
@@ -257,16 +286,34 @@ function Robots() {
   );
 }
 
+/** How far off a piece is still drawn. Past this the mist has taken everything that does not stand high above it. */
+const SEEN = 340;
+
+/** One piece of the world: its lit mesh and its glowing one. It is not drawn while all of it is lost in the mist, or behind the camera. */
+function Part({ part }: { part: ReturnType<typeof world>["parts"][number] }) {
+  const ref = useRef<THREE.Group>(null);
+  useFrame(({ camera }) => {
+    const ball = part.solid.boundingSphere;
+    if (!ref.current || !ball) return;
+    /* A piece that stands tall shows above the mist from much further off, so it is kept. */
+    const tall = ball.center.y + ball.radius - camera.position.y > 60;
+    ref.current.visible = tall || camera.position.distanceTo(ball.center) - ball.radius < SEEN;
+  });
+  return (
+    <group ref={ref}>
+      <mesh geometry={part.solid} castShadow receiveShadow>{lit}</mesh>
+      <mesh geometry={part.glow}>{bright}</mesh>
+    </group>
+  );
+}
+
 export function Places({ tall }: { tall: boolean }) {
   const w = world();
   const b = boards(tall);
   return (
     <>
-      {w.parts.map((part, i) => (
-        <group key={i}>
-          <mesh geometry={part.solid} castShadow receiveShadow>{lit}</mesh>
-          <mesh geometry={part.glow}>{bright}</mesh>
-        </group>
+      {w.parts.map((part) => (
+        <Part key={part.name} part={part} />
       ))}
       <mesh geometry={b.solid} frustumCulled={false} castShadow receiveShadow>{lit}</mesh>
       <City />
@@ -275,6 +322,7 @@ export function Places({ tall }: { tall: boolean }) {
       <Hoops tall={tall} />
       <Gate />
       <Train />
+      <Movers />
       <Robots />
     </>
   );

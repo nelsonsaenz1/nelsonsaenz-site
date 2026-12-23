@@ -81,6 +81,8 @@ export const live = {
   p: 0,
   /** True once the scene is drawing and keeping `p`. */
   on: false,
+  /** True while the visitor has left the rail to fly round the world. Then `Explore.tsx` owns the camera. */
+  explore: false,
   /** Where the marble has been sent, 0 to 1, by a dot, a key or a link; -1 when it has not. On its way there it may go as fast as it likes. */
   rush: -1,
 };

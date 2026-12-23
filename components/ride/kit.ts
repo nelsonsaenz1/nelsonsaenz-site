@@ -111,7 +111,12 @@ export function blocked(b: Block, a: THREE.Vector3, to: THREE.Vector3) {
   return true;
 }
 
+/** Set to a list to have every box of every build written down in it, with the name of the build it belongs to. Only the checker in `Check.tsx` does this. */
+export const ledger: { all: (Block & { name: string })[] | null } = { all: null };
+
 export class Build {
+  /** Which piece of the world this is, for the checker. */
+  constructor(readonly name = "") {}
   /** The boxes in this build that are big enough to hide a sign. */
   blocks: Block[] = [];
   /** How many boxes it holds. */
@@ -151,6 +156,7 @@ export class Build {
     const my = f.o.y + f.x.y * cx + f.y.y * cy + f.z.y * cz;
     const mz = f.o.z + f.x.z * cx + f.y.z * cy + f.z.z * cz;
     if (w + h + d - Math.max(w, h, d) - Math.min(w, h, d) >= 1.8) this.blocks.push({ c: new THREE.Vector3(mx, my, mz), axes: A.map((a) => a.clone()), half: H, reach: Math.hypot(w, h, d) / 2 });
+    if (ledger.all) ledger.all.push({ name: this.name, c: new THREE.Vector3(mx, my, mz), axes: A.map((a) => a.clone()), half: H, reach: Math.hypot(w, h, d) / 2 });
     const { pos, nor, col, face, made, idx } = this;
     for (let a = 0; a < 3; a++) {
       const [b, e] = ACROSS[a]!;
