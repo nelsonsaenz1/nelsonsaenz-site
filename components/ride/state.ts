@@ -13,6 +13,8 @@ export const sky = {
   uTime: { value: 0 },
   /** The angle a star covers. */
   uPx: { value: 0.003 },
+  /** How thick the air is: 1 on the ride, 0 where a place is shown on its own with no distance to fade into. */
+  uAir: { value: 1 },
 };
 export const palette = stops.map((s) => ({ top: new THREE.Color(s.top), horizon: new THREE.Color(s.horizon), deep: new THREE.Color(s.deep), accent: new THREE.Color(s.accent) }));
 
@@ -38,7 +40,7 @@ export const SKY = /* glsl */ `
   float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
   /* Blend two colors the way the eye reads them, so a light color does not swamp a dark one. */
   vec3 blend(vec3 a, vec3 b, float k) { return pow(mix(pow(a, vec3(0.4545)), pow(b, vec3(0.4545)), k), vec3(2.2)); }
-  uniform float uTime; uniform float uPx;
+  uniform float uTime; uniform float uPx; uniform float uAir;
   /* Stars: small points fixed in the sky, blinking slowly. */
   float stars(vec3 d) {
     vec2 a = vec2(atan(d.x, -d.z), asin(clamp(d.y, -1.0, 1.0))) * 70.0;
@@ -129,7 +131,7 @@ export const FADE = /* glsl */ `
     float d = length(to);
     vec3 dir = to / d;
     /* The mist lies on the water. Whatever stands well above the eye is in thinner air, so far towers rise out of it. */
-    float rho = mix(${HAZE.toFixed(5)}, ${CLEAR.toFixed(5)}, smoothstep(10.0, 62.0, pos.y - cameraPosition.y));
+    float rho = mix(${HAZE.toFixed(5)}, ${CLEAR.toFixed(5)}, smoothstep(10.0, 62.0, pos.y - cameraPosition.y)) * uAir;
     float k = 1.0 - exp(-d * d * rho * rho);
     /* Above the horizon it fades to the band of sky behind it, below to the far water. A far thing takes the horizon as a hard line, as the view behind it does. A near thing is only tinted, so there the line is soft and does not show as a seam. */
     float soft = 0.004 + 0.3 * (1.0 - k) * (1.0 - k);

@@ -40,42 +40,68 @@ export type Tally = { name: string; boxes: number; error?: string };
 /** The side of the squares of ground each piece is cut into, for drawing. */
 const SQUARE = 56;
 
+/** What some places hand back for the scene to move: the train on the bridge, the robots at the shop. */
+type Extras = { train?: ReturnType<typeof dumbo>; robots?: ReturnType<typeof glacwell> };
+
+/** Every piece, in the order it is built. The last entry is whether the piece is near enough to the rail to stand between the camera and a sign. */
+const PIECES: [name: string, make: (s: Site, x: Extras) => void, hides: boolean][] = [
+  ["start", (s) => start(s), true],
+  ["cinch", (s) => cinch(s.solid, s.glow, s.screens, s.planes), true],
+  ["metaortho", (s) => metaortho(s.solid, s.lamps), true],
+  ["dumbo", (s, x) => void (x.train = dumbo(s.solid, s.glow, s.planes)), true],
+  ["glacwell", (s, x) => void (x.robots = glacwell(s.solid, s.glow, s.planes)), true],
+  ["wired", (s) => wired(s), true],
+  ["kingco", (s) => kingCompany(s.solid, s.planes), true],
+  ["pier", (s) => pier(s.solid, s.glow), true],
+  ["shore-a", (s) => shoreA(s), false],
+  ["shore-b", (s) => shoreB(s), false],
+  ["shore-c", (s) => shoreC(s), false],
+  ["shore-d", (s) => shoreD(s), false],
+  ["harbor", (s) => harbor(s), false],
+  ["air", (s) => air(s), false],
+];
+
+/** What the pieces write into together: the code screens, where the signs go, and the lamps that are counted. */
+type Shared = { screens: Sheets; planes: Record<string, Plane>; lamps: Lamp[]; extras: Extras };
+const shared = (): Shared => ({ screens: new Sheets(), planes: {}, lamps: [], extras: {} });
+
+/** Builds one piece. One that fails to build leaves a gap, not a blank page. */
+function raise(name: string, make: (s: Site, x: Extras) => void, to: Shared) {
+  const solid = new Build(name);
+  const glow = new Build(name);
+  const movers: Mover[] = [];
+  const site: Site = {
+    solid,
+    glow,
+    screens: to.screens,
+    planes: to.planes,
+    lamps: to.lamps,
+    mover: (shape, where) => {
+      const m = { solid: new Build(`${name}:mover`), glow: new Build(`${name}:mover`), where };
+      shape(m.solid, m.glow);
+      movers.push(m);
+    },
+  };
+  let error: string | undefined;
+  try {
+    make(site, to.extras);
+  } catch (e) {
+    error = e instanceof Error ? e.message : String(e);
+    console.error(`The place "${name}" could not be built: ${error}`);
+  }
+  return { solid, glow, movers, error };
+}
+
 function build() {
-  const screens = new Sheets();
-  const planes: Record<string, Plane> = {};
-  const lamps: Lamp[] = [];
+  const to = shared();
   const movers: Mover[] = [];
   /* Each piece is cut into squares of ground, each its own mesh, so the squares out of sight are not drawn. `glow` meshes are always lit and cast no shadow. */
   const parts: { key: string; geometry: THREE.BufferGeometry; glow: boolean }[] = [];
   const blocks: Build["blocks"] = [];
   const tally: Tally[] = [];
   let boxes = 0;
-  /* `hides` is whether the piece is near enough to the rail to stand between the camera and a sign. */
-  const place = <T>(name: string, make: (site: Site) => T, hides = true): T | undefined => {
-    const solid = new Build(name);
-    const glow = new Build(name);
-    const mine: Mover[] = [];
-    const site: Site = {
-      solid,
-      glow,
-      screens,
-      planes,
-      lamps,
-      mover: (shape, where) => {
-        const m = { solid: new Build(`${name}:mover`), glow: new Build(`${name}:mover`), where };
-        shape(m.solid, m.glow);
-        mine.push(m);
-      },
-    };
-    let out: T | undefined;
-    let error: string | undefined;
-    /* One piece that fails to build leaves a gap, not a blank page. */
-    try {
-      out = make(site);
-    } catch (e) {
-      error = e instanceof Error ? e.message : String(e);
-      console.error(`The place "${name}" could not be built: ${error}`);
-    }
+  for (const [name, make, hides] of PIECES) {
+    const { solid, glow, movers: mine, error } = raise(name, make, to);
     solid.chunks(SQUARE).forEach((geometry, i) => parts.push({ key: `${name}:${i}`, geometry, glow: false }));
     glow.chunks(SQUARE).forEach((geometry, i) => parts.push({ key: `${name}:glow:${i}`, geometry, glow: true }));
     movers.push(...mine);
@@ -83,25 +109,25 @@ function build() {
     const n = solid.count + glow.count + mine.reduce((sum, m) => sum + m.solid.count + m.glow.count, 0);
     boxes += n;
     tally.push({ name, boxes: n, error });
-    return out;
-  };
-  place("start", start);
-  place("cinch", (s) => cinch(s.solid, s.glow, s.screens, s.planes));
-  place("metaortho", (s) => metaortho(s.solid, s.lamps));
-  const train = place("dumbo", (s) => dumbo(s.solid, s.glow, s.planes));
-  const robots = place("glacwell", (s) => glacwell(s.solid, s.glow, s.planes));
-  place("wired", wired);
-  place("kingco", (s) => kingCompany(s.solid, s.planes));
-  place("pier", (s) => pier(s.solid, s.glow));
-  place("shore-a", shoreA, false);
-  place("shore-b", shoreB, false);
-  place("shore-c", shoreC, false);
-  place("shore-d", shoreD, false);
-  place("harbor", harbor, false);
-  place("air", air, false);
+  }
   /* A mover's boxes are joined into its own two meshes, which are carried along its path. */
   const moving = movers.map((m) => ({ where: m.where, shape: { solid: m.solid.geometry(), glow: m.glow.geometry() } }));
-  return { parts, screens: screens.geometry(), blocks, planes, lamps, movers: moving, train, robots, boxes, tally };
+  return { parts, screens: to.screens.geometry(), blocks, planes: to.planes, lamps: to.lamps, movers: moving, train: to.extras.train, robots: to.extras.robots, boxes, tally };
+}
+
+/**
+ * One piece on its own, for showing a place away from the ride: its lit mesh,
+ * its glowing mesh, its code screens, the lamps it counts, and the box it fits
+ * in. Nothing else of the world is built.
+ */
+export function piece(name: string) {
+  const entry = PIECES.find((p) => p[0] === name);
+  if (!entry) throw new Error(`There is no piece called "${name}".`);
+  const to = shared();
+  const { solid, glow } = raise(name, entry[1], to);
+  const lit = solid.geometry();
+  lit.computeBoundingBox();
+  return { solid: lit, glow: glow.geometry(), screens: to.screens.geometry(), lamps: to.lamps, box: lit.boundingBox!.clone() };
 }
 
 let made: ReturnType<typeof build> | null = null;
