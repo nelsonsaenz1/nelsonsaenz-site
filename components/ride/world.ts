@@ -37,13 +37,16 @@ export { GATE } from "./places/kingco";
 /** What one piece came to: how many boxes, and what went wrong if it could not be built. */
 export type Tally = { name: string; boxes: number; error?: string };
 
+/** The side of the squares of ground each piece is cut into, for drawing. */
+const SQUARE = 56;
+
 function build() {
   const screens = new Sheets();
   const planes: Record<string, Plane> = {};
   const lamps: Lamp[] = [];
   const movers: Mover[] = [];
-  /* Each piece is its own pair of meshes, so the ones out of sight are not drawn. */
-  const parts: { name: string; solid: THREE.BufferGeometry; glow: THREE.BufferGeometry }[] = [];
+  /* Each piece is cut into squares of ground, each its own mesh, so the squares out of sight are not drawn. `glow` meshes are always lit and cast no shadow. */
+  const parts: { key: string; geometry: THREE.BufferGeometry; glow: boolean }[] = [];
   const blocks: Build["blocks"] = [];
   const tally: Tally[] = [];
   let boxes = 0;
@@ -73,10 +76,8 @@ function build() {
       error = e instanceof Error ? e.message : String(e);
       console.error(`The place "${name}" could not be built: ${error}`);
     }
-    const part = { name, solid: solid.geometry(), glow: glow.geometry() };
-    part.solid.computeBoundingSphere();
-    part.glow.computeBoundingSphere();
-    parts.push(part);
+    solid.chunks(SQUARE).forEach((geometry, i) => parts.push({ key: `${name}:${i}`, geometry, glow: false }));
+    glow.chunks(SQUARE).forEach((geometry, i) => parts.push({ key: `${name}:glow:${i}`, geometry, glow: true }));
     movers.push(...mine);
     if (hides) blocks.push(...solid.blocks, ...glow.blocks);
     const n = solid.count + glow.count + mine.reduce((sum, m) => sum + m.solid.count + m.glow.count, 0);

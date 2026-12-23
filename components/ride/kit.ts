@@ -211,6 +211,56 @@ export class Build {
     g.setIndex(new THREE.BufferAttribute(this.idx.slice(0, this.m), 1));
     return g;
   }
+
+  /**
+   * The same boxes as `geometry()`, split into one mesh for each square of
+   * ground `cell` units on a side. A big piece drawn as one mesh is drawn whole
+   * whenever any corner of it is in view. In squares, only the ones in view and
+   * in reach of the shadow light are drawn.
+   */
+  chunks(cell: number) {
+    /* Every box is 24 corners and 36 index entries, written one after the other. */
+    const squares = new Map<string, number[]>();
+    for (let b = 0; b < this.count; b++) {
+      let x = 0;
+      let z = 0;
+      for (let v = b * 24; v < b * 24 + 24; v++) {
+        x += this.pos[v * 3]!;
+        z += this.pos[v * 3 + 2]!;
+      }
+      const key = `${Math.floor(x / 24 / cell)},${Math.floor(z / 24 / cell)}`;
+      const list = squares.get(key);
+      if (list) list.push(b);
+      else squares.set(key, [b]);
+    }
+    return [...squares.values()].map((list) => {
+      const n = list.length * 24;
+      const pos = new Float32Array(n * 3);
+      const nor = new Int8Array(n * 3);
+      const col = new Uint16Array(n * 3);
+      const face = new Float32Array(n * 4);
+      const made = new Uint8Array(n * 2);
+      const idx = new Uint32Array(list.length * 36);
+      list.forEach((b, i) => {
+        const v = b * 24;
+        pos.set(this.pos.subarray(v * 3, (v + 24) * 3), i * 72);
+        nor.set(this.nor.subarray(v * 3, (v + 24) * 3), i * 72);
+        col.set(this.col.subarray(v * 3, (v + 24) * 3), i * 72);
+        face.set(this.face.subarray(v * 4, (v + 24) * 4), i * 96);
+        made.set(this.made.subarray(v * 2, (v + 24) * 2), i * 48);
+        for (let k = 0; k < 36; k++) idx[i * 36 + k] = this.idx[b * 36 + k]! - v + i * 24;
+      });
+      const g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+      g.setAttribute("normal", new THREE.BufferAttribute(nor, 3, true));
+      g.setAttribute("color", new THREE.BufferAttribute(col, 3, true));
+      g.setAttribute("face", new THREE.BufferAttribute(face, 4));
+      g.setAttribute("made", new THREE.BufferAttribute(made, 2));
+      g.setIndex(new THREE.BufferAttribute(idx, 1));
+      g.computeBoundingSphere();
+      return g;
+    });
+  }
 }
 
 /** Flat sheets facing back down the rail, each with a number carried on every corner. The code screens are drawn on these. */

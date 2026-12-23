@@ -289,21 +289,18 @@ function Robots() {
 /** How far off a piece is still drawn. Past this the mist has taken everything that does not stand high above it. */
 const SEEN = 340;
 
-/** One piece of the world: its lit mesh and its glowing one. It is not drawn while all of it is lost in the mist, or behind the camera. */
+/** One square of one piece of the world. It is not drawn while all of it is lost in the mist. */
 function Part({ part }: { part: ReturnType<typeof world>["parts"][number] }) {
-  const ref = useRef<THREE.Group>(null);
+  const ref = useRef<THREE.Mesh>(null);
   useFrame(({ camera }) => {
-    const ball = part.solid.boundingSphere;
+    const ball = part.geometry.boundingSphere;
     if (!ref.current || !ball) return;
-    /* A piece that stands tall shows above the mist from much further off, so it is kept. */
+    /* What stands tall shows above the mist from much further off, so it is kept. */
     const tall = ball.center.y + ball.radius - camera.position.y > 60;
     ref.current.visible = tall || camera.position.distanceTo(ball.center) - ball.radius < SEEN;
   });
   return (
-    <group ref={ref}>
-      <mesh geometry={part.solid} castShadow receiveShadow>{lit}</mesh>
-      <mesh geometry={part.glow}>{bright}</mesh>
-    </group>
+    <mesh ref={ref} geometry={part.geometry} material={part.glow ? BRIGHT : LIT} castShadow={!part.glow} receiveShadow={!part.glow} />
   );
 }
 
@@ -313,7 +310,7 @@ export function Places({ tall }: { tall: boolean }) {
   return (
     <>
       {w.parts.map((part) => (
-        <Part key={part.name} part={part} />
+        <Part key={part.key} part={part} />
       ))}
       <mesh geometry={b.solid} frustumCulled={false} castShadow receiveShadow>{lit}</mesh>
       <City />
