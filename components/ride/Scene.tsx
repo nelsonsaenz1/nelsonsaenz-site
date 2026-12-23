@@ -220,6 +220,9 @@ function Sparks() {
 }
 
 /** The marble, the camera that follows it, and the light, all driven from one place each frame. */
+/** The fastest the marble rolls when it is scrolled, in units of rail a second. A stop is about 69 units from the next. */
+const TOP = 12;
+
 function Marble({ progress, wide, shadows }: { progress: RefObject<number>; wide: RefObject<boolean>; shadows: number }) {
   const ball = useRef<THREE.Mesh>(null);
   const edge = useRef<THREE.Mesh>(null);
@@ -246,7 +249,13 @@ function Marble({ progress, wide, shadows }: { progress: RefObject<number>; wide
     /* Easing by real elapsed time lands in the same place at any frame rate, so a slow device still arrives on time. */
     const dt = Math.min(delta, 1);
     const before = rig.p;
-    rig.p += (progress.current - rig.p) * (1 - Math.exp(-dt * 2.2));
+    /* The marble has a top speed, so a hard flick of the wheel cannot throw it past a stop. A jump to a stop is let through. */
+    const gap = progress.current - rig.p;
+    const most = ((live.rush >= 0 ? 400 : TOP) / LEN) * dt;
+    rig.p += Math.max(-most, Math.min(most, gap * (1 - Math.exp(-dt * 2.2))));
+    if (live.rush >= 0 && Math.abs(live.rush - rig.p) < 0.004) live.rush = -1;
+    live.p = rig.p;
+    live.on = true;
     const p = Math.min(1, Math.max(0, rig.p));
     curve.getPointAt(p, v.p);
     curve.getTangentAt(p, v.t);

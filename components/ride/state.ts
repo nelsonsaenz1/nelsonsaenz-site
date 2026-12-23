@@ -20,6 +20,8 @@ export const palette = stops.map((s) => ({ top: new THREE.Color(s.top), horizon:
 export const mist = new THREE.Color();
 /** How quickly things fade with distance. */
 export const HAZE = 0.013;
+/** The same, well above eye level, where the air is clear. */
+export const CLEAR = 0.0031;
 
 /** Where the marble is, eased toward where the page has scrolled to. `here` is the stop it rests at, or -1 between stops, and `arrived` is when it got there, in seconds. */
 export const rig = { p: 0, here: -1, arrived: 0 };
@@ -88,7 +90,9 @@ export const FADE = /* glsl */ `
     vec3 to = pos - cameraPosition;
     float d = length(to);
     vec3 dir = to / d;
-    float k = 1.0 - exp(-d * d * ${(HAZE * HAZE).toFixed(8)});
+    /* The mist lies on the water. Whatever stands well above the eye is in thinner air, so far towers rise out of it. */
+    float rho = mix(${HAZE.toFixed(5)}, ${CLEAR.toFixed(5)}, smoothstep(10.0, 62.0, pos.y - cameraPosition.y));
+    float k = 1.0 - exp(-d * d * rho * rho);
     /* Above the horizon it fades to the band of sky behind it, below to the far water. A far thing takes the horizon as a hard line, as the view behind it does. A near thing is only tinted, so there the line is soft and does not show as a seam. */
     float soft = 0.004 + 0.3 * (1.0 - k) * (1.0 - k);
     vec3 sea = blend(uHorizon, uDeep, 0.6);

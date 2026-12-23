@@ -6,6 +6,7 @@ import * as THREE from "three";
 import { center, curve, LEN, R, ringAt, RINGS, stops, UP, WATER } from "@/lib/ride";
 import { blocked, mix } from "./kit";
 import { boards, GATE, WARM, world } from "./world";
+import { City } from "./City";
 import { live, signs, UNIT } from "./signs";
 import { FADE, HAZE, hazed, rig, sky, SKY, surfaced, TONES } from "./state";
 
@@ -59,8 +60,10 @@ function Screens() {
           float hash(float n) { return fract(sin(n * 127.1) * 43758.5453); }
           void main() {
             /* Each line is an indent, then a few words with gaps between them. Some lines are empty. */
-            float rows = floor(vMark.z / 0.4);
-            float cols = floor(vMark.y / 0.2);
+            /* A small screen gets small type: 26 letters across whatever its width. */
+            float cw = vMark.y < 3.0 ? vMark.y / 26.0 : 0.2;
+            float rows = floor(vMark.z / (cw * 2.0));
+            float cols = floor(vMark.y / cw);
             float y = (1.0 - vUv.y) * rows;
             float line = floor(y) + floor(uTime) + vMark.x * 40.0;
             float col = floor(vUv.x * cols);
@@ -71,6 +74,8 @@ function Screens() {
             float on = step(indent, col) * step(col, indent + len) * step(col, cols - 3.0)
               * step(0.3, fract(y)) * step(fract(y), 0.72)
               * step(0.5, mod(col - indent, wide)) * step(0.16, hash(line * 3.1 + word)) * step(0.14, hash(line + 0.7));
+            /* Too far off to read, the lines run together into an even grey. */
+            on = mix(on, 0.2, smoothstep(0.4, 1.3, max(fwidth(y), fwidth(vUv.x * cols))));
             vec3 ink = hash(line) < 0.2 ? uC : (hash(line * 1.7 + word) < 0.3 ? uB : uA);
             gl_FragColor = vec4(mix(uBack, ink, on), 1.0);
             #include <colorspace_fragment>
@@ -252,32 +257,6 @@ function Robots() {
   );
 }
 
-/** Manhattan, far past the end of the rail. It has no detail, only an outline in the sky's own colors, and a few lit windows once it is close. */
-function Skyline() {
-  const near = useRef<THREE.MeshBasicMaterial>(null);
-  const far = useRef<THREE.MeshBasicMaterial>(null);
-  const lights = useRef<THREE.MeshBasicMaterial>(null);
-  const s = world().sky;
-  useFrame(({ camera }) => {
-    near.current?.color.copy(sky.uHorizon.value).lerp(sky.uDeep.value, 0.82);
-    far.current?.color.copy(sky.uHorizon.value).lerp(sky.uDeep.value, 0.52);
-    if (lights.current) lights.current.opacity = Math.min(1, Math.max(0, (600 - camera.position.distanceTo(s.at)) / 300));
-  });
-  return (
-    <>
-      <mesh geometry={s.far} frustumCulled={false}>
-        <meshBasicMaterial ref={far} fog={false} toneMapped={false} />
-      </mesh>
-      <mesh geometry={s.near} frustumCulled={false}>
-        <meshBasicMaterial ref={near} fog={false} toneMapped={false} />
-      </mesh>
-      <mesh geometry={s.lights} frustumCulled={false}>
-        <meshBasicMaterial ref={lights} vertexColors transparent fog={false} toneMapped={false} />
-      </mesh>
-    </>
-  );
-}
-
 export function Places({ tall }: { tall: boolean }) {
   const w = world();
   const b = boards(tall);
@@ -290,7 +269,7 @@ export function Places({ tall }: { tall: boolean }) {
         </group>
       ))}
       <mesh geometry={b.solid} frustumCulled={false} castShadow receiveShadow>{lit}</mesh>
-      <Skyline />
+      <City />
       <Screens />
       <Lamps tall={tall} />
       <Hoops tall={tall} />

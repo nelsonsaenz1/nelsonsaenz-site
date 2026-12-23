@@ -45,6 +45,8 @@ export const BANNER = process.env.NEXT_PUBLIC_BANNER === "1";
 export const signs: Sign[] = [
   { id: "cinch", name: "Cinch", w: 4.4, h: 4.4, art: { kind: "image", src: "/cinch/icon.png" }, href: "/cinch" },
   { id: "cinch-tile", name: "Cinch", w: 1.02, h: 1.02, art: { kind: "image", src: "/cinch/icon.png" } },
+  /* The name of the store in plain type. Apple asks that its badge is never redrawn or set at an angle, so there is no badge here. */
+  { id: "appstore", name: "On the App Store", w: 5.2, h: 0.8, art: { kind: "word", text: "App Store" }, href: links.appStore },
   { id: "metaortho", name: "MetaOrtho", w: 6.6, h: 3.5, art: { kind: "dial", src: "/logos/metaortho-navy.svg", ink: "#0a2633" }, href: "/metaortho" },
   /* A wide picture of my own, on a rooftop billboard. It is only there when the file is. */
   ...(BANNER ? [{ id: "banner", name: "Banner", w: 12, h: 3, art: { kind: "image", src: "/banner.jpg" } } satisfies Sign] : []),
@@ -75,6 +77,12 @@ export const live = {
   ball: new Vector3(),
   /** How many of the pier's lamps are on. The dial on the MetaOrtho board shows it. */
   lit: 0,
+  /** Where the marble is on the rail, 0 to 1. It trails the page's scroll, since the marble has a top speed. */
+  p: 0,
+  /** True once the scene is drawing and keeping `p`. */
+  on: false,
+  /** Where the marble has been sent, 0 to 1, by a dot, a key or a link; -1 when it has not. On its way there it may go as fast as it likes. */
+  rush: -1,
 };
 
 /** Up, up, down, down, left, right, left, right, B, A. */

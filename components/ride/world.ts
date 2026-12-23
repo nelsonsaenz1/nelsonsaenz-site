@@ -5,7 +5,7 @@ import { BRICK, Build, COBBLE, dice, FLAT, frame, GLASS, ICE, mix, PLANK, point,
 
 /**
  * The places the rail goes through, one per stop. Each stands for something true:
- * the screens are where Cinch was written, the 28 lamps are MetaOrtho's 28
+ * the desk and the 29 slabs of code are Cinch, the 28 lamps are MetaOrtho's 28
  * biomarkers, the street is Dumbo, where the agent work happens, and so on.
  * Each place uses its own level's four colors plus cream and ink. Brick, steel
  * and ice are tints of those, never a new hue.
@@ -413,78 +413,130 @@ function deck(solid: Build, f: Frame, w: number, len: number, plank: string, dar
 }
 
 /** How wide and tall the opening is that the rail and the camera pass through, measured from the rail. */
-const DOOR = [-2.6, 2.0] as const;
-
-/** Cinch: two giant screens of scrolling code, then a phone, all standing in the water like gates. */
+/** Cinch: the desk it was written at, 29 slabs of code for its 290,000 lines, and the store it ships to, with a phone for a sign. Nothing here stands in the camera's way but one wide gate. */
 function cinch(solid: Build, glow: Build, screens: Sheets, planes: Record<string, Plane>) {
   const c = stops[1]!;
-  const shell = mix(c.deep, c.horizon, 0.14);
-  const lip = mix(c.deep, c.horizon, 0.3);
-  const leg = mix(c.deep, c.horizon, 0.3);
+  const floor = mix(c.deep, c.horizon, 0.36);
+  const dark = mix(c.deep, c.horizon, 0.14);
+  const steel = mix(c.deep, c.horizon, 0.26);
+  const lip = mix(c.deep, c.horizon, 0.42);
+  const stone = mix(c.horizon, CREAM, 0.3);
+  const wine = mix(c.top, c.horizon, 0.16);
+  const wood = mix(c.top, c.horizon, 0.5);
   const glass = mix(c.deep, "#000000", 0.3);
-  const [d0, d1] = DOOR;
+  const green = mix(c.deep, c.horizon, 0.5);
 
-  /* Two monitors with code on them. The rail runs through a doorway in each, so the ride goes through the screen. */
-  [25, 35].forEach((d, i) => {
-    const f = frame(along(1, d));
-    const [x0, x1, y0, y1, top] = [-5.5, 4.9, -0.4, 6.4, 3.6];
-    const panes = [[x0, d0, y0, y1], [d1, x1, y0, y1], [d0, d1, top, y1]] as const;
-    panes.forEach(([a, b, lo, hi], n) => {
-      solid.box(f, (a + b) / 2, (lo + hi) / 2, 0.1, b - a, hi - lo, 0.4, glass, FLAT);
-      screens.sheet(f, (a + b) / 2, (lo + hi) / 2, -0.11, b - a, hi - lo, i + 1 + n * 0.3);
-    });
-    /* The case, with a thinner lip inside it where the glass sits. */
-    solid.box(f, (x0 + x1) / 2, y1 + 0.25, 0, x1 - x0 + 1, 0.5, 0.7, shell);
-    solid.box(f, (x0 + x1) / 2, y1 - 0.04, -0.2, x1 - x0, 0.08, 0.3, lip);
-    for (const x of [x0 - 0.25, x1 + 0.25]) solid.box(f, x, (y0 + y1) / 2 - 0.25, 0, 0.5, y1 - y0 + 0.5, 0.7, shell);
-    for (const x of [x0 + 0.04, x1 - 0.04]) solid.box(f, x, (y0 + y1) / 2, -0.2, 0.08, y1 - y0, 0.3, lip);
-    solid.box(f, (x0 + d0) / 2, y0 - 0.25, 0, d0 - x0, 0.5, 0.7, shell);
-    solid.box(f, (d1 + x1) / 2, y0 - 0.25, 0, x1 - d1, 0.5, 0.7, shell);
-    /* The doorway's own frame. */
-    for (const x of [d0 - 0.1, d1 + 0.1]) solid.box(f, x, (y0 + top) / 2 - 0.15, 0, 0.2, top - y0 + 0.5, 0.7, shell);
-    solid.box(f, (d0 + d1) / 2, top + 0.1, 0, d1 - d0 + 0.4, 0.2, 0.7, shell);
-    /* A power light, three buttons, vents along the top and the back, and the cables down to the water. */
-    glow.box(f, x1 - 0.5, y0 - 0.25, -0.36, 0.3, 0.14, 0.06, c.accent, FLAT);
-    for (let k = 0; k < 3; k++) solid.box(f, x1 - 1.3 - k * 0.5, y0 - 0.25, -0.36, 0.26, 0.12, 0.06, lip);
-    for (let k = 0; k < 22; k++) solid.box(f, x0 + 0.6 + k * 0.44, y1 + 0.51, 0, 0.26, 0.04, 0.5, glass, FLAT);
-    solid.box(f, (x0 + x1) / 2, (y0 + y1) / 2 + 1, 0.5, x1 - x0 - 2, y1 - y0 - 3, 0.5, shell);
-    for (let k = 0; k < 9; k++) solid.box(f, (x0 + x1) / 2, y0 + 2.2 + k * 0.4, 0.77, x1 - x0 - 3, 0.12, 0.06, glass, FLAT);
-    for (const x of [(x0 + d0) / 2, (d1 + x1) / 2]) {
-      solid.pile(f, x, 0.1, 1, 0.7, y0 - 0.5, leg);
-      solid.box(f, x, y0 - 0.62, 0.1, 1.5, 0.24, 1.1, shell);
-      rod(solid, point(f, x + 0.7, y0 - 0.5, 0.6), point(f, x + 1.1, WATER - f.o.y, 0.9), 0.07, glass);
-    }
-  });
+  /* The floor: stone on steel beams, on braced piles down to the water. */
+  for (let d = 6; d < 58; d += 4) {
+    const f = frame(along(1, d + 2), 0, G);
+    const odd = (d / 2) % 4 === 3 ? 0.006 : 0;
+    solid.box(f, 0, -0.14 - odd, 0, 14, 0.28, 4.12, floor, STONE);
+    for (const e of [-1, 1]) solid.box(f, e * 6.9, 0.06, 0, 0.3, 0.42, 4.12, dark);
+    for (const x of [-5.6, 0, 5.6]) solid.box(f, x, -0.52, 0, 0.3, 0.48, 4.12, steel);
+    if ((d - 6) % 8 !== 0) continue;
+    for (const e of [-1, 1]) solid.pile(f, e * 5.6, 0, 0.5, 0.5, -0.76, steel);
+    solid.box(f, 0, -0.9, 0, 11.6, 0.3, 0.36, steel);
+    rod(solid, point(f, -5.6, -1.2, 0), point(f, 5.6, -6, 0), 0.16, steel);
+    rod(solid, point(f, 5.6, -1.2, 0), point(f, -5.6, -6, 0), 0.16, steel);
+  }
 
-  /* The phone is a plain slab with a grid of app tiles. It shows no maker's details, on purpose. The rail goes in through the bottom of it. */
-  const f = frame(along(1, 46));
-  const [x0, x1, y0, y1, top] = [-4.5, 3.9, -0.4, 15, 3.3];
-  const panes = [[x0, d0, y0, y1], [d1, x1, y0, y1], [d0, d1, top, y1]] as const;
-  for (const [a, b, lo, hi] of panes) glow.box(f, (a + b) / 2, (lo + hi) / 2, 0.1, b - a, hi - lo, 0.4, glass, FLAT);
-  solid.box(f, (x0 + x1) / 2, y1 + 0.3, 0, x1 - x0 + 1.2, 0.6, 0.8, shell);
-  for (const x of [x0 - 0.3, x1 + 0.3]) solid.box(f, x, (y0 + y1) / 2 - 0.3, 0, 0.6, y1 - y0 + 0.6, 0.8, shell);
-  solid.box(f, (x0 + d0) / 2, y0 - 0.3, 0, d0 - x0, 0.6, 0.8, shell);
-  solid.box(f, (d1 + x1) / 2, y0 - 0.3, 0, x1 - d1, 0.6, 0.8, shell);
-  for (const x of [d0 - 0.1, d1 + 0.1]) solid.box(f, x, (y0 + top) / 2 - 0.2, 0, 0.2, top - y0 + 0.6, 0.8, shell);
-  solid.box(f, (d0 + d1) / 2, top + 0.1, 0, d1 - d0 + 0.4, 0.2, 0.8, shell);
-  /* Two buttons on one edge, one on the other, and a slot at the top for the speaker. */
-  for (const y of [10.6, 9.1]) solid.box(f, x1 + 0.66, y, 0, 0.14, 1.1, 0.34, lip);
-  solid.box(f, x0 - 0.66, 10, 0, 0.14, 1.7, 0.34, lip);
-  solid.box(f, (x0 + x1) / 2, y1 - 0.5, -0.12, 1.6, 0.16, 0.06, INK, FLAT);
-  for (const x of [(x0 + d0) / 2, (d1 + x1) / 2]) solid.pile(f, x, 0.1, 1, 0.8, y0 - 0.6, leg);
+  /* The desk. One desk and one chair, because one person wrote all of it. */
+  const s = frame(along(1, 12), 4.3, G, 0.4);
+  solid.box(s, 0, 0.03, -0.3, 4.8, 0.05, 4, wine, FLAT);
+  solid.box(s, 0, 0.035, -0.3, 4.2, 0.05, 3.4, mix(wine, c.horizon, 0.25), FLAT);
+  solid.box(s, 0, 1.02, 0.5, 3.7, 0.12, 1.5, wood, PLANK);
+  for (const [x, z] of [[-1.7, -0.1], [1.7, -0.1], [-1.7, 1.1], [1.7, 1.1]] as const) solid.box(s, x, 0.5, z, 0.12, 0.96, 0.12, dark);
+  solid.box(s, 1.25, 0.56, 0.5, 0.86, 0.8, 1.3, steel);
+  for (const y of [0.34, 0.6, 0.86]) solid.box(s, 1.25, y, -0.16, 0.5, 0.04, 0.04, lip);
+  /* Two screens, the second one turned on its end, the way people who read a lot of code keep one. */
+  solid.box(s, -0.35, 2.12, 0.86, 2.6, 1.56, 0.12, glass, FLAT);
+  screens.sheet(s, -0.35, 2.12, 0.79, 2.42, 1.38, 5.3);
+  solid.box(s, -0.35, 1.26, 0.92, 0.16, 0.36, 0.12, dark);
+  solid.box(s, -0.35, 1.1, 0.86, 0.9, 0.05, 0.5, dark);
+  solid.box(s, 1.36, 2.08, 0.78, 1.04, 1.76, 0.1, glass, FLAT);
+  screens.sheet(s, 1.36, 2.08, 0.72, 0.9, 1.62, 6.1);
+  solid.box(s, 1.36, 1.16, 0.84, 0.14, 0.2, 0.1, dark);
+  solid.box(s, 1.36, 1.1, 0.8, 0.6, 0.05, 0.4, dark);
+  /* A keyboard, a mouse, a mug, a phone face down, and a lamp. */
+  solid.box(s, -0.35, 1.1, 0.12, 1.3, 0.05, 0.42, dark, FLAT);
+  for (let k = 0; k < 4; k++) solid.box(s, -0.35, 1.13, -0.03 + k * 0.1, 1.18, 0.02, 0.07, lip, FLAT);
+  solid.box(s, 0.62, 1.1, 0.12, 0.2, 0.06, 0.3, lip, FLAT);
+  solid.box(s, -1.5, 1.22, 0.1, 0.22, 0.28, 0.22, CREAM, FLAT);
+  solid.box(s, -1.34, 1.22, 0.1, 0.1, 0.16, 0.05, CREAM, FLAT);
+  solid.box(s, 1.2, 1.1, 0.05, 0.3, 0.04, 0.56, dark, FLAT);
+  solid.box(s, -1.55, 1.1, 0.95, 0.4, 0.05, 0.4, dark);
+  rod(solid, point(s, -1.55, 1.1, 0.95), point(s, -1.55, 2.3, 0.95), 0.07, dark);
+  rod(solid, point(s, -1.55, 2.3, 0.95), point(s, -1.0, 2.62, 0.6), 0.07, dark);
+  solid.box(s, -0.95, 2.6, 0.56, 0.56, 0.1, 0.34, dark);
+  glow.box(s, -0.95, 2.53, 0.56, 0.46, 0.04, 0.26, WARM, FLAT);
+  /* The chair, pushed back a little, on five feet. */
+  solid.box(s, -0.35, 0.64, -0.85, 1, 0.14, 1, wine);
+  solid.box(s, -0.35, 1.3, -1.32, 1, 1.1, 0.14, wine);
+  solid.box(s, -0.35, 0.36, -0.85, 0.12, 0.44, 0.12, dark);
+  for (let k = 0; k < 5; k++) rod(solid, point(s, -0.35, 0.14, -0.85), point(s, -0.35 + Math.sin(k * 1.257) * 0.55, 0.06, -0.85 + Math.cos(k * 1.257) * 0.55), 0.08, dark);
+  for (const e of [-1, 1]) solid.box(s, -0.35 + e * 0.56, 0.92, -0.9, 0.08, 0.06, 0.6, dark);
+  /* A plant, and the boxes the first phones came in. */
+  solid.box(s, -2.1, 0.3, 1.2, 0.56, 0.6, 0.56, stone);
+  for (const [x, y, z, w] of [[0, 0.9, 0, 0.5], [-0.2, 1.2, 0.1, 0.36], [0.2, 1.15, -0.12, 0.34], [0, 1.5, 0, 0.26]] as const) solid.box(s, -2.1 + x, y, 1.2 + z, w, 0.44, w, green);
+  crate(solid, s, 2.1, 0, 1.4, 0.8, lip, dark);
+  crate(solid, s, 2.05, 0.8, 1.45, 0.55, stone, dark);
+
+  /* The code. 29 slabs, 10,000 lines on each, turned like blinds so they face whoever rides in. */
+  for (let i = 0; i < 29; i++) {
+    const left = i % 2 === 0;
+    const f = frame(along(1, 18 + Math.floor(i / 2) * 1.62), left ? -4.9 : 4.9, G, left ? -0.55 : 0.55);
+    solid.box(f, 0, 0.17, 0, 1.6, 0.34, 0.76, steel);
+    solid.box(f, 0, 2.94, 0, 1.3, 5.2, 0.24, glass, FLAT);
+    screens.sheet(f, 0, 2.94, -0.13, 1.12, 4.9, 7 + i * 0.37);
+    for (const e of [-1, 1]) solid.box(f, e * 0.69, 2.94, 0, 0.08, 5.2, 0.32, lip);
+    solid.box(f, 0, 5.6, 0, 1.46, 0.12, 0.36, lip);
+    glow.box(f, 0, 5.7, 0, 0.6, 0.07, 0.12, c.accent, FLAT);
+    /* The cable from each one runs along the floor to the next. */
+    solid.box(f, left ? 0.9 : -0.9, 0.04, 0.3, 0.1, 0.06, 1.7, dark, FLAT);
+  }
+
+  /* The store: two stone piers and a deep lintel. The rail goes in under it and the app is out. */
+  const f = frame(along(1, 48), 0, G);
+  for (const e of [-1, 1]) {
+    solid.box(f, e * 4.5, 0.22, 0, 2.5, 0.44, 4.1, dark);
+    solid.box(f, e * 4.5, 3.2, 0, 2, 5.6, 3.6, stone, STONE);
+    solid.box(f, e * 4.5, 6.1, 0, 2.4, 0.26, 4, stone);
+    /* A shop window in each pier, lit, with something on a shelf. */
+    solid.box(f, e * 4.5, 2.9, -1.82, 1.3, 2.6, 0.1, dark);
+    glow.box(f, e * 4.5, 2.9, -1.86, 1.1, 2.4, 0.06, WARM, GLASS, 3 + e);
+    lantern(solid, glow, sub(f, e * 3.2, 0, -1.95), 4.4, 0.9);
+    solid.box(f, e * 3.2, 5.3, -1.9, 0.08, 0.08, 0.3, dark);
+  }
+  solid.box(f, 0, 6.85, 0, 11.4, 1.24, 3.8, dark);
+  solid.box(f, 0, 7.58, 0, 11.9, 0.22, 4.2, stone);
+  for (let k = 0; k < 19; k++) solid.box(f, -5.4 + k * 0.6, 7.38, -2, 0.3, 0.18, 0.2, stone);
+  glow.box(f, 0, 6.2, 0, 6, 0.06, 2.6, WARM, FLAT);
+  marquee(solid, glow, sub(f, 0, 6.85, -1.96), 5.6, 1.0, lip);
+  planes.appstore = plane(sub(f, 0, 6.85, -2.04), 5.2, 0.8, along(1, -30), along(1, 47.5));
+
+  /* The phone stands on the store like the sign over a cinema. It is a plain slab with a grid of app tiles and shows no maker's details, on purpose. */
+  const [x0, x1, y0, y1] = [-3.9, 3.9, 8.1, 21.6];
+  const shell = mix(c.deep, c.horizon, 0.2);
+  glow.box(f, 0, (y0 + y1) / 2, 0.1, x1 - x0, y1 - y0, 0.4, glass, FLAT);
+  for (const y of [y0 - 0.3, y1 + 0.3]) solid.box(f, 0, y, 0, x1 - x0 + 1.2, 0.6, 0.8, shell);
+  for (const x of [x0 - 0.3, x1 + 0.3]) solid.box(f, x, (y0 + y1) / 2, 0, 0.6, y1 - y0, 0.8, shell);
+  for (const y of [17.6, 16.1]) solid.box(f, x1 + 0.66, y, 0, 0.14, 1.1, 0.34, lip);
+  solid.box(f, x0 - 0.66, 17, 0, 0.14, 1.7, 0.34, lip);
+  solid.box(f, 0, y1 - 0.5, -0.12, 1.6, 0.16, 0.06, INK, FLAT);
+  for (const e of [-1, 1]) {
+    solid.box(f, e * 2.6, 7.75, 0.2, 0.7, 0.12, 1.4, steel);
+    rod(solid, point(f, e * 2.6, 7.7, 1.7), point(f, e * 2.6, 14, 0.5), 0.2, steel);
+  }
   const tiles = [mix(c.top, c.horizon, 0.25), mix(c.top, c.horizon, 0.55), mix(c.deep, c.horizon, 0.45), mix(c.top, c.accent, 0.4), mix(c.deep, c.horizon, 0.7)];
   const roll = dice(11);
-  const mid = (d0 + d1) / 2;
   for (let r = 0; r < 7; r++) {
     for (let col = 0; col < 4; col++) {
-      /* The doorway takes the place of the four tiles at the bottom middle. */
-      if (r >= 5 && (col === 1 || col === 2)) continue;
-      const x = mid + (col - 1.5) * 1.9;
-      const y = 13.3 - r * 1.9;
+      const x = (col - 1.5) * 1.8;
+      const y = y1 - 1.75 - r * 1.8;
       const own = r === 1 && col === 2;
       const tint = tiles[Math.floor(roll() * tiles.length)]!;
-      glow.box(f, x, y, -0.14, 1.5, 1.5, 0.1, own ? CREAM : tint, FLAT);
-      if (own) planes["cinch-tile"] = plane(sub(f, x, y, -0.2), 1.5, 1.5, center(1) - 0.05, along(1, 60));
+      glow.box(f, x, y, -0.14, 1.45, 1.45, 0.1, own ? CREAM : tint, FLAT);
+      if (own) planes["cinch-tile"] = plane(sub(f, x, y, -0.2), 1.45, 1.45, center(1) - 0.05, along(1, 47.5));
       else {
         /* Each tile has some plain shape on it, the way an app icon does. */
         const k = Math.floor(roll() * 3);
@@ -1123,55 +1175,6 @@ function pier(solid: Build, glow: Build) {
   drum(solid, sub(dock, -0.2, 0, 1.2), 0.42, 0.32, 0.84, timber, PLANK);
 }
 
-/** Manhattan, far past the end of the rail: an outline that grows the whole ride. Three rows of blocks, each with its setbacks, and four towers people know. */
-function skyline() {
-  const near = new Build();
-  const far = new Build();
-  const lights = new Build();
-  const f = frame(along(7, 230));
-  f.o.y = WATER;
-  const roll = dice(7);
-  /* The island is tallest in the middle and falls away to both ends. */
-  const fall = (x: number) => 1 - 0.85 * Math.min(1, Math.abs(x) / 300) ** 2;
-  for (const [z, lo, hi] of [[80, 16, 30], [44, 12, 22]] as const) {
-    for (let x = -290; x < 290; ) {
-      const w = 7 + roll() * 9;
-      const h = (lo + roll() * hi) * fall(x);
-      far.box(f, x + w / 2, h / 2, z, w, h, 10, CREAM, FLAT);
-      if (roll() < 0.5) far.box(f, x + w / 2, h + h * 0.08, z, w * 0.6, h * 0.16, 8, CREAM, FLAT);
-      x += w + roll() * 2;
-    }
-  }
-  for (let x = -270; x < 270; ) {
-    const w = 5 + roll() * 8;
-    const h = (7 + roll() * 16) * fall(x);
-    near.box(f, x + w / 2, h / 2, 0, w, h, 10, CREAM, FLAT);
-    /* Half of them step back near the top, and some carry a tank or a mast. */
-    const step = roll();
-    if (step < 0.5) near.box(f, x + w / 2, h + h * 0.07, 0, w * 0.62, h * 0.14, 8, CREAM, FLAT);
-    if (step < 0.2) near.box(f, x + w / 2, h + h * 0.2, 0, w * 0.3, h * 0.12, 6, CREAM, FLAT);
-    if (step > 0.8) near.box(f, x + w * 0.3, h + 1, 0, 1.2, 2, 1.2, CREAM, FLAT);
-    if (step > 0.93) near.box(f, x + w * 0.6, h + 2.5, 0, 0.25, 5, 0.25, CREAM, FLAT);
-    /* Lit windows, on the floors and columns a real front would have. */
-    const cols = Math.max(2, Math.round(w / 1.5));
-    const rows = Math.floor((h - 2) / 1.8);
-    for (let r = 0; r < rows; r++) for (let k = 0; k < cols; k++) if (roll() < 0.2) lights.box(f, x + (w * (k + 0.5)) / cols, 2 + r * 1.8, -5.1, (w / cols) * 0.5, 0.9, 0.1, WARM, FLAT);
-    x += w + roll() * 1.5;
-  }
-  const stack = (x: number, parts: [number, number][]) => {
-    let y = 0;
-    for (const [w, h] of parts) {
-      near.box(f, x, y + h / 2, 0, w, h, Math.min(w, 10), CREAM, FLAT);
-      y += h;
-    }
-  };
-  stack(-150, [[9, 31], [7.5, 8], [5, 6], [3, 3], [0.8, 11]]);
-  stack(-18, [[13, 6], [11, 19], [8.5, 7], [6, 5], [3, 3.5], [1.6, 2], [0.8, 9]]);
-  stack(52, [[9, 8], [7.5, 18], [6, 4.5], [4.2, 4], [2.6, 3.5], [1.2, 3.5], [0.6, 7]]);
-  stack(118, [[4.6, 45]]);
-  return { near: near.geometry(), far: far.geometry(), lights: lights.geometry(), at: f.o };
-}
-
 function build() {
   const screens = new Sheets();
   const planes: Record<string, Plane> = {};
@@ -1198,7 +1201,7 @@ function build() {
   const robots = place((solid, glow) => glacwell(solid, glow, planes));
   place((solid) => kingCompany(solid, planes));
   place((solid, glow) => pier(solid, glow));
-  return { parts, screens: screens.geometry(), blocks, planes, lamps, train, robots, sky: skyline(), boxes };
+  return { parts, screens: screens.geometry(), blocks, planes, lamps, train, robots, boxes };
 }
 
 let made: ReturnType<typeof build> | null = null;
@@ -1219,13 +1222,14 @@ function stand(tall: boolean) {
 
   /* Cinch: a roadside billboard with three lamps over it. */
   const a = stops[1]!;
-  const cf = tall ? frame(along(1, 20), 3.2, 4.3, 0.25) : frame(along(1, 17), 7.2, 3.3, 0.4);
-  board(solid, cf, 5 * k, 5 * k, INK, mix(a.deep, a.horizon, 0.4));
-  planes.cinch = plane(sub(cf, 0, 0, 0.04), 4.4 * k, 4.4 * k);
+  const cf = tall ? frame(along(1, 20), 3, 6.3, 0.25) : frame(along(1, 15.5), 7.4, 4, 0.5);
+  const kc = tall ? 0.56 : 0.7;
+  board(solid, cf, 5 * kc, 5 * kc, INK, mix(a.deep, a.horizon, 0.4));
+  planes.cinch = plane(sub(cf, 0, 0, 0.04), 4.4 * kc, 4.4 * kc);
   for (const x of [-1.5, 0, 1.5]) {
-    solid.box(cf, x * k, 2.5 * k + 0.45, -0.35, 0.1, 0.1, 1.3, INK);
-    solid.box(cf, x * k, 2.5 * k + 0.5, -1, 0.5, 0.08, 0.5, INK);
-    lamps.push({ at: point(cf, x * k, 2.5 * k + 0.32, -1), u: 0 });
+    solid.box(cf, x * kc, 2.5 * kc + 0.45, -0.35, 0.1, 0.1, 1.3, INK);
+    solid.box(cf, x * kc, 2.5 * kc + 0.5, -1, 0.5, 0.08, 0.5, INK);
+    lamps.push({ at: point(cf, x * kc, 2.5 * kc + 0.32, -1), u: 0 });
   }
 
   /* MetaOrtho: the board at the head of the pier. */
