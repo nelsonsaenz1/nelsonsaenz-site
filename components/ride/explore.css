@@ -1,0 +1,60 @@
+/* Explore: the button that leaves the rail, and what is on the screen while flying. The buttons are the site's own (.btn in app/globals.css). */
+.xp-icon { flex: none; width: 1rem; height: 1rem; fill: currentColor; shape-rendering: crispEdges; }
+
+/* The way in sits in the bottom right corner, level with the row of stops. */
+.xp-door { position: absolute; z-index: 11; right: var(--gutter); bottom: calc(1.4rem + env(safe-area-inset-bottom)); }
+
+/* The ride's own words step aside. They are hidden, not faded, so no key or finger can reach them. */
+.ride[data-explore] :is(.ride-card, .ride-rail) { visibility: hidden; }
+.ride[data-bare] .xp > :not(.xp-glass) { display: none; }
+
+/* A clear sheet over the picture and the signs, under the words. Dragging it turns the view. */
+.xp-glass { position: absolute; inset: 0; z-index: 5; outline: none; cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.xp-glass[data-held] { cursor: grabbing; }
+
+/* The controls, on the same board the stops use. */
+.xp-panel {
+  position: absolute; z-index: 10; right: var(--gutter); bottom: calc(1.4rem + env(safe-area-inset-bottom)); padding: 0.55rem 1.1rem 1.2rem;
+  background: var(--ink); border: 2px solid var(--paper); box-shadow: 6px 6px 0 0 color-mix(in oklab, var(--ink) 50%, #000);
+  animation: card-in 240ms steps(4) both;
+}
+.xp-keys { margin-bottom: 1.1rem; font-family: var(--font-pixel); font-size: 0.8125rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; }
+.xp-keys div { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; min-height: 2.35rem; border-bottom: 2px dotted color-mix(in oklab, var(--paper) 24%, transparent); }
+.xp-keys dt { color: color-mix(in oklab, var(--paper) 82%, var(--glow)); }
+.xp-keys dd { display: flex; align-items: center; gap: 0.25rem; color: var(--hue); }
+.xp-keys kbd { min-width: 1.5rem; padding: 0.3rem 0.35rem 0.25rem; font: inherit; text-align: center; color: var(--hue); background: color-mix(in oklab, var(--tint) 46%, #000); box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--hue) 30%, transparent); }
+.xp-keys dd span { margin-right: 0.35rem; }
+.xp-back { width: 100%; justify-content: center; }
+.ride .xp :focus-visible { outline: 2px solid var(--hue); outline-offset: 4px; }
+.ride .xp .xp-glass:focus-visible { outline: none; }
+
+/* A touch screen: a pad under the left thumb, up and down under the right, and the way back up top, clear of both. */
+.xp-stick, .xp-lift { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+.xp-stick {
+  position: absolute; z-index: 10; left: var(--gutter); bottom: calc(1.6rem + env(safe-area-inset-bottom)); display: grid; place-items: center; width: 8.25rem; height: 8.25rem;
+  background: color-mix(in srgb, var(--ink) 78%, transparent); border: 2px solid var(--paper); box-shadow: 4px 4px 0 0 color-mix(in oklab, var(--ink) 55%, #000);
+}
+/* Four marks at the rim say which ways it goes. */
+.xp-stick::before {
+  content: ""; position: absolute; inset: 0.4rem; opacity: 0.6;
+  background:
+    linear-gradient(var(--paper) 0 0) top / 0.5rem 0.25rem, linear-gradient(var(--paper) 0 0) bottom / 0.5rem 0.25rem,
+    linear-gradient(var(--paper) 0 0) left / 0.25rem 0.5rem, linear-gradient(var(--paper) 0 0) right / 0.25rem 0.5rem;
+  background-repeat: no-repeat;
+}
+/* A knob a third as wide as the pad, so one step of its own width takes it to the rim. */
+.xp-stick i { position: relative; width: 33.33%; height: 33.33%; background: var(--hue); box-shadow: 3px 3px 0 0 color-mix(in oklab, var(--ink) 40%, #000); }
+.xp-lifts { position: absolute; z-index: 10; right: var(--gutter); bottom: calc(1.6rem + env(safe-area-inset-bottom)); display: grid; gap: 0.9rem; }
+.xp-lift { justify-content: center; width: 3.65rem; height: 3.65rem; padding: 0; }
+.xp-lift[data-way="-1"] .xp-icon { rotate: 180deg; }
+
+.xp[data-touch] .xp-panel { top: 4.6rem; bottom: auto; left: var(--gutter); display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 0; background: none; border: 0; box-shadow: none; pointer-events: none; }
+.xp[data-touch] .xp-back { width: auto; pointer-events: auto; }
+.xp-tip { padding: 0.35rem 0.5rem 0.3rem; background: var(--ink); font-family: var(--font-pixel); font-size: 0.8125rem; line-height: 1; letter-spacing: 0.04em; text-transform: uppercase; }
+
+/* A phone's bottom edge is full of the card and the row of stops, so the way in goes under the header. It is on the left because the boards stand on the right. The way back takes the same spot. */
+@media (max-width: 48rem) {
+  .xp-door { top: 4.6rem; right: auto; bottom: auto; left: var(--gutter); min-height: 2.75rem; padding: 0 0.8rem; font-size: 0.8125rem; }
+  .xp[data-touch] .xp-panel { flex-direction: row-reverse; }
+  .xp[data-touch] .xp-back { padding: 0 0.8rem; font-size: 0.8125rem; }
+}

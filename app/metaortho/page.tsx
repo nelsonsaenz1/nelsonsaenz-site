@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Clip from "@/components/Clip";
+import Diorama from "@/components/ride/Diorama";
 import { Contact, SiteHeader } from "@/components/Site";
 import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
@@ -38,6 +39,8 @@ export default function MetaOrthoPage() {
             { label: "metaortho.com", href: links.metaortho },
           ]}
         />
+
+        <Diorama place="metaortho" />
 
         <Section title="By the numbers">
           <Figures

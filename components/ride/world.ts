@@ -1,7 +1,7 @@
 import * as THREE from "three";
 import { along, center, ringAt, RINGS, stops } from "@/lib/ride";
 import { BANNER } from "./signs";
-import { Build, FLAT, frame, mix, point, Sheets, sub } from "./kit";
+import { type Block, Build, FLAT, frame, mix, point, Sheets, sub } from "./kit";
 import { board, CREAM, INK, plane, type Lamp, type Mover, type Plane, type Site } from "./parts";
 import { start } from "./places/start";
 import { cinch } from "./places/cinch";
@@ -47,11 +47,11 @@ type Extras = { train?: ReturnType<typeof dumbo>; robots?: ReturnType<typeof gla
 const PIECES: [name: string, make: (s: Site, x: Extras) => void, hides: boolean][] = [
   ["start", (s) => start(s), true],
   ["cinch", (s) => cinch(s.solid, s.glow, s.screens, s.planes), true],
-  ["metaortho", (s) => metaortho(s.solid, s.lamps), true],
+  ["metaortho", (s) => metaortho(s.solid, s.lamps, s.glow), true],
   ["dumbo", (s, x) => void (x.train = dumbo(s.solid, s.glow, s.planes)), true],
   ["glacwell", (s, x) => void (x.robots = glacwell(s.solid, s.glow, s.planes)), true],
   ["wired", (s) => wired(s), true],
-  ["kingco", (s) => kingCompany(s.solid, s.planes), true],
+  ["kingco", (s) => kingCompany(s.solid, s.planes, s.glow), true],
   ["pier", (s) => pier(s.solid, s.glow), true],
   ["shore-a", (s) => shoreA(s), false],
   ["shore-b", (s) => shoreB(s), false],
@@ -144,6 +144,8 @@ function stand(tall: boolean) {
   const planes: Record<string, Plane> = { ...world().planes };
   const lamps: Lamp[] = [];
   const cables: { from: THREE.Vector3; to: THREE.Vector3 }[] = [];
+  /* The small boards are too thin to count as walls, but a far sign must still wait behind a near one. */
+  const blocks: Block[] = [];
   const k = tall ? 0.62 : 1;
 
   /* Cinch: a roadside billboard with three lamps over it. */
@@ -180,6 +182,7 @@ function stand(tall: boolean) {
     /* Every second post on a side stands taller, so the signs fan out and do not hide each other. */
     const f = frame(ringAt(i), s * (tall ? 1.75 : 2.35), (tall ? 1.4 : 0.6) + ((i >> 1) % 2) * 1.25, s * 0.22);
     solid.box(f, 0, 0, 0.16, 1.46, 1.46, 0.1, post);
+    blocks.push({ c: point(f, 0, 0, 0.13), axes: [f.x.clone(), f.y.clone(), f.z.clone()], half: [0.73, 0.73, 0.08], reach: 1.04 });
     solid.box(f, 0, 0, 0.1, 1.3, 1.3, 0.1, CREAM, FLAT);
     for (const e of [-1, 1]) solid.box(f, 0, e * 0.76, 0.14, 1.56, 0.06, 0.16, post);
     solid.pile(f, 0, 0.28, 0.14, 0.14, -0.7, post);
@@ -196,7 +199,7 @@ function stand(tall: boolean) {
   board(solid, gf, 2.4, 2.4, INK, mix(e.deep, e.horizon, 0.1));
   planes.github = plane(sub(gf, 0, 0, 0.04), 1.9, 1.9, center(7) - 0.1);
 
-  return { solid: solid.geometry(), planes, lamps, cables };
+  return { solid: solid.geometry(), planes, lamps, cables, blocks };
 }
 
 const stands: Partial<Record<"tall" | "wide", ReturnType<typeof stand>>> = {};

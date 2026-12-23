@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BriefRun, Crew } from "@/components/AgentDemos";
+import Diorama from "@/components/ride/Diorama";
 import { Contact, SiteHeader } from "@/components/Site";
 import { Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
@@ -31,6 +32,8 @@ export default function AgentsPage() {
             { label: "Email me", href: `mailto:${links.email}` },
           ]}
         />
+
+        <Diorama place="dumbo" />
 
         <Section title="A brief becomes a project" logo="officehours" intro="The Office Hours agent system. A raw client brief goes in, and a platform-ready project comes out in minutes.">
           <BriefRun />

@@ -8,7 +8,7 @@ import { blocked, mix } from "./kit";
 import { boards, GATE, WARM, world } from "./world";
 import { City } from "./City";
 import { live, signs, UNIT } from "./signs";
-import { FADE, HAZE, hazed, rig, sky, SKY, surfaced, TONES } from "./state";
+import { CLEAR, FADE, HAZE, hazed, rig, sky, SKY, surfaced, TONES } from "./state";
 
 /**
  * Draws the places and the few things in them that move. Each moving thing has
@@ -235,8 +235,9 @@ function TrainOn() {
 }
 
 /** Everything that moves on its own: boats, a blimp, birds. Each follows its own path and turns to face the way it is going. */
-function Movers() {
+function Movers({ mirror }: { mirror: boolean }) {
   const refs = useRef<(THREE.Group | null)[]>([]);
+  const under = useRef<(THREE.Group | null)[]>([]);
   const movers = world().movers;
   const v = useMemo(() => ({ a: new THREE.Vector3(), b: new THREE.Vector3() }), []);
   useFrame(({ clock }) => {
@@ -249,14 +250,28 @@ function Movers() {
       v.b.sub(v.a);
       /* Built nose toward -z, so this turns the nose along the way it moves. Standing still, it keeps the way it faced. */
       if (v.b.x * v.b.x + v.b.z * v.b.z > 1e-8) g.rotation.y = Math.atan2(-v.b.x, -v.b.z);
+      /* Its reflection is the same thing upside down, as far below the water as it is above. */
+      const u = under.current[i];
+      if (u) {
+        u.position.set(v.a.x, 2 * WATER - v.a.y, v.a.z);
+        u.rotation.y = g.rotation.y;
+      }
     });
   });
   return (
     <>
       {movers.map((m, i) => (
-        <group key={i} ref={(g) => { refs.current[i] = g; }}>
-          <mesh geometry={m.shape.solid} frustumCulled={false}>{lit}</mesh>
-          <mesh geometry={m.shape.glow} frustumCulled={false}>{bright}</mesh>
+        <group key={i}>
+          <group ref={(g) => { refs.current[i] = g; }}>
+            <mesh geometry={m.shape.solid} frustumCulled={false}>{lit}</mesh>
+            <mesh geometry={m.shape.glow} frustumCulled={false}>{bright}</mesh>
+          </group>
+          {mirror && (
+            <group ref={(g) => { under.current[i] = g; }} scale-y={-1}>
+              <mesh geometry={m.shape.solid} material={LIT_UNDER} frustumCulled={false} renderOrder={1} />
+              <mesh geometry={m.shape.glow} material={BRIGHT_UNDER} frustumCulled={false} renderOrder={1} />
+            </group>
+          )}
         </group>
       ))}
     </>
@@ -299,11 +314,21 @@ function RobotsOn() {
   );
 }
 
-/** How far off a piece is still drawn. Past this the mist has taken everything that does not stand high above it. */
+/** How far off a glowing piece is still drawn. Lamps carry further through the mist than walls do. */
 const SEEN = 340;
 
-/** How far off a reflection in the water is still drawn. */
-const MIRRORED = 250;
+/**
+ * How far off something is before the mist has all of it, by how high its top
+ * stands over the eye. This is the mist in state.ts turned round: past this
+ * distance less than one part in two hundred of the thing is left.
+ */
+const lost = (over: number) => {
+  const k = THREE.MathUtils.smoothstep(over, 10, 62);
+  return 2.3 / THREE.MathUtils.lerp(HAZE, CLEAR, k);
+};
+
+/** A reflection lies low on the water, where the mist is thickest. */
+const MIRRORED = lost(0);
 
 /** One square of one piece of the world, and its reflection in the water. Neither is drawn while all of it is lost in the mist. */
 function Part({ part, mirror }: { part: ReturnType<typeof world>["parts"][number]; mirror: boolean }) {
@@ -312,11 +337,16 @@ function Part({ part, mirror }: { part: ReturnType<typeof world>["parts"][number
   useFrame(({ camera }) => {
     const ball = part.geometry.boundingSphere;
     if (!ref.current || !ball) return;
-    /* What stands tall shows above the mist from much further off, so it is kept. */
-    const tall = ball.center.y + ball.radius - camera.position.y > 60;
     const far = camera.position.distanceTo(ball.center) - ball.radius;
-    ref.current.visible = tall || far < SEEN;
-    if (under.current) under.current.visible = far < MIRRORED;
+    /* What stands tall shows above the mist from much further off, so it is kept longer. */
+    const reach = lost(ball.center.y + ball.radius - camera.position.y);
+    ref.current.visible = far < (part.glow ? Math.max(SEEN, reach) : reach);
+    /* Every square sits at the world's middle, so the renderer cannot tell near from far by itself. Near squares are drawn first, and what they cover is never shaded. */
+    ref.current.renderOrder = Math.max(0, far) * 1e-4;
+    if (under.current) {
+      under.current.visible = far < MIRRORED;
+      under.current.renderOrder = 1 + Math.max(0, far) * 1e-4;
+    }
   });
   return (
     <>
@@ -342,7 +372,7 @@ export function Places({ tall, mirror }: { tall: boolean; mirror: boolean }) {
       <Hoops tall={tall} />
       <Gate />
       <Train />
-      <Movers />
+      <Movers mirror={mirror} />
       <Robots />
     </>
   );
@@ -360,7 +390,7 @@ const smooth = (x: number, a: number, b: number) => THREE.MathUtils.smoothstep(x
  */
 export function Signs({ tall }: { tall: boolean }) {
   const planes = useMemo(() => boards(tall).planes, [tall]);
-  const blocks = world().blocks;
+  const blocks = useMemo(() => [...world().blocks, ...boards(tall).blocks], [tall]);
   const v = useMemo(
     () => ({
       pv: new THREE.Matrix4(),

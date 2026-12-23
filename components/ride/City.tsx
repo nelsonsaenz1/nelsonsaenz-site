@@ -17,7 +17,8 @@ export function City() {
   const geometry = city().geometry;
   return (
     <>
-      <mesh geometry={geometry} material={material} frustumCulled={false} />
+      {/* The city is the furthest thing, so it is drawn after the places and only where they leave a gap. */}
+      <mesh geometry={geometry} material={material} frustumCulled={false} renderOrder={0.5} />
       {/* The same city upside down under the water: its reflection. It is drawn after the real world. */}
       <mesh geometry={geometry} material={mirror} position-y={2 * WATER} scale-y={-1} renderOrder={1} frustumCulled={false} />
     </>
