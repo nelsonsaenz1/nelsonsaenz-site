@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import SystemMap from "@/components/SystemMap";
+import Diorama from "@/components/ride/Diorama";
 import { Contact, SiteHeader } from "@/components/Site";
 import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
@@ -40,6 +41,8 @@ export default function CinchPage() {
             { label: "cinchstyle.com", href: links.cinchSite },
           ]}
         />
+
+        <Diorama place="cinch" />
 
         <Section title="The app">
           <ul className="grid grid-cols-2 gap-5 md:grid-cols-4">

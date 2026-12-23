@@ -1,5 +1,7 @@
 # Plan: a ride through real places
 
+Status on December 22, 2026: built on the branch `claude/ride-places`. `docs/HANDOFF.md` says what was checked and what was left out. Later the same day the big-pixel look was dropped for full sharpness and far more detail, at Nelson's request. Where this plan says "pixel look", `DESIGN.md` now says otherwise and wins.
+
 Written 2026-12-22. Nothing in this plan is built yet. The site today is the checkpoint in commit `ce564d1`.
 
 ## The idea
@@ -134,4 +136,4 @@ Step 1 decides whether the sign approach holds on an iPhone. If it does not, the
 - three.js RollerCoaster example: `examples/jsm/misc/RollerCoaster.js` in the three.js repository (MIT)
 - Prices: https://www.meshy.ai/pricing , https://hyper3d.ai/pricing , https://www.spline.design/pricing
 
-Not verified by me: Reddit and X were not searched for reactions, triangle counts for the Kenney packs, the exact contents of Kenney's train kit, and Apple's brand rules as summarized here. I will read the rules themselves before the Cinch stop is built.
+Not verified by me: Reddit and X were not searched for reactions, triangle counts for the Kenney packs, and the exact contents of Kenney's train kit. Apple's marketing guidelines were read on December 22, 2026 before the Cinch stop was built: the badge may not be altered, angled or animated, drawn Apple devices are not allowed, and a plain device with no Apple details is.

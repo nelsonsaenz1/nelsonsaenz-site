@@ -205,30 +205,44 @@ body {
 }
 .ride-canvas { position: absolute; inset: 0; opacity: 0; transition: opacity 600ms steps(6); }
 .ride-canvas[data-ready="true"] { opacity: 1; }
-/* The picture is drawn small. Scaled up, each of its pixels stays a hard square. */
-.ride-canvas canvas { image-rendering: pixelated; }
 
-/* Logos along the rail are page elements, so they stay sharp while the world behind them is in big pixels. The scene sets each one's place and size. */
-.ride-stickers { position: absolute; inset: 0; z-index: 1; isolation: isolate; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 600ms steps(6); }
-.ride-stickers[data-ready="true"] { opacity: 1; }
-.sticker { position: absolute; left: 0; top: 0; width: 240px; height: 240px; margin: -120px 0 0 -120px; visibility: hidden; pointer-events: auto; }
-.sticker a { display: block; width: 100%; height: 100%; }
-.sticker-face {
-  position: relative; display: grid; place-items: center; width: 100%; height: 100%;
-  background: #f5f3ee center / cover no-repeat; border: 7px solid #0b0a1c; box-shadow: 14px 14px 0 0 rgb(8 7 24 / 0.5);
-  transition: scale 120ms steps(3), rotate 120ms steps(3), background-color 120ms linear;
+/* The signs are page elements. The scene lays each one on its board with one matrix, so its top left corner is the origin. Nothing here moves or changes a logo. */
+.ride-signs { position: absolute; inset: 0; z-index: 1; isolation: isolate; overflow: hidden; pointer-events: none; opacity: 0; transition: opacity 600ms steps(6); }
+.ride-signs[data-ready="true"] { opacity: 1; }
+.sign { position: absolute; left: 0; top: 0; transform-origin: 0 0; visibility: hidden; pointer-events: auto; color: #0b0a1c; }
+.sign, .sign a { display: flex; align-items: center; justify-content: center; gap: 28px; }
+.sign a { width: 100%; height: 100%; }
+.sign-art { flex: none; height: 100%; aspect-ratio: 1; background: center / contain no-repeat; }
+.sign-art[data-mark] { background: var(--ink); mask: var(--mark) center / contain no-repeat; }
+.sign-word { font-family: var(--font-pixel); font-weight: 500; font-size: 64px; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+.sign[data-kind="named"] .sign-art { height: 86%; }
+.sign[data-name="Banner"] .sign-art { width: 100%; aspect-ratio: auto; background-size: cover; }
+.sign[data-kind="named"] .sign-word { font-size: 58px; }
+/* Office Hours: a dark sign lit from inside. The mark keeps its own color and shape. The light is in the board and the lettering. */
+.sign[data-name="Office Hours"] { gap: 40px; color: #f4f1ff; background: radial-gradient(ellipse at 50% 50%, #1c2470 0%, #0b0a1c 78%); box-shadow: inset 0 0 0 5px #4d6dff, inset 0 0 0 9px #0b0a1c, inset 0 0 46px #4d6dff88; }
+.sign[data-name="Office Hours"] .sign-art { height: 64%; }
+.sign[data-name="Office Hours"] .sign-word { font-size: 84px; letter-spacing: 0.06em; text-shadow: 0 0 18px #7f97ff, 0 0 44px #4d6dffcc; }
+.sign[data-kind="word"] .sign-word { font-size: 78px; letter-spacing: 0.04em; }
+/* A service with no icon shows its name, small enough to fit its plate. */
+.sign[data-name][data-kind="word"]:not([data-name="Glacwell"]) .sign-word { line-height: 1.08; letter-spacing: 0; white-space: normal; text-align: center; }
+.sign[data-name="On the App Store"] .sign-word { font-size: 58px; line-height: 1; letter-spacing: 0.1em; white-space: nowrap; }
+.sign[data-kind="mark"] .sign-art { height: 82%; }
+.sign[data-kind="dial"] { gap: 44px; }
+.sign[data-kind="dial"] .sign-art { height: auto; width: 46%; aspect-ratio: 658 / 367; }
+.sign-dial { position: relative; flex: none; height: 84%; aspect-ratio: 1; display: grid; place-items: center; }
+.sign-dial svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+/* A mark is solid once its lamp is on, and faint until then. */
+.sign-dial rect { fill: #0a2633; opacity: clamp(0.16, calc(var(--lit, 0) - var(--i)), 1); }
+.sign-dial b { font-family: var(--font-pixel); font-weight: 500; font-size: 96px; line-height: 1; font-variant-numeric: tabular-nums; }
+.sign[data-kind="banner"] { gap: 28px; }
+.sign[data-kind="banner"] .sign-word { font-size: 48px; }
+.sign[data-kind="banner"] .sign-word[data-when] { padding: 8px 16px; color: #ecd193; background: #03203d; }
+/* Hovering a service's sign shows its name. */
+.sign[data-kind="mark"]:hover::after, .sign[data-kind="word"]:hover::after {
+  content: attr(data-name); position: absolute; left: 50%; top: 118%; translate: -50% 0; padding: 7px 12px; white-space: nowrap;
+  font-family: var(--font-pixel); font-size: 22px; text-transform: uppercase; color: var(--paper); background: var(--ink); border: 3px solid var(--paper);
 }
-.sticker[data-size="small"] .sticker-face { border-width: 14px; box-shadow: 20px 20px 0 0 rgb(8 7 24 / 0.5); }
-.sticker-face[data-art="mark"]::before { content: ""; position: absolute; inset: 15%; background: var(--mark-ink); mask: var(--mark) center / contain no-repeat; }
-.sticker-face[data-art="word"] { padding: 8%; font-family: var(--font-pixel); font-size: 40px; line-height: 1.05; text-transform: uppercase; text-align: center; color: #0b1f19; overflow-wrap: anywhere; }
-/* A logo lights up in its level's color when the marble passes it. */
-.sticker[data-lit] .sticker-face { background-color: var(--hue); }
-.sticker:hover .sticker-face { scale: 1.1; rotate: -4deg; }
-/* Hovering a service logo shows its name. */
-.sticker[data-size="small"]:hover::after {
-  content: attr(data-name); position: absolute; left: 50%; top: 112%; translate: -50% 0; padding: 14px 22px; white-space: nowrap;
-  font-family: var(--font-pixel); font-size: 44px; text-transform: uppercase; color: var(--paper); background: var(--ink); border: 6px solid var(--paper);
-}
+.sign[data-name="Glacwell"]:hover::after, .sign[data-name="GitHub"]:hover::after { content: none; }
 
 .ride-top { position: absolute; z-index: 10; inset: 0 0 auto 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1.1rem var(--gutter); }
 .ride-name { font-family: var(--font-pixel); font-weight: 500; font-size: 1.0625rem; text-transform: uppercase; letter-spacing: 0.02em; text-shadow: 2px 2px 0 var(--ink); }
@@ -240,6 +254,9 @@ body {
 .ride .btn-solid { background: var(--hue); border-color: var(--hue); color: var(--ink); }
 .ride .btn-solid:hover { background: var(--paper); border-color: var(--paper); }
 
+/* A builder's view, asked for with ?bare in the address: the picture alone. */
+.ride[data-bare] :is(.ride-card, .ride-top, .ride-rail) { display: none; }
+
 /* Each stop speaks from a dialog box: a solid panel in the level's darkest color, a light border, a hard shadow. */
 .ride-card { position: absolute; z-index: 10; left: var(--gutter); bottom: clamp(6rem, 14vh, 8.5rem); max-width: min(42rem, calc(100% - 2 * var(--gutter))); transition: opacity 200ms linear; }
 .ride-card-in {
@@ -248,6 +265,30 @@ body {
   animation: card-in 240ms steps(4) both;
 }
 @keyframes card-in { from { opacity: 0; translate: 0 12px; } }
+/* The card is a scoreboard: a strip across the top says which level this is, the big numbers stand in flap cells, and a table of smaller counts sits under them. */
+.board-top {
+  display: flex; align-items: center; justify-content: space-between; gap: 1.5rem;
+  margin: calc(-1 * clamp(1.1rem, 2.2vw, 1.75rem)) calc(-1 * clamp(1.1rem, 2.4vw, 2rem)) clamp(0.9rem, 1.8vw, 1.25rem);
+  padding: 0.5rem clamp(1.1rem, 2.4vw, 2rem); border-bottom: 2px solid var(--paper);
+  background: color-mix(in oklab, var(--tint) 36%, #000);
+  font-family: var(--font-pixel); font-size: 0.8125rem; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; color: var(--hue);
+}
+.board-pips { display: flex; gap: 0.3rem; }
+.board-pips i { display: block; width: 0.6rem; height: 0.6rem; border: 2px solid var(--hue); }
+.board-pips i[data-on="true"] { background: var(--hue); }
+.board-facts {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 0 clamp(1.25rem, 2.6vw, 2.25rem); min-width: min(29rem, 100%);
+  margin-top: clamp(0.9rem, 2.2vh, 1.35rem); border-top: 2px solid color-mix(in oklab, var(--paper) 28%, transparent);
+  font-family: var(--font-pixel); text-transform: uppercase;
+}
+.board-facts div {
+  display: flex; align-items: baseline; gap: 0.5rem; padding: 0.5rem 0 0.42rem;
+  border-bottom: 2px dotted color-mix(in oklab, var(--paper) 24%, transparent);
+  animation: fact-in 260ms steps(3) both; animation-delay: calc(var(--i) * 110ms + 380ms);
+}
+.board-facts dt { flex: 1; font-size: 0.8125rem; line-height: 1.2; letter-spacing: 0.04em; color: color-mix(in oklab, var(--paper) 82%, var(--glow)); }
+.board-facts dd { font-size: 1.1875rem; line-height: 1; font-variant-numeric: tabular-nums; color: var(--hue); white-space: nowrap; }
+@keyframes fact-in { from { opacity: 0; translate: -8px 0; } }
 .ride-head { display: flex; align-items: center; gap: 0.85rem; }
 .ride-logo { flex: none; display: block; height: 2.5rem; }
 .ride-logo[data-logo="cinch"] { width: 2.5rem; background: url(/cinch/icon.png) center / cover; }
@@ -260,7 +301,15 @@ body {
 .ride-stats { display: flex; flex-wrap: wrap; gap: 1rem clamp(1.75rem, 4vw, 3.5rem); margin-top: clamp(1rem, 2.6vh, 1.6rem); }
 .ride-stats li { display: flex; flex-direction: column; }
 /* The numbers read like a score. */
-.ride-num { font-family: var(--font-pixel); font-weight: 500; font-size: clamp(3rem, 7.4vw, 5.25rem); line-height: 0.95; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--hue); text-shadow: 0.055em 0.055em 0 color-mix(in oklab, var(--glow) 48%, #000); }
+.ride-num { display: flex; align-items: flex-end; font-family: var(--font-pixel); font-weight: 500; font-size: clamp(2.75rem, 6.4vw, 4.5rem); line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--hue); }
+.ride-num > span { display: flex; align-items: flex-end; }
+/* One digit to a cell, with the seam a flap display has across its middle. */
+.ride-num i {
+  display: block; min-width: 0.74em; margin-right: 0.07em; padding: 0.1em 0.05em 0.04em; font-style: normal; text-align: center;
+  background: linear-gradient(color-mix(in oklab, var(--tint) 46%, #000) calc(50% - 1px), var(--ink) calc(50% - 1px) calc(50% + 1px), color-mix(in oklab, var(--tint) 30%, #000) calc(50% + 1px));
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--hue) 24%, transparent), 3px 3px 0 0 color-mix(in oklab, var(--ink) 40%, #000);
+}
+.ride-num b { font-weight: 500; margin-left: 0.04em; }
 .ride-label { margin-top: 0.55rem; font-family: var(--font-pixel); font-size: 0.875rem; line-height: 1.3; letter-spacing: 0.04em; text-transform: uppercase; color: color-mix(in oklab, var(--paper) 86%, var(--glow)); }
 .ride-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 0.9rem; margin-top: clamp(1.2rem, 3vh, 1.9rem); }
 .ride-actions:empty { display: none; }
@@ -282,8 +331,18 @@ body {
 
 @media (max-width: 48rem) {
   .ride-card { bottom: 5.5rem; }
-  .ride-num { font-size: clamp(2.25rem, 11.5vw, 3.5rem); }
+  /* A short card on a phone, so it never reaches up to the marble: the two numbers share a row and so do the two buttons. */
+  .ride-stats { flex-wrap: nowrap; gap: 1.5rem; margin-top: 0.9rem; }
+  .ride-stats li { min-width: 0; }
+  .ride-actions { gap: 0.6rem; margin-top: 1.1rem; }
+  .ride-actions .btn { padding: 0 0.7rem; font-size: 0.8125rem; }
+  .ride-num { font-size: clamp(1.9rem, 9.4vw, 3rem); }
   .ride-label { font-size: 0.8125rem; }
+  .board-top { font-size: 0.75rem; padding-block: 0.4rem; }
+  .board-facts { gap: 0 0.9rem; margin-top: 0.8rem; }
+  .board-facts div { padding: 0.36rem 0 0.3rem; }
+  .board-facts dt { font-size: 0.6875rem; }
+  .board-facts dd { font-size: 0.9375rem; }
   .ride-dot { padding: 0 0.2rem; min-width: 1.1rem; }
   .ride-dot[aria-current="step"] > span { margin-left: 0.45rem; margin-right: 0.3rem; }
   .ride-play { min-width: 3.6rem; padding: 0 0.5rem; }
