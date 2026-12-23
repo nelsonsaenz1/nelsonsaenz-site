@@ -18,8 +18,8 @@ export function City() {
   return (
     <>
       <mesh geometry={geometry} material={material} frustumCulled={false} />
-      {/* The same city upside down under the water: its reflection. It is drawn after the water's color and before the water's depth, so it lies in the surface. */}
-      <mesh geometry={geometry} material={mirror} position-y={2 * WATER} scale-y={-1} renderOrder={-2} frustumCulled={false} />
+      {/* The same city upside down under the water: its reflection. It is drawn after the real world. */}
+      <mesh geometry={geometry} material={mirror} position-y={2 * WATER} scale-y={-1} renderOrder={1} frustumCulled={false} />
     </>
   );
 }
@@ -65,6 +65,9 @@ function paint(mirror: boolean) {
             #ifdef MIRROR
               if (vW.y > ${WATER.toFixed(1)}) discard;
               at.y = ${(2 * WATER).toFixed(1)} - vW.y;
+            #else
+              /* Nothing real is drawn under the water. */
+              if (vW.y < ${WATER.toFixed(1)}) discard;
             #endif
             vec3 n = normalize(vN);
             float up = step(0.6, n.y);

@@ -42,7 +42,7 @@ function Sky() {
   const ref = useRef<THREE.Mesh>(null);
   useFrame(({ camera }) => ref.current?.position.copy(camera.position));
   return (
-    <mesh ref={ref} scale={900} frustumCulled={false}>
+    <mesh ref={ref} scale={900} frustumCulled={false} renderOrder={-4}>
       <sphereGeometry args={[1, 48, 24]} />
       <shaderMaterial
         side={THREE.BackSide}
@@ -61,36 +61,29 @@ function Sky() {
 }
 
 /**
- * The water. It is drawn in two goes, so that reflections can lie in it. First
- * its color, before anything else and without marking how near it is. Then the
- * reflections are drawn under it (see `City.tsx`). Then the water is laid over
- * them again as depth alone, so the real foot of a pile or a tower stays hidden
- * under the surface.
+ * The water. It is drawn before everything but the sky, and does not mark how
+ * near it is, so reflections can lie in it: each one is the real thing again,
+ * upside down under the surface, drawn after the real world (see `Part` in
+ * `Places.tsx` and `City.tsx`). Nothing real is drawn below the surface.
  */
 function Water() {
-  const ref = useRef<THREE.Group>(null);
+  const ref = useRef<THREE.Mesh>(null);
   useFrame(({ camera }) => ref.current?.position.set(camera.position.x, WATER, camera.position.z));
   return (
-    <group ref={ref} rotation-x={-Math.PI / 2}>
-      <mesh frustumCulled={false} renderOrder={-3}>
-        <planeGeometry args={[3000, 3000]} />
-        <shaderMaterial
-          uniforms={sky}
-          depthWrite={false}
-          vertexShader={WORLD}
-          fragmentShader={`${SKY}${SEA}
-            varying vec3 vW;
-            void main() {
-              gl_FragColor = vec4(sea(vW, gl_FragCoord.xy), 1.0);
-              #include <colorspace_fragment>
-            }`}
-        />
-      </mesh>
-      <mesh frustumCulled={false} renderOrder={-1}>
-        <planeGeometry args={[3000, 3000]} />
-        <meshBasicMaterial colorWrite={false} />
-      </mesh>
-    </group>
+    <mesh ref={ref} rotation-x={-Math.PI / 2} frustumCulled={false} renderOrder={-3}>
+      <planeGeometry args={[3000, 3000]} />
+      <shaderMaterial
+        uniforms={sky}
+        depthWrite={false}
+        vertexShader={WORLD}
+        fragmentShader={`${SKY}${SEA}
+          varying vec3 vW;
+          void main() {
+            gl_FragColor = vec4(sea(vW, gl_FragCoord.xy), 1.0);
+            #include <colorspace_fragment>
+          }`}
+      />
+    </mesh>
   );
 }
 
@@ -175,13 +168,13 @@ function Rail({ mirror }: { mirror: boolean }) {
       {/* The rail's reflection in the water: the same shapes upside down under the surface. */}
       {mirror && (
         <group position-y={2 * WATER} scale-y={-1}>
-          <mesh geometry={left} renderOrder={-2}>{matUnder}</mesh>
-          <mesh geometry={right} renderOrder={-2}>{matUnder}</mesh>
-          <instancedMesh ref={tieUnder} args={[undefined, undefined, ties.length]} frustumCulled={false} renderOrder={-2}>
+          <mesh geometry={left} renderOrder={1}>{matUnder}</mesh>
+          <mesh geometry={right} renderOrder={1}>{matUnder}</mesh>
+          <instancedMesh ref={tieUnder} args={[undefined, undefined, ties.length]} frustumCulled={false} renderOrder={1}>
             <boxGeometry args={[0.84, 0.08, 0.14]} />
             {frameUnder}
           </instancedMesh>
-          <instancedMesh ref={postUnder} args={[undefined, undefined, posts.length]} frustumCulled={false} renderOrder={-2}>
+          <instancedMesh ref={postUnder} args={[undefined, undefined, posts.length]} frustumCulled={false} renderOrder={1}>
             <boxGeometry args={[0.14, 1, 0.14]} />
             {frameUnder}
           </instancedMesh>

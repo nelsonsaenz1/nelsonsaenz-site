@@ -149,9 +149,8 @@ const finish = (mirror: boolean) =>
        vec3 P = cameraPosition + ray * ((cameraPosition.y - ${WATER.toFixed(1)}) / max(cameraPosition.y - vFar.y, 0.001));
        gl_FragColor.rgb = mix(linearToOutputTexel(vec4(sea(P, gl_FragCoord.xy), 1.0)).rgb, gl_FragColor.rgb, mirrored(P, at.y - ${WATER.toFixed(1)}));`
     : "gl_FragColor.rgb = fade(gl_FragColor.rgb, vFar, gl_FragCoord.xy);";
-/** The first step, for a reflection only: what stood under the water would stand above it, so it is left out. */
-const dip = (mirror: boolean) => (mirror ? `#include <clipping_planes_fragment>
-if (vFar.y > ${WATER.toFixed(1)}) discard;` : "#include <clipping_planes_fragment>");
+/** The first step: nothing is drawn under the water, where the reflections lie. In a reflection it is the other way up: what stood under the water would stand above it, so that is left out. */
+const dip = (mirror: boolean) => `#include <clipping_planes_fragment>\nif (vFar.y ${mirror ? ">" : "<"} ${WATER.toFixed(1)}) discard;`;
 
 /**
  * Makes one of three.js's own materials fade into the sky with distance, in place

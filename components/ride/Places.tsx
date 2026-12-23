@@ -211,9 +211,14 @@ function Gate() {
 }
 
 /** A train crosses the Manhattan Bridge, and then the bridge is empty for a while. */
+/* If the street the train belongs to could not be built, there is no train. */
 function Train() {
+  return world().train ? <TrainOn /> : null;
+}
+
+function TrainOn() {
   const ref = useRef<THREE.Group>(null);
-  const t = world().train;
+  const t = world().train!;
   useFrame(({ clock }) => {
     const g = ref.current;
     if (!g) return;
@@ -259,11 +264,16 @@ function Movers() {
 }
 
 /** Glacwell's three robots. They take turns, five seconds each: one looks out from the roof, one climbs to the sign, one carries a crate. */
+/* If the shop the robots belong to could not be built, there are no robots. */
 function Robots() {
+  return world().robots ? <RobotsOn /> : null;
+}
+
+function RobotsOn() {
   const scout = useRef<THREE.Mesh>(null);
   const climber = useRef<THREE.Mesh>(null);
   const carrier = useRef<THREE.Mesh>(null);
-  const r = world().robots;
+  const r = world().robots!;
   const q = useMemo(() => new THREE.Quaternion(), []);
   useFrame(({ clock }) => {
     const t = clock.elapsedTime % 15;
@@ -311,8 +321,8 @@ function Part({ part, mirror }: { part: ReturnType<typeof world>["parts"][number
   return (
     <>
       <mesh ref={ref} geometry={part.geometry} material={part.glow ? BRIGHT : LIT} castShadow={!part.glow} receiveShadow={!part.glow} />
-      {/* The reflection is the same mesh upside down under the water, drawn between the water's color and the water's depth. See Water in Scene.tsx. */}
-      {mirror && <mesh ref={under} geometry={part.geometry} material={part.glow ? BRIGHT_UNDER : LIT_UNDER} position-y={2 * WATER} scale-y={-1} renderOrder={-2} />}
+      {/* The reflection is the same mesh upside down under the water, drawn after the real world so what a deck covers costs nothing. See Water in Scene.tsx. */}
+      {mirror && <mesh ref={under} geometry={part.geometry} material={part.glow ? BRIGHT_UNDER : LIT_UNDER} position-y={2 * WATER} scale-y={-1} renderOrder={1} />}
     </>
   );
 }

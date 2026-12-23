@@ -88,8 +88,8 @@ function build() {
   place("start", start);
   place("cinch", (s) => cinch(s.solid, s.glow, s.screens, s.planes));
   place("metaortho", (s) => metaortho(s.solid, s.lamps));
-  const train = place("dumbo", (s) => dumbo(s.solid, s.glow, s.planes))!;
-  const robots = place("glacwell", (s) => glacwell(s.solid, s.glow, s.planes))!;
+  const train = place("dumbo", (s) => dumbo(s.solid, s.glow, s.planes));
+  const robots = place("glacwell", (s) => glacwell(s.solid, s.glow, s.planes));
   place("wired", wired);
   place("kingco", (s) => kingCompany(s.solid, s.planes));
   place("pier", (s) => pier(s.solid, s.glow));
