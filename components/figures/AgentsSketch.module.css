@@ -1,0 +1,51 @@
+/* Fig 1 on /agents. Everything here is scoped to the figure. */
+.frame { display: grid; background: var(--panel); border: 2px solid var(--line-strong); box-shadow: 6px 6px 0 0 var(--drop); }
+.head, .foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 0.85rem 1.1rem; }
+.head { border-bottom: 2px solid var(--line); }
+.foot { border-top: 2px solid var(--line); }
+.tag, .title, .keys, .laneName, .name, .edge { font-family: var(--font-pixel); font-weight: 500; letter-spacing: 0.03em; text-transform: uppercase; }
+.tag { font-size: 0.875rem; color: var(--bg); background: var(--accent); padding: 0.15rem 0.55rem; }
+.title { font-size: clamp(1rem, 1.6vw, 1.25rem); line-height: 1.15; }
+.caption { font-size: 0.9375rem; color: var(--mute); }
+
+.sheet { padding: clamp(0.4rem, 1.4vw, 1rem); background: var(--bg); }
+.svg { display: block; width: 100%; height: auto; }
+.svg[data-view="tall"] { display: none; }
+.svg path { fill: none; stroke: var(--text); stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.svg path[data-kind="lane"] { stroke: var(--line-strong); stroke-width: 1.2; }
+.svg path[data-kind="group"] { stroke: var(--mute); }
+.svg path[data-kind="part"] { stroke: var(--mute); stroke-width: 1.2; }
+.svg path[data-kind="person"] { stroke: var(--accent); stroke-width: 2; }
+.svg path[data-kind="arrow"] { stroke: var(--accent); stroke-width: 1.8; }
+.svg path[data-role="hatch"] { stroke: var(--brand); stroke-width: 1; opacity: 0.8; }
+.svg path[data-role="hatch"][data-kind="person"] { stroke: var(--accent); opacity: 0.3; }
+
+.laneName { fill: var(--mute); font-size: 14px; }
+.name { fill: var(--text); font-size: 14px; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+.name[data-small="true"] { font-size: 11.5px; }
+.sub { fill: var(--mute); font-size: 11px; }
+.edge { fill: var(--accent); font-size: 11px; paint-order: stroke; stroke: var(--bg); stroke-width: 5px; stroke-linejoin: round; }
+
+.keys { display: flex; flex-wrap: wrap; gap: 0.5rem 1.4rem; font-size: 0.75rem; color: var(--mute); }
+.keys li { display: flex; align-items: center; gap: 0.5rem; }
+.keys li::before { content: ""; width: 1.4rem; height: 0.9rem; border: 2px solid var(--text); }
+.keys li[data-key="agent"]::before { background: repeating-linear-gradient(-45deg, var(--brand) 0 2px, transparent 2px 6px); }
+.keys li[data-key="person"]::before { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 25%, transparent); }
+
+/* Drawn in on scroll. Without script nothing is ever hidden. */
+.frame[data-draw] .svg path[data-role="line"] { stroke-dasharray: 1; stroke-dashoffset: 1; }
+.frame[data-draw] .svg path[data-role="hatch"], .frame[data-draw] .words { opacity: 0; }
+.frame[data-draw="go"] .svg path[data-role="line"] { animation: sketch-line 520ms ease-out forwards; animation-delay: calc(var(--i) * 22ms); }
+.frame[data-draw="go"] .svg path[data-role="hatch"] { animation: sketch-fill 300ms steps(3) forwards; animation-delay: calc(var(--i) * 22ms + 200ms); }
+.frame[data-draw="go"] .svg path[data-role="hatch"][data-kind="person"] { animation-name: sketch-fill-soft; }
+.frame[data-draw="go"] .words { animation: sketch-words 400ms steps(4) 500ms forwards; }
+@keyframes sketch-line { to { stroke-dashoffset: 0; } }
+@keyframes sketch-fill { to { opacity: 0.8; } }
+@keyframes sketch-fill-soft { to { opacity: 0.3; } }
+@keyframes sketch-words { to { opacity: 1; } }
+
+@media (max-width: 44rem) {
+  .svg[data-view="wide"] { display: none; }
+  .svg[data-view="tall"] { display: block; }
+  .head, .foot { padding: 0.7rem 0.8rem; }
+}

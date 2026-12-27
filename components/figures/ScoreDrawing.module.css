@@ -1,0 +1,71 @@
+/* Fig 1 on /metaortho. Everything here is scoped to the figure. */
+.frame {
+  /* One meaning per hue. Ink is structure, the accent is a measured value, the brand blue is a weight. */
+  --ink: var(--text);
+  --val: var(--accent);
+  --wt: var(--brand);
+  display: grid;
+  background: var(--panel);
+  border: 2px solid var(--line-strong);
+  box-shadow: 6px 6px 0 0 var(--drop);
+}
+.head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; padding: 0.85rem 1.1rem; border-bottom: 2px solid var(--line); }
+.tag, .title, .stages, .reads dt, .reads dd, .cap, .name, .weight, .scale, .big { font-family: var(--font-pixel); font-weight: 500; letter-spacing: 0.03em; text-transform: uppercase; }
+.tag { font-size: 0.875rem; color: var(--bg); background: var(--accent); padding: 0.15rem 0.55rem; }
+.title { font-size: clamp(1rem, 1.6vw, 1.25rem); line-height: 1.15; }
+
+.sheet { padding: clamp(0.5rem, 1.6vw, 1.25rem); background: var(--bg); cursor: ew-resize; touch-action: pan-y; user-select: none; }
+.svg { display: block; width: 100%; height: auto; max-height: 80vh; margin-inline: auto; overflow: visible; }
+
+/* Housing is ghosted: almost no fill, a dashed edge. */
+.housing { fill: color-mix(in srgb, var(--ink) 4%, transparent); stroke: var(--dim); stroke-width: 1; stroke-dasharray: 4 4; vector-effect: non-scaling-stroke; }
+.cap { fill: var(--dim); font-size: 11px; }
+.name { fill: var(--ink); font-size: 12px; }
+.weight { fill: var(--wt); font-size: 10px; }
+.scale { fill: var(--dim); font-size: 11px; }
+.big { fill: var(--val); font-size: 54px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
+.ink, .leader, .track, .needle { fill: none; stroke: var(--ink); stroke-width: 1.25; }
+.track { stroke: var(--line-strong); }
+.leader { stroke-width: 1; opacity: 0.75; }
+.value { fill: none; stroke: var(--val); stroke-width: 2; }
+.tick { fill: var(--val); }
+.bar { fill: var(--val); }
+.pipe { fill: none; stroke: var(--wt); stroke-linejoin: miter; }
+.dialGhost { fill: none; stroke: var(--dim); stroke-width: 1; stroke-dasharray: 4 4; }
+.dialValue { fill: none; stroke: var(--val); stroke-width: 10; }
+.needle { stroke-width: 3; }
+.hub { fill: var(--ink); }
+.sum { fill: none; stroke: var(--ink); stroke-width: 4; }
+
+.reads { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: 2px solid var(--line); }
+.reads > div { padding: 0.8rem 1.1rem 0.9rem; border-left: 2px solid var(--line); }
+.reads > div:first-child { border-left: 0; }
+.reads dt { font-size: 0.75rem; line-height: 1.25; color: var(--dim); }
+.reads dd { margin-top: 0.35rem; font-size: clamp(1.25rem, 2.4vw, 1.875rem); line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; white-space: pre; color: var(--ink); }
+.reads > div[data-main="true"] dd { color: var(--val); text-shadow: 0.06em 0.06em 0 var(--drop); }
+
+.foot { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.5rem; padding: 1rem 1.1rem 1.1rem; border-top: 2px solid var(--line); }
+.buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; }
+.buttons button:disabled { opacity: 0.45; cursor: default; }
+.scrub { flex: 1 1 18rem; min-width: 0; }
+.range { display: block; width: 100%; height: 2.25rem; margin: 0; background: transparent; appearance: none; -webkit-appearance: none; cursor: ew-resize; }
+.range::-webkit-slider-runnable-track { height: 0.5rem; border: 2px solid var(--ink); background: linear-gradient(to right, var(--val) var(--at), var(--bg) var(--at)); }
+.range::-moz-range-track { height: 0.25rem; border: 2px solid var(--ink); background: linear-gradient(to right, var(--val) var(--at), var(--bg) var(--at)); }
+.range::-webkit-slider-thumb { -webkit-appearance: none; width: 1rem; height: 1.6rem; margin-top: -0.7rem; border: 2px solid var(--bg); border-radius: 0; background: var(--ink); box-shadow: 3px 3px 0 0 var(--drop); }
+.range::-moz-range-thumb { width: 0.8rem; height: 1.4rem; border: 2px solid var(--bg); border-radius: 0; background: var(--ink); box-shadow: 3px 3px 0 0 var(--drop); }
+.range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.stages { display: flex; margin-top: 0.15rem; font-size: 0.75rem; color: var(--dim); }
+.stages li { flex-basis: 0; min-width: 0; padding-top: 0.3rem; border-top: 2px solid var(--line); white-space: nowrap; }
+.stages li[data-on="true"] { color: var(--ink); border-top-color: var(--val); }
+.caption { padding: 0 1.1rem 1rem; font-size: 0.9375rem; line-height: 1.4; color: var(--mute); max-width: 70ch; }
+
+@media (max-width: 44rem) {
+  .reads { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .reads > div:nth-child(odd) { border-left: 0; }
+  .reads > div:nth-child(n + 3) { border-top: 2px solid var(--line); }
+  .reads > div { padding: 0.7rem 0.8rem; }
+  .head, .foot { padding: 0.7rem 0.8rem; }
+  .caption { padding: 0 0.8rem 0.9rem; }
+  .name { font-size: 11px; }
+  .big { font-size: 40px; }
+}

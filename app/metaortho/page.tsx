@@ -3,6 +3,7 @@ import { Contact, SiteHeader } from "@/components/Site";
 import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
 import { pageMeta } from "@/lib/meta";
+import ScoreDrawing from "@/components/figures/ScoreDrawing";
 
 export const metadata = pageMeta({
   title: "MetaOrtho",
@@ -48,7 +49,7 @@ export default function MetaOrthoPage() {
             />
           }
         />
-        {/* FIGURE */}
+        <ScoreDrawing />
 
         <Section title="From an answer to a consult request">
           <ol className="pipe">

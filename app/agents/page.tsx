@@ -3,6 +3,7 @@ import { Contact, SiteHeader } from "@/components/Site";
 import { Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
 import { pageMeta } from "@/lib/meta";
+import AgentsSketch from "@/components/figures/AgentsSketch";
 
 export const metadata = pageMeta({
   title: "Agent systems",
@@ -36,7 +37,7 @@ export default function AgentsPage() {
             </>
           }
         />
-        {/* FIGURE */}
+        <AgentsSketch />
 
         <Section title="Mastermind" intro="Four agents on a Mac Mini, running around the clock. They report to me on Discord.">
           <Crew />

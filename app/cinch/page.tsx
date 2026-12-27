@@ -4,6 +4,7 @@ import { Contact, SiteHeader } from "@/components/Site";
 import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
 import { pageMeta } from "@/lib/meta";
+import CinchExploded from "@/components/figures/CinchExploded";
 
 export const metadata = pageMeta({
   title: "Cinch",
@@ -49,7 +50,7 @@ export default function CinchPage() {
             </ul>
           }
         />
-        {/* FIGURE */}
+        <CinchExploded />
 
         <Section title="Follow a request">
           <SystemMap />
