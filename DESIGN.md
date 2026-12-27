@@ -95,7 +95,8 @@ Small things that move, each with one job. None of them adds a control.
 - **More** (`More`): the long reasoning, closed until someone opens it. Prose goes here, not on the page.
 - **System map** (`components/SystemMap.tsx`, on `/cinch`): every step must match what the code does.
 - **Text version** (`/text`, `components/Plain.tsx`): one line per project, the integrations by name, experience, resume and contact. Shown when WebGL is missing or reduced motion is on. It stays short: the depth is on the detail pages.
-- **Share cards and icon:** `public/og*.png` are 1200x630 screenshots of the pages themselves. The icon (`lib/mark.tsx`) is the initials on a pixel grid in the start level's gold on indigo.
+- **Trailer:** `public/trailer.mp4` is the ride as one 28 second shot with no cuts, filmed from the real scene by `scripts/trailer.mjs` (the beat sheet is at the top of that file). It is the one picture on `/text` and the video in link previews. `trailer-loop.mp4` is a short cut of it and `trailer-poster.jpg` its still.
+- **Share cards and icon:** `public/og*.png` are 1200x630 screenshots of the pages themselves. The home card is the Dumbo street (`node scripts/trailer.mjs --og public/og.png`). The icon (`lib/mark.tsx`) is the initials on a pixel grid in the start level's gold on indigo.
 
 ## Rules
 - Clean first, retro second. No scanlines, no noise, no fake CRT curve, no joke copy. The game look comes from pixels, bands, type and solid shadows only.

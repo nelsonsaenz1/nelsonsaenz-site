@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import localFont from "next/font/local";
 import { links } from "@/lib/content";
+import { trailer } from "@/lib/meta";
 import "./globals.css";
 
 /* Served from the repo (latin subsets, SIL Open Font License) so the build never depends on Google Fonts. */
@@ -15,7 +16,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(links.site),
   title: { default: title, template: "%s · Nelson Saenz" },
   description,
-  openGraph: { title, description, type: "website", url: "/", siteName: "Nelson Saenz", images: [{ url: "/og.png", width: 1200, height: 630, alt: "Nelson Saenz. I build production systems end to end." }] },
+  openGraph: { title, description, type: "website", url: "/", siteName: "Nelson Saenz", images: [{ url: "/og.png", width: 1200, height: 630, alt: "Nelson Saenz. A marble on a rail through a Brooklyn street, drawn in big pixels." }], videos: [trailer] },
   twitter: { card: "summary_large_image", title, description, images: ["/og.png"] },
   alternates: { canonical: "/" },
 };

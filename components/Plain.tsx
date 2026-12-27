@@ -39,6 +39,12 @@ export default function Plain({ stage }: { stage: JobStage }) {
               View GitHub
             </A>
           </p>
+          {/* The one picture on this page: the ride as a 28 second film. It never plays by itself, so reduced motion is respected. */}
+          <figure className="shot mt-12 max-w-[60rem]">
+            <video controls muted playsInline preload="none" poster="/trailer-poster.jpg" width={1280} height={720} aria-label="The ride in 28 seconds: a marble rolls past all eight stops. No sound.">
+              <source src="/trailer.mp4" type="video/mp4" />
+            </video>
+          </figure>
         </section>
 
         <section id="projects" className="rule">
