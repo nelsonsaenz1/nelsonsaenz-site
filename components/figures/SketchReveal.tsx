@@ -18,7 +18,7 @@ export default function SketchReveal({ target }: { target: string }) {
         el.dataset.draw = "go";
         io.disconnect();
       },
-      { threshold: 0.12 },
+      { rootMargin: "0px 0px -28% 0px" },
     );
     io.observe(el);
     return () => io.disconnect();
