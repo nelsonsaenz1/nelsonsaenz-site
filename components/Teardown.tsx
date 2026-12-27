@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 import { A } from "@/components/Link";
+import { integrations } from "@/lib/content";
+import { color, serviceLogos } from "@/lib/logos";
 
 type LinkItem = { label: string; href: string };
 
@@ -29,6 +31,7 @@ export function Hero({ title, lead, figures, links, logo }: { title: string; lea
       <p className="mt-[clamp(2rem,4vw,3rem)] flex flex-wrap gap-3">
         {links.map((l, i) => (
           <A key={l.href} href={l.href} className={i === 0 ? "btn btn-solid" : "btn"}>
+            {/apps\.apple\.com/.test(l.href) && <span className="btn-ico" data-ico="appstore" aria-hidden />}
             {l.label}
           </A>
         ))}
@@ -49,7 +52,7 @@ export function More({ label, children }: { label: string; children: ReactNode }
   );
 }
 
-export function Section({ title, intro, logo, children }: { title: string; intro?: string; logo?: "officehours"; children: ReactNode }) {
+export function Section({ title, intro, logo, children }: { title: string; intro?: string; logo?: "officehours" | "glacwell"; children: ReactNode }) {
   return (
     <section className="rule">
       <div className="wrap py-[clamp(2.5rem,5vw,4rem)]">
@@ -106,5 +109,19 @@ export function NextSystem({ href, name, line }: { href: string; name: string; l
         </A>
       </div>
     </section>
+  );
+}
+
+/** The outside services wired into one product, as a row of their own logos. Each tile names its service to a screen reader and on hover. */
+export function Wired({ where }: { where: string }) {
+  const mine = integrations.flatMap(([name, , at], i) => (at.includes(where) || at === "All" ? serviceLogos[i]![0].map((file, k) => ({ name: name.split(", ")[k] ?? name, file })) : []));
+  return (
+    <ul className="wired" aria-label="Outside services wired in">
+      {mine.map((m) => (
+        <li key={m.name + m.file} className="logo-tile" title={m.name} style={{ backgroundImage: `url(${color(m.file)})` }}>
+          <span className="sr-only">{m.name}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

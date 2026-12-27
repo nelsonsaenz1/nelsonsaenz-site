@@ -222,11 +222,19 @@ body {
 .sign[data-name="Office Hours"] { gap: 40px; color: #f4f1ff; background: radial-gradient(ellipse at 50% 50%, #1c2470 0%, #0b0a1c 78%); box-shadow: inset 0 0 0 5px #4d6dff, inset 0 0 0 9px #0b0a1c, inset 0 0 46px #4d6dff88; }
 .sign[data-name="Office Hours"] .sign-art { height: 64%; }
 .sign[data-name="Office Hours"] .sign-word { font-size: 84px; letter-spacing: 0.06em; text-shadow: 0 0 18px #7f97ff, 0 0 44px #4d6dffcc; }
-.sign[data-kind="word"] .sign-word { font-size: 78px; letter-spacing: 0.04em; }
 /* A service with no icon shows its name, small enough to fit its plate. */
-.sign[data-name][data-kind="word"]:not([data-name="Glacwell"]) .sign-word { line-height: 1.08; letter-spacing: 0; white-space: normal; text-align: center; }
 .sign[data-name="On the App Store"] .sign-word { font-size: 58px; line-height: 1; letter-spacing: 0.1em; white-space: nowrap; }
-.sign[data-kind="mark"] .sign-art { height: 82%; }
+.sign[data-name="On the App Store"] { gap: 22px; }
+.sign[data-name="On the App Store"] .sign-art { height: 92%; }
+/* A logo in its owner's colors. Several share the plate two up and one under. A line of small type under it says which, where two plates carry the same mark. */
+.sign[data-kind="logo"] { flex-direction: column; gap: 5px; }
+.sign-logos { display: flex; align-items: center; justify-content: center; gap: 6%; width: 76%; height: 76%; }
+.sign-logos .sign-art { flex: 1 1 0; min-width: 0; height: 100%; aspect-ratio: auto; }
+.sign-logos:has(> :nth-child(3)) { flex-wrap: wrap; align-content: center; gap: 8% 10%; width: 84%; height: 84%; }
+.sign-logos:has(> :nth-child(3)) .sign-art { flex: 0 0 42%; height: 42%; }
+.sign[data-kind="logo"] .sign-logos:not(:only-child) { height: 54%; }
+.sign[data-kind="logo"] .sign-word { font-size: 10px; line-height: 1.15; letter-spacing: 0.02em; white-space: normal; text-align: center; max-width: 92%; }
+.sign[data-name="Glacwell"] .sign-logos { width: 93%; height: 84%; }
 .sign[data-kind="dial"] { gap: 44px; }
 .sign[data-kind="dial"] .sign-art { height: auto; width: 46%; aspect-ratio: 658 / 367; }
 .sign-dial { position: relative; flex: none; height: 84%; aspect-ratio: 1; display: grid; place-items: center; }
@@ -235,10 +243,11 @@ body {
 .sign-dial rect { fill: #0a2633; opacity: clamp(0.16, calc(var(--lit, 0) - var(--i)), 1); }
 .sign-dial b { font-family: var(--font-pixel); font-weight: 500; font-size: 96px; line-height: 1; font-variant-numeric: tabular-nums; }
 .sign[data-kind="banner"] { gap: 28px; }
-.sign[data-kind="banner"] .sign-word { font-size: 48px; }
+.sign[data-kind="banner"] .sign-art { height: 84%; aspect-ratio: 2512 / 746; }
+.sign[data-kind="banner"] .sign-word { font-size: 40px; }
 .sign[data-kind="banner"] .sign-word[data-when] { padding: 8px 16px; color: #ecd193; background: #03203d; }
 /* Hovering a service's sign shows its name. */
-.sign[data-kind="mark"]:hover::after, .sign[data-kind="word"]:hover::after {
+.sign[data-kind="logo"]:hover::after {
   content: attr(data-name); position: absolute; left: 50%; top: 118%; translate: -50% 0; padding: 7px 12px; white-space: nowrap;
   font-family: var(--font-pixel); font-size: 22px; text-transform: uppercase; color: var(--paper); background: var(--ink); border: 3px solid var(--paper);
 }
@@ -292,7 +301,17 @@ body {
 .ride-head { display: flex; align-items: center; gap: 0.85rem; }
 .ride-logo { flex: none; display: block; height: 2.5rem; }
 .ride-logo[data-logo="cinch"] { width: 2.5rem; background: url(/cinch/icon.png) center / cover; }
-.ride-logo[data-logo="metaortho"] { width: 4.1rem; height: 2.3rem; background: var(--paper); mask: url(/logos/metaortho.svg) center / contain no-repeat; }
+.ride-logo[data-logo="metaortho"] { width: 4.3rem; background: #f5f3ee url(/logos/metaortho-navy.svg) center / 78% auto no-repeat; }
+.ride-logo[data-logo="glacwell"] { width: 2.5rem; background: #f5f3ee url(/logos/glacwell-mark.svg) center / auto 76% no-repeat; }
+.ride-logo[data-logo="kc"] { width: 2.5rem; background: #f5f3ee url(/logos/kingcompany-mark.png) center / 80% auto no-repeat; }
+/* A row of the services' own logos, each on a pale tile so a dark mark shows on a dark card. */
+.board-marks { display: flex; flex-wrap: wrap; gap: 0.3rem; margin-top: 1.1rem; }
+.board-marks li { flex: none; width: 1.6rem; height: 1.6rem; background: #f5f3ee center / 68% 68% no-repeat; }
+/* A logo inside a button. GitHub's mark is drawn in the button's own ink, since GitHub draws it in black or in white. */
+.btn-ico { flex: none; width: 1.15em; height: 1.15em; background: center / contain no-repeat; }
+.btn-ico[data-ico="appstore"] { background-image: url(/logos/color/appstore.svg); }
+.btn-ico[data-ico="linkedin"] { background-image: url(/logos/color/linkedin.svg); }
+.btn-ico[data-ico="github"] { background: currentColor; mask: url(/logos/color/github.svg) center / contain no-repeat; }
 .ride-logo[data-logo="officehours"], .sec-logo[data-logo="officehours"] { flex: none; display: block; width: 2.5rem; height: 2.5rem; background: #f5f3ee url(/logos/officehours.svg) center / auto 80% no-repeat; }
 .ride-title { font-size: clamp(1.5rem, 2.4vw, 2.125rem); line-height: 1.08; letter-spacing: 0; }
 .ride[data-stop="intro"] .ride-title, .ride[data-stop="end"] .ride-title { font-size: clamp(2.25rem, 5.4vw, 4.25rem); line-height: 1.02; text-shadow: 0.06em 0.06em 0 color-mix(in oklab, var(--glow) 55%, #000); }
@@ -319,7 +338,10 @@ body {
 .ride-rail { position: absolute; z-index: 10; left: var(--gutter); right: var(--gutter); bottom: calc(1.4rem + env(safe-area-inset-bottom)); display: flex; align-items: center; gap: 1rem; }
 .ride-rail ol { display: flex; align-items: center; }
 .ride-rail li { flex: none; }
-.ride-name, .ride-link { white-space: nowrap; }
+/* The sun, lit windows and the rail all pass behind these words, so each sits on a solid plate. */
+.ride-name, .ride-link { white-space: nowrap; padding: 0.2rem 0.45rem; background: var(--ink); text-shadow: none; }
+.ride-name { margin-left: -0.45rem; }
+.ride-dot[aria-current="step"] > span { padding: 0.15rem 0.4rem; background: var(--ink); text-shadow: none; }
 .ride-play { min-height: 2.25rem; min-width: 4.6rem; padding: 0 0.8rem; background: var(--ink); border: 2px solid var(--paper); font-family: var(--font-pixel); font-size: 0.8125rem; letter-spacing: 0.04em; text-transform: uppercase; }
 .ride-play:hover { background: var(--paper); color: var(--ink); }
 .ride-dot { display: flex; align-items: center; min-width: 1.6rem; height: 2.75rem; padding: 0 0.45rem; }
@@ -331,6 +353,7 @@ body {
 
 @media (max-width: 48rem) {
   .ride-card { bottom: 5.5rem; }
+  .board-marks { display: none; }
   /* A short card on a phone, so it never reaches up to the marble: the two numbers share a row and so do the two buttons. */
   .ride-stats { flex-wrap: nowrap; gap: 1.5rem; margin-top: 0.9rem; }
   .ride-stats li { min-width: 0; }
@@ -350,11 +373,13 @@ body {
   .ride-name { font-size: 0.875rem; }
   .ride-top nav { column-gap: 0.75rem; }
   .ride-link { font-size: 0.875rem; }
-  /* On a narrow screen the sun and the rail pass right behind these words, so each gets a solid plate. */
-  .ride-name, .ride-link { padding: 0.2rem 0.4rem; background: var(--ink); text-shadow: none; }
-  .ride-name { margin-left: -0.4rem; }
-  .ride-dot[aria-current="step"] > span { padding: 0.15rem 0.4rem; background: var(--ink); text-shadow: none; }
 }
+
+/* A logo in its owner's colors on a pale tile, so a dark mark shows on a dark page. */
+.wired { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.wired .logo-tile { width: 2.75rem; height: 2.75rem; box-shadow: 4px 4px 0 0 var(--drop); }
+.sec-logo[data-logo="glacwell"] { flex: none; display: block; width: 2.5rem; height: 2.5rem; background: #f5f3ee url(/logos/glacwell-mark.svg) center / auto 76% no-repeat; }
+.logo-tile { flex: none; display: inline-block; width: 1.75rem; height: 1.75rem; background: #f5f3ee center / 72% 72% no-repeat; }
 
 /* ---------- Detail pages: numbers first ---------- */
 
@@ -362,7 +387,7 @@ body {
 .dusk::before { content: ""; display: block; height: 2rem; background: linear-gradient(to bottom, var(--brand) 0 25%, color-mix(in oklab, var(--brand) 66%, var(--bg)) 25% 50%, color-mix(in oklab, var(--brand) 36%, var(--bg)) 50% 75%, color-mix(in oklab, var(--brand) 14%, var(--bg)) 75% 100%); }
 .hero-logo { display: block; margin-bottom: 1.5rem; }
 .hero-logo[data-logo="cinch"] { width: 4.5rem; height: 4.5rem; background: url(/cinch/icon.png) center / cover; box-shadow: 5px 5px 0 0 var(--drop); }
-.hero-logo[data-logo="metaortho"] { width: 8rem; height: 4.5rem; background: var(--text); mask: url(/logos/metaortho.svg) left center / contain no-repeat; }
+.hero-logo[data-logo="metaortho"] { width: 8rem; height: 4.5rem; background: #f5f3ee url(/logos/metaortho-navy.svg) center / 76% auto no-repeat; box-shadow: 5px 5px 0 0 var(--drop); }
 .figs { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr)); gap: clamp(2rem, 4vw, 3.25rem) clamp(1.5rem, 3vw, 3rem); }
 .fig-num { display: block; font-family: var(--font-pixel); font-size: clamp(2.25rem, 4.2vw, 3.5rem); font-weight: 500; line-height: 1; letter-spacing: 0; font-variant-numeric: tabular-nums; color: var(--accent); text-shadow: 0.055em 0.055em 0 var(--drop); }
 /* The three that lead a page sit as wide as their own digits, so a long one never squeezes a short one. */

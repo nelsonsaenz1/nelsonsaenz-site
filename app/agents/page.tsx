@@ -45,7 +45,7 @@ export default function AgentsPage() {
           <p className="mute t-small mt-4">A demonstration of the handoff. It is where I test agent designs before they go into a product.</p>
         </Section>
 
-        <Section title="A store run by agents" intro="Glacwell. Agents do the work, and one person oversees them.">
+        <Section title="A store run by agents" logo="glacwell" intro="Glacwell. Agents do the work, and one person oversees them.">
           <div className="grid gap-3 md:grid-cols-4">
             {store.map((job) => (
               <div key={job} className="node !min-h-0 !p-4">

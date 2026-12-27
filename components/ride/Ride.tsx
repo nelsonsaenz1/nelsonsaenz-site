@@ -17,14 +17,23 @@ const RAIL: Record<StopId, string> = { intro: "Start", cinch: "Cinch", metaortho
 /** The part of the address that names a stop, like #integrations. */
 const slug = (id: StopId) => RAIL[id].toLowerCase().replace(/[^a-z]+/g, "-");
 /** How much scrolling one stop takes, in screen heights. More makes the ride slower under the wheel. */
-const SCROLL = 210;
+const SCROLL = 180;
 /** Seconds the ride takes between two stops when it drives itself. */
-const LEG = 16;
+const LEG = 13;
 
 type Stat = { n: number; unit?: string; label: string };
 /** A line on the lower half of the board: a count, or a word where a count would be false. */
 type Fact = { label: string; n?: number; v?: string };
-type Card = { title: string; line: string; logo?: "cinch" | "metaortho" | "officehours"; stats?: Stat[]; facts?: Fact[]; actions?: { label: string; href: string }[] };
+type Card = {
+  title: string;
+  line: string;
+  logo?: "cinch" | "metaortho" | "officehours" | "glacwell" | "kc";
+  stats?: Stat[];
+  facts?: Fact[];
+  /** A row of small logos under the numbers. */
+  marks?: [name: string, src: string][];
+  actions?: { label: string; href: string; icon?: "appstore" | "github" | "linkedin" }[];
+};
 
 /** Every number here is counted from a repository or stated in lib/content.ts, and is on a detail page too. */
 function cards(stage: JobStage): Record<StopId, Card> {
@@ -36,7 +45,7 @@ function cards(stage: JobStage): Record<StopId, Card> {
       line: "A live iOS app, built and run alone.",
       stats: [{ n: 290000, label: "lines of code" }, { n: 1, label: "engineer" }],
       facts: [{ label: "Database tables", n: 63 }, { label: "Database tests", n: 534 }, { label: "Migrations", n: 123 }, { label: "Edge functions", n: 21 }],
-      actions: [{ label: "See how it’s built", href: "/cinch" }, { label: "App Store", href: links.appStore }],
+      actions: [{ label: "See how it’s built", href: "/cinch" }, { label: "App Store", href: links.appStore, icon: "appstore" }],
     },
     metaortho: {
       title: "MetaOrtho",
@@ -56,6 +65,7 @@ function cards(stage: JobStage): Record<StopId, Card> {
     },
     glacwell: {
       title: "Glacwell",
+      logo: "glacwell",
       line: "An online store run by AI agents.",
       stats: [{ n: 3, label: "jobs done by agents" }, { n: 1, label: "human in charge" }],
       facts: [{ label: "Product research", v: "Agent" }, { label: "Ad optimization", v: "Agent" }, { label: "Daily operations", v: "Agent" }, { label: "Store manager", v: "Human" }],
@@ -64,10 +74,12 @@ function cards(stage: JobStage): Record<StopId, Card> {
       title: "Integrations",
       line: "Each hoop is one outside service I wired in.",
       stats: [{ n: 15, label: "outside services" }],
+      marks: signs.flatMap((g) => (g.id.startsWith("ring-") && g.art.kind === "logo" ? [[g.name, g.art.src[0]!] as [string, string]] : [])),
       facts: [{ label: "Products synced", n: 25000 }, { label: "Scheduled jobs", n: 15 }, { label: "Affiliate feeds", n: 3 }, { label: "Swift modules", n: 2 }],
     },
     kc: {
       title: "King & Company",
+      logo: "kc",
       line: `${role[stage].replace(" at King & Company", "")}.`,
       facts: [{ label: "Role", v: "Forward deployed" }, { label: "Starts", v: stage === "before" ? "Jan 2027" : stage === "between" ? "Jan 18" : "Started" }],
       actions: [{ label: "kingcompanyconsulting.com", href: links.kingCompany }],
@@ -75,7 +87,7 @@ function cards(stage: JobStage): Record<StopId, Card> {
     end: {
       title: "Let’s build something.",
       line: "Email is the fastest way to reach me.",
-      actions: [{ label: "Email me", href: `mailto:${links.email}` }, { label: "Resume", href: links.resume }, { label: "GitHub", href: links.github }, { label: "LinkedIn", href: links.linkedin }],
+      actions: [{ label: "Email me", href: `mailto:${links.email}` }, { label: "Resume", href: links.resume }, { label: "GitHub", href: links.github, icon: "github" }, { label: "LinkedIn", href: links.linkedin, icon: "linkedin" }],
     },
   };
 }
@@ -115,20 +127,18 @@ function Face({ sign, stage }: { sign: Sign; stage: JobStage }) {
   const a = sign.art;
   const mark = (src: string, ink: string) => <span className="sign-art" data-mark style={{ "--mark": `url(${src})`, "--ink": ink } as CSSProperties} />;
   if (a.kind === "image") return <span className="sign-art" style={{ backgroundImage: `url(${a.src})` }} />;
-  if (a.kind === "mark") return mark(a.src, a.ink);
-  if (a.kind === "word") {
-    /* A name on a small plate is set as large as its longest word allows, so no word breaks in two. */
-    const longest = Math.max(...a.text.split(" ").map((w) => w.length));
+  const whole = (src: string) => <span key={src} className="sign-art" style={{ backgroundImage: `url(${src})` }} />;
+  if (a.kind === "logo")
     return (
-      <span className="sign-word" style={sign.w < 2 ? { fontSize: Math.min(24, Math.floor((sign.w * UNIT * 0.86) / (0.62 * longest))) } : undefined}>
-        {a.text}
-      </span>
+      <>
+        <span className="sign-logos">{a.src.map(whole)}</span>
+        {a.text && <span className="sign-word">{a.text}</span>}
+      </>
     );
-  }
   if (a.kind === "named")
     return (
       <>
-        {mark(a.src, a.ink)}
+        {whole(a.src)}
         <span className="sign-word">{a.text}</span>
       </>
     );
@@ -149,7 +159,7 @@ function Face({ sign, stage }: { sign: Sign; stage: JobStage }) {
     );
   return (
     <>
-      <span className="sign-word">King & Company</span>
+      {whole("/logos/kingcompany.png")}
       <span className="sign-word" data-when>
         {stage === "before" ? "Jan 2027" : stage === "between" ? "Jan 18" : "2027"}
       </span>
@@ -405,6 +415,13 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
                 ))}
               </ul>
             )}
+            {c.marks && (
+              <ul className="board-marks" aria-hidden>
+                {c.marks.map(([name, src]) => (
+                  <li key={name} title={name} style={{ backgroundImage: `url(${src})` }} />
+                ))}
+              </ul>
+            )}
             {c.facts && (
               <dl className="board-facts">
                 {c.facts.map((f, i) => (
@@ -423,6 +440,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
               )}
               {c.actions?.map((a, i) => (
                 <A key={a.href} href={a.href} className={i === 0 ? "btn btn-solid" : "btn"}>
+                  {a.icon && <span className="btn-ico" data-ico={a.icon} aria-hidden />}
                   {a.label}
                 </A>
               ))}

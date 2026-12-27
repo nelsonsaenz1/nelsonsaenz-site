@@ -2,6 +2,7 @@ import SystemMap from "@/components/SystemMap";
 import { A } from "@/components/Link";
 import { Contact, SiteHeader } from "@/components/Site";
 import { cinchSpec, experience, integrations, links, role, systems, type JobStage } from "@/lib/content";
+import { color, companyLogos, serviceLogos } from "@/lib/logos";
 
 /** Everything on the ride, as plain text. Served at /text and when 3D is unavailable. */
 export default function Plain({ stage }: { stage: JobStage }) {
@@ -98,9 +99,18 @@ export default function Plain({ stage }: { stage: JobStage }) {
                 </tr>
               </thead>
               <tbody>
-                {integrations.map(([name, what, where]) => (
+                {integrations.map(([name, what, where], i) => (
                   <tr key={name} className="border-b border-[var(--line)] align-baseline max-md:grid max-md:py-3">
-                    <th scope="row" className="py-3 pr-6 font-semibold max-md:py-0">{name}</th>
+                    <th scope="row" className="py-3 pr-6 font-semibold max-md:py-0">
+                      <span className="inline-flex items-center gap-2.5">
+                        <span className="flex gap-1" aria-hidden>
+                          {serviceLogos[i]![0].map((file) => (
+                            <span key={file} className="logo-tile" style={{ backgroundImage: `url(${color(file)})` }} />
+                          ))}
+                        </span>
+                        {name}
+                      </span>
+                    </th>
                     <td className="py-3 pr-6 max-md:py-0.5">{what}</td>
                     <td className="mute t-small py-3 text-right max-md:py-0 max-md:text-left">{where}</td>
                   </tr>
@@ -119,9 +129,12 @@ export default function Plain({ stage }: { stage: JobStage }) {
             <ul className="rows mt-8">
               {experience(stage).map((e) => (
                 <li key={e.company} className="grid gap-x-10 gap-y-1 py-4 lg:grid-cols-[minmax(0,4fr)_minmax(0,6fr)_minmax(0,2fr)] lg:items-baseline">
-                  <p>
-                    <span className="font-semibold">{e.company}</span>
-                    <span className="mute block t-small">{e.role}</span>
+                  <p className="flex items-start gap-3">
+                    {companyLogos[e.company] && <span className="logo-tile mt-0.5" style={{ backgroundImage: `url(${companyLogos[e.company]})` }} aria-hidden />}
+                    <span>
+                      <span className="font-semibold">{e.company}</span>
+                      <span className="mute block t-small">{e.role}</span>
+                    </span>
                   </p>
                   <p className="max-w-[60ch]">{e.body}</p>
                   <p className="mute t-small lg:text-right">

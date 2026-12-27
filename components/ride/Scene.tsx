@@ -239,7 +239,7 @@ function Sparks() {
 
 /** The marble, the camera that follows it, and the light, all driven from one place each frame. */
 /** The fastest the marble rolls when it is scrolled, in units of rail a second. A stop is about 69 units from the next. */
-const TOP = 12;
+const TOP = 15;
 
 function Marble({ progress, wide, shadows }: { progress: RefObject<number>; wide: RefObject<boolean>; shadows: number }) {
   const ball = useRef<THREE.Mesh>(null);

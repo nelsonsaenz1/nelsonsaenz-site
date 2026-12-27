@@ -150,8 +150,9 @@ function stand(tall: boolean) {
 
   /* Cinch: a roadside billboard with three lamps over it. */
   const a = stops[1]!;
-  const cf = tall ? frame(along(1, 20), 3, 6.3, 0.25) : frame(along(1, 15.5), 7.4, 4, 0.5);
-  const kc = tall ? 0.56 : 0.7;
+  /* On a phone it stands low enough to clear the header's buttons. */
+  const cf = tall ? frame(along(1, 20), 4.0, 5.3, 0.25) : frame(along(1, 15.5), 7.4, 4, 0.5);
+  const kc = tall ? 0.5 : 0.7;
   board(solid, cf, 5 * kc, 5 * kc, INK, mix(a.deep, a.horizon, 0.4));
   planes.cinch = plane(sub(cf, 0, 0, 0.04), 4.4 * kc, 4.4 * kc);
   for (const x of [-1.5, 0, 1.5]) {
@@ -178,9 +179,11 @@ function stand(tall: boolean) {
   const w = stops[5]!;
   const post = mix(w.deep, w.horizon, 0.45);
   for (let i = 0; i < RINGS; i++) {
-    const s = i % 2 ? -1 : 1;
-    /* Every second post on a side stands taller, so the signs fan out and do not hide each other. */
-    const f = frame(ringAt(i), s * (tall ? 1.75 : 2.35), (tall ? 1.4 : 0.6) + ((i >> 1) % 2) * 1.25, s * 0.22);
+    /* On a wide screen the camera rides left of the rail with the card under it, and a post on that side would pass close enough to fill a third of the picture. So there every post stands to the right, in two rows: the near row as before, and every other one further out and higher, seen through the gaps. On a phone they stand on both sides. */
+    const back = !tall && i % 2 === 1;
+    const s = tall && i % 2 ? -1 : 1;
+    /* Every second post in a row stands taller, so the signs fan out and do not hide each other. */
+    const f = frame(ringAt(i), s * (tall ? 1.75 : back ? 4.3 : 2.35), (tall ? 1.4 : back ? 1.3 : 0.6) + ((i >> 1) % 2) * 1.25, s * (back ? 0.34 : 0.22));
     solid.box(f, 0, 0, 0.16, 1.46, 1.46, 0.1, post);
     blocks.push({ c: point(f, 0, 0, 0.13), axes: [f.x.clone(), f.y.clone(), f.z.clone()], half: [0.73, 0.73, 0.08], reach: 1.04 });
     solid.box(f, 0, 0, 0.1, 1.3, 1.3, 0.1, CREAM, FLAT);

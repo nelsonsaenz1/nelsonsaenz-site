@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Clip from "@/components/Clip";
 import Diorama from "@/components/ride/Diorama";
 import { Contact, SiteHeader } from "@/components/Site";
-import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
+import { Figures, Hero, More, NextSystem, Rows, Section, Stack, Wired } from "@/components/Teardown";
 import { links } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -41,6 +41,10 @@ export default function MetaOrthoPage() {
         />
 
         <Diorama place="metaortho" />
+
+        <Section title="Wired in" intro="4 outside services I wired into MetaOrtho.">
+          <Wired where="MetaOrtho" />
+        </Section>
 
         <Section title="By the numbers">
           <Figures

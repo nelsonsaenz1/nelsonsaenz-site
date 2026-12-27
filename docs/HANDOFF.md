@@ -4,7 +4,20 @@ Branch `claude/ride-places`, December 23, 2026. Pull request 11 is open from it 
 
 ## Where things stand
 
-Five rounds on this branch, December 22 and 23, 2026, and one fix on December 27. The newest is first.
+Five rounds on this branch, December 22 and 23, 2026, and two fixes on December 27. The newest is first.
+
+**Real logos, December 27.** Nelson said "I want each logo to be the actual logo. Make up a logo for Glacwell. Use the King logo. Use the colored logos for each integration, speed up the ball roll a bit." Then a sweep of every stop and page.
+
+- **Every sign is its owner's logo, in its owner's colors.** The 15 hoops show 17 logos: the affiliate hoop carries Awin, Rakuten and Datafeedr together. The two Apple hoops would look alike, so each says which it is in small type under the mark. The App Store sign has the App Store icon beside its name, and the last stop has GitHub's full mark. The files are in `public/logos/color`, and `lib/logos.ts` says which service gets which.
+- **King & Company's gate carries its logo**, from kingcompanyconsulting.com (`public/logos/kingcompany.png`, and the K alone in `kingcompany-mark.png`).
+- **Glacwell has a logo, drawn for this site**: an iceberg in four blues beside the name in a thin line, with the A drawn without its bar (`public/logos/glacwell.svg`, mark alone in `glacwell-mark.svg`). It is the only logo here that is not its owner's own file. Glacwell had none.
+- **The ball is quicker.** Top speed is 15 units a second, up from 12. A stop takes 1.8 screens of scrolling, down from 2.1. Play takes 13 seconds a leg, down from 16.
+- **The cards carry logos too.** Glacwell and King & Company had none. MetaOrtho's was a white cutout and is now its own navy mark on a pale tile. The Integrations card has a row of all 15. The App Store, GitHub and LinkedIn buttons have their icons.
+- **The hoops no longer block the card.** On a wide screen every logo post now stands right of the rail in two rows. Before, a post on the left passed close enough to fill a third of the picture and cover the card.
+- **The header reads over lit windows.** The name and "Text version" sit on a solid plate at every size, not only on a phone.
+- **On a phone the Cinch billboard is clear of the Resume button** and of the App Store sign.
+- **The other pages.** `/text` has a logo beside each of the 15 services and each of the 8 employers. `/cinch` and `/metaortho` each have a "Wired in" row of the services that product uses (14 and 4, counted from `integrations`). MetaOrtho's page logo is its own navy mark, not a tinted cutout. The Glacwell section on `/agents` has its mark.
+- **Cleared out.** The one-ink icons in `public/logos/si` and the two sign kinds that only they used are gone.
 
 **The signs, December 27.** Nelson said "Fix the signs". A far sign board used to stand blank, and so did nearly every board when flying in Explore. The cause: a logo was only a page element laid over the picture, and a page element cannot be half covered or thinned by mist, so it was hidden whenever anything stood in front of any part of it. Now every sign's face is also painted on its board in the world (`components/ride/signart.ts`, and `Signs` in `Places.tsx`). The painted face is covered, lit and misted like anything else, so every board shows its logo from any distance and any side. The page element is still laid over the top when the board is near and wholly in view, because it is sharper and it carries the link, and the painted face steps back as it comes in. The painted face is made from the page element itself, so the two cannot drift apart. The Office Hours sign also moved 0.34 forward on four arms, because the arch's keystone poked through its lettering. `docs/screens/signs` has a before and an after.
 
@@ -71,6 +84,7 @@ Before that, three rounds:
 
 ## Checked
 
+- Real logos, December 27: `tsc --noEmit` and a production build pass (home 123 kB, 234 kB first load). The checker finds nothing in the camera's path. Every stop viewed at 1440x900 and at 390x844, plus two points between each pair of stops, the hoops at five points along them and once in Explore. The hoops, King & Company, Glacwell, the phone Cinch stop and `/text` viewed again on the production build with no console errors. 119 frames a second at the hoops and 116 at Dumbo, headless and uncapped at 2880x1800. Hover labels on the signs were not tried.
 - The signs, December 27: `tsc --noEmit` and a production build pass. The checker finds nothing in the camera's path and every piece is within its budget (Dumbo 11,549 of 12,000). Every sign was compared at twice the pixels, the page element against the painted face alone (`--painted`): Cinch and its tile, App Store, MetaOrtho and its dial at 21, the LinkedIn cover, Office Hours, Glacwell, the hoops' plates, King & Company and GitHub. The hoops were viewed from the stop before, at the stop, 8 and 30 units in, on a phone, and flying over them in Explore, on the dev server and again on the production build. No console errors on the production build. Frames in headless Chrome with its cap off, at 2880 by 1800: 110 to 116 a second at the agents street and the hoops. Not checked: a real phone, Safari, Firefox, a sign's link clicked through the painted face's hand-over.
 - Fifth round: `tsc --noEmit` and a production build pass (home 123 kB, 234 kB first load). The checker finds nothing in the camera's path and every piece is within its budget. Every stop viewed at 1440x900 and at 390x844 after the agents finished. All eight sights flown to from the list and the tour sampled at 12, 38 and 66 seconds, on the dev server and again on the production build. The three models viewed wide and on a phone, with no sideways scroll, and every pin's number checked against its page or `signs.ts`. No console errors on the production build. Frames were timed in headless Chrome with its cap off, at 2880 by 1800: 117 to 146 a second at the start, Cinch, the agents street, the hoops and the last stop, 133 to 159 while flying over the city, 270 on the agents model. The app's own browser was hidden during this round, so nothing was timed on a visible screen. `docs/screens/round2` is from this round, taken on the production build.
 - Fourth round: `tsc --noEmit` and a production build pass. The checker finds nothing in the camera's path. Every stop viewed at 1440x900 and at 390x844 on the dev server after the agents finished, plus three views from the air. 60 frames a second at the start, Cinch, the agents street, King & Company and the last stop at 2880 by 1800 at full sharpness on this Mac. The same five stops measured 61 on the production build with no console errors. The three models load on the production build. Explore opens and shows its controls. `docs/screens/round1` is from this round; the numbered pictures beside it are older.
@@ -84,7 +98,7 @@ Before that, three rounds:
 ## Not done
 
 - From the second agent round, known and open:
-  - A sign's painted face is not drawn in the water's reflection. At the fifteen hoops a near board fills the left third of a wide screen for a moment as it passes.
+  - A sign's painted face is not drawn in the water's reflection.
   - On a phone the sun is out of the frame at the last stop. Turning the camera to it would push the marble off the screen.
   - The cabinet of 63 drawers leaves the wide frame by 8 units past the Cinch stop and never shows on a phone. The model on `/cinch` shows it.
   - The folded quarter cannot be made out from the ride. It is for Explore.
@@ -95,12 +109,13 @@ Before that, three rounds:
 - A tab left in the background used to be read as a slow device and stepped down to the lightest picture for good. `Pace` now ignores a hidden or unfocused page. Not watched on a real slow device.
 - Not seen on a real phone, in Safari or in Firefox. This picture is much heavier than the last one: full sharpness, a shadow pass, and many more boxes. A phone is where that will show first. If it is slow, `Pace` steps the picture down by itself, but nobody has watched it do so on a real device.
 - The Dumbo building is a loft of the right kind, not Nelson's real one. A street name or a photo would fix that.
-- King & Company and Glacwell are set in type. Their logo files are not in the repo. Put them in `public/logos` and change the sign in `signs.ts`.
+- Apple's logo and the App Store icon are on two hoops, one sign, one card and three pages, because Nelson asked for the actual logos. Apple's trademark rules restrict how its logo may be used by others. To go back, change those entries in `lib/logos.ts` and `signs.ts` to a name in type.
+- From far off, MetaOrtho's dial reads as an empty ring until the first lamp is lit.
 - The interface type is still Geist Pixel Square. Nelson's "less chunky" was about the picture. If he means the type too, that is a change in `app/globals.css` and `DESIGN.md`.
 - The light rides with the camera, so shadows turn slowly as the rail turns. A fixed sun would hold them still but leave some stops looking at unlit walls.
 - The marble hop, party mode, a click on a sign and reduced motion were not re-tested after this rebuild.
 - Once during development, with hot reload, a few stray squares floated in the sky at the first two stops. They did not come back after a fresh load. Watch for them.
-- Nothing was downloaded and nothing was spent.
+- Nothing was spent. Downloaded on December 27, for the logos only: `@iconify-json/logos` 1.2.21 and `@iconify-json/simple-icons` 1.2.107 from npm (unpacked outside the repo, 14 files copied in), King & Company's logo and icon from kingcompanyconsulting.com, and one file each from superwall.com, awin.com, datafeedr.com and open-meteo.com. No new dependency.
 
 ## Run it
 
