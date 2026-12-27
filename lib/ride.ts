@@ -79,7 +79,7 @@ export const stopAt = (p: number) => Math.min(last, Math.max(0, Math.round(p * l
 /** One socket per outside service, spread along the integrations stop. */
 export const RINGS = 15;
 /* They start just ahead of where the marble rests, so the stop shows all fifteen in a row. */
-export const ringAt = (i: number) => center(5) + 0.008 + i * 0.0062;
+export const ringAt = (i: number) => center(5) + 0.008 + i * 0.0052;
 
 /**
  * The page scrolls evenly, the marble does not: it rests a long time at each stop

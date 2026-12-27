@@ -42,7 +42,7 @@ export const stickers: Sticker[] = [
   ...Array.from({ length: RINGS }, (_, i): Sticker => {
     const name = integrations[i]![0];
     const icon = ICONS[i];
-    return { id: `ring-${i}`, name, stop: 5, ring: i, ...socketBoard(i), show: [c(5) - 0.08, 9], reveal: socket(i).rise + 0.012, art: icon ? { kind: "mark", src: `/logos/si/${icon}.svg`, ink: INK } : { kind: "word", text: name.replace("-", " ") } };
+    return { id: `ring-${i}`, name, stop: 5, ring: i, ...socketBoard(i), show: [c(5) - 0.095, 9], reveal: socket(i).rise + 0.012, art: icon ? { kind: "mark", src: `/logos/si/${icon}.svg`, ink: INK } : { kind: "word", text: name.replace("-", " ") } };
   }),
   { id: "github", name: "GitHub", stop: 7, ...boards.github, show: [c(7) - 0.075, 9], reveal: c(7) - 0.03, art: { kind: "mark", src: "/logos/si/github.svg", ink: "#181717" }, href: links.github },
 ];

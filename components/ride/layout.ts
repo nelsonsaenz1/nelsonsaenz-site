@@ -65,13 +65,13 @@ const WIDE: Note[] = [
 ];
 /* On a tall screen the card covers the lower half, so the camera stands further back and looks down the rail at an angle: the marble sits just above the card and the place stands above the marble. */
 const TALL: Note[] = [
-  { back: 17, up: 4, side: -3.2, ahead: 10, ls: 0.6, lu: -4.4 },
-  { back: 18, up: 3, side: -5, ahead: 10, ls: 3, lu: -4.4 },
-  { back: 18, up: 3, side: -5, ahead: 10, ls: 3, lu: -4.4 },
-  { back: 26, up: 3, side: -1.4, ahead: 14, ls: 0, lu: -5.4 },
-  { back: 22, up: 3, side: -2, ahead: 10, ls: 0, lu: -4.4 },
-  { back: 16, up: 3.4, side: -4, ahead: 12, ls: 1.4, lu: -4.6 },
-  { back: 26, up: 3, side: -1.6, ahead: 12, ls: 0, lu: -5 },
+  { back: 17, up: 4, side: -3.2, ahead: 10, ls: 0.6, lu: -2.6 },
+  { back: 20, up: 3, side: -5, ahead: 10, ls: 3, lu: -4.4 },
+  { back: 20, up: 3, side: -5.4, ahead: 10, ls: 2.4, lu: -4.4 },
+  { back: 34, up: 3, side: -1.4, ahead: 14, ls: 0, lu: -5.7 },
+  { back: 22, up: 3, side: -2, ahead: 10, ls: 0, lu: -1.8 },
+  { back: 16, up: 3.4, side: -4, ahead: 12, ls: 1.4, lu: -3.4 },
+  { back: 18, up: 3.2, side: -1.6, ahead: 12, ls: 0, lu: -2.1 },
   { back: 18, up: 3, side: -5, ahead: 8, ls: 2.6, lu: -4 },
 ];
 /** Doorways the rail goes through. The camera tucks in behind the marble for these, so it fits through too. */
@@ -130,8 +130,8 @@ function facing(stop: number, x: number, y: number, z: number, size: number, foo
 const c = center;
 export const boards = {
   /* Cinch's billboard is up from the start, so there is something to ride toward. */
-  cinch: facing(1, 5.9, 3.5, -12.5, 3.8, site(1).yw + 0.3, -1, c(1) + 0.075),
-  metaortho: facing(2, 5.6, 2.3, -13, 3.2, DECK, c(2) - 0.052, c(2) + 0.075),
+  cinch: facing(1, 5.9, 3.1, -12.5, 3.8, site(1).yw + 0.3, -1, c(1) + 0.075),
+  metaortho: facing(2, 6.8, 2.2, -13.5, 3.2, DECK, c(2) - 0.052, c(2) + 0.075),
   github: facing(7, 3.2, 2.7, -8, 2.6, DECK, c(7) - 0.07, 9),
 };
 
@@ -156,7 +156,7 @@ export const officeBoard = (): Board => {
 export const socket = (i: number) => {
   const u = ringAt(i);
   const sign = i % 2 ? -1 : 1;
-  return { u, sign, rise: c(5) - 0.075 + i * 0.0045, plug: u - 0.003 };
+  return { u, sign, rise: c(5) - 0.09 + i * 0.004, plug: u - 0.003 };
 };
 export const SOCKET = { half: 1.5, low: -1.45, high: 1.65, signOut: 2.3, signUp: 0.55, signSize: 1.05 };
 export const socketBoard = (i: number): Board => {

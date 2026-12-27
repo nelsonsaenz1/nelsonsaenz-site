@@ -149,12 +149,13 @@ function metaortho(k: Kit) {
     });
   }
   k.to(S.m);
-  /* The sign carries the mark below and the dial above. The dial fills as the lamps light. */
+  /* The sign carries the dial and the mark side by side. The dial fills as the lamps light. */
   const b = boards.metaortho;
   signboard(k, b, c(2) - 0.03, dark, () => {
-    const up = b.local[1] - b.foot + b.size / 2 + 0.35 + 1.9;
-    k.box([0, up, -0.3], [3.9, 3.9, 0.36], INK, { front: { kind: FX.dial, param: c(2) - 0.045, color: P.horizon } });
-    k.box([0, up + 2.1, -0.3], [4.3, 0.3, 0.7], post);
+    const up = b.local[1] - b.foot;
+    k.box([-3.95, up, -0.3], [3.9, 3.9, 0.36], INK, { front: { kind: FX.dial, param: c(2) - 0.045, color: P.horizon } });
+    k.box([-3.95, (up - 1.95) / 2, -0.3], [0.34, up - 1.95, 0.34], dark);
+    k.box([-1.95, up + 2.1, -0.3], [8.2, 0.3, 0.7], post);
   });
   /* A hut at the far end and a boat tied up beside it. */
   card(k, 5.4, DECK, -23.5, -0.2, c(2) - 0.05, 9, () => {
@@ -280,21 +281,21 @@ function agents(k: Kit) {
   /* The Manhattan Bridge, blue steel, at the end of the street. A train crosses it. */
   const A: [number, number] = [-5, -88];
   /* The near end stops at a stone anchorage, well clear of the rail. */
-  const near = -16;
+  const near = -22;
   const d: [number, number] = [-0.915, -0.403];
   const n: [number, number] = [0.403, -0.915];
   const on = (s: number, y: number, off = 0): V3 => [A[0] + d[0] * s + n[0] * off, y, A[1] + d[1] * s + n[1] * off];
   const deck = 13;
   const top = 37;
-  k.beam(on(near, deck), on(175, deck), 1, steel, {});
-  k.beam(on(near, deck - 1.6), on(175, deck - 1.6), 0.5, dark);
-  for (const off of [-2.6, 2.6]) k.beam(on(near, deck, off), on(175, deck, off), 0.7, steel);
-  for (let s = near + 2; s <= 170; s += 6) k.beam(on(s, deck - 1.6), on(s + 3, deck), 0.3, dark);
+  k.beam(on(-4, deck), on(175, deck), 1, steel, {});
+  k.beam(on(-4, deck - 1.6), on(175, deck - 1.6), 0.5, dark);
+  for (const off of [-2.6, 2.6]) k.beam(on(-4, deck, off), on(175, deck, off), 0.7, steel);
+  for (let s = -2; s <= 170; s += 6) k.beam(on(s, deck - 1.6), on(s + 3, deck), 0.3, dark);
   const yaw = Math.atan2(n[0], n[1]);
   {
     const [x, , z] = on(near - 3, 0);
-    k.box([x, (deck + yw) / 2, z], [9, deck - yw + 1, 9], tint(P.top, P.accent, 0.22), { yaw });
-    k.foam(x, z, 10.4, 10.4, yw, yaw);
+    k.box([x, yw + 1.4, z], [7, 3.6, 7], tint(P.top, P.accent, 0.22), { yaw });
+    k.foam(x, z, 8.4, 8.4, yw, yaw);
   }
   const span = 96;
   [0, span].forEach((s) => {
@@ -310,7 +311,7 @@ function agents(k: Kit) {
   });
   /* The main cables hang between the towers and run down to the deck at both ends. Thin hangers hold the deck. */
   const hang = (s: number) => {
-    if (s < 0) return deck + 0.5 + (top - deck - 0.5) * (1 + s / -near) ** 2;
+    if (s < 0) return yw + 3 + (top - yw - 3) * (1 + s / -near) ** 1.4;
     if (s > span) return deck + 0.5 + (top - deck - 0.5) * (1 - (s - span) / 62) ** 2;
     return 17 + (top - 17) * ((s - span / 2) / (span / 2)) ** 2;
   };
@@ -318,13 +319,13 @@ function agents(k: Kit) {
     for (let s = near; s < span + 62; s += s < 0 ? 4 : 6.2) {
       const e = Math.min(span + 62, s + (s < 0 ? 4 : 6.2));
       k.beam(on(s, hang(s), off), on(e, hang(e), off), 0.34, steel);
-      if (Math.abs(s) > 4 && Math.abs(s - span) > 4 && hang(s) - deck > 1) k.box(on(s, (hang(s) + deck) / 2, off), [0.14, hang(s) - deck, 0.14], steel);
+      if (s > 4 && Math.abs(s - span) > 4 && hang(s) - deck > 1) k.box(on(s, (hang(s) + deck) / 2, off), [0.14, hang(s) - deck, 0.14], steel);
     }
   }
   /* The train: five cars, moving twelve times a second like a sprite. */
-  k.mover([d[0] * 185, 0, d[1] * 185], 1 / 22).fx(FX.mover, 0);
+  k.mover([d[0] * 172, 0, d[1] * 172], 1 / 22).fx(FX.mover, 0);
   for (let i = 0; i < 5; i++) {
-    const s = near + 1 + i * 3.7;
+    const s = -3 + i * 3.7;
     k.box(on(s, deck + 1.35), [3.4, 1.5, 1.5], trim, { yaw: yaw + Math.PI / 2 });
     k.box(on(s, deck + 1.6), [2.8, 0.5, 1.56], dark, { yaw: yaw + Math.PI / 2 });
   }
@@ -388,23 +389,26 @@ function glacwell(k: Kit) {
   const S = site(4);
   const P = stops[4]!;
   const yw = S.yw;
-  const ice = tint(P.horizon, P.accent, 0.35);
-  const shade = tint(P.top, P.horizon, 0.72);
+  const ice = tint(P.top, P.horizon, 0.74);
+  const rim = tint(P.horizon, P.accent, 0.45);
+  const shade = tint(P.top, P.horizon, 0.66);
   const wall = tint(P.top, P.horizon, 0.36);
   const dark = tint(P.deep, P.top, 0.7);
   const trim = tint(P.horizon, P.accent, 0.3);
   k.to(S.m);
   /* The floe: a few slabs of ice at odd angles, with a lower shelf around them. */
   const r = rng(4);
+  k.fx(FX.cobbles, 2.4);
   k.box([0.8, (DECK + yw) / 2 - 0.4, -10], [17, DECK - yw + 0.8, 33], ice, { yaw: 0.06 });
-  k.box([-6.5, (DECK + yw) / 2 - 0.9, -1], [9, DECK - yw - 0.2, 12], ice, { yaw: -0.35 });
-  k.box([7.5, (DECK + yw) / 2 - 1, -18], [9, DECK - yw - 0.4, 13], ice, { yaw: 0.4 });
+  k.box([-6.5, (DECK + yw) / 2 - 0.9, -1], [9, DECK - yw - 0.2, 12], rim, { yaw: -0.35 });
+  k.box([7.5, (DECK + yw) / 2 - 1, -18], [9, DECK - yw - 0.4, 13], rim, { yaw: 0.4 });
+  k.fx();
   for (let i = 0; i < 9; i++) {
     const a = (i / 9) * Math.PI * 2 + r();
     const x = 0.8 + Math.cos(a) * (9.5 + r() * 3);
     const z = -10 + Math.sin(a) * (17 + r() * 3);
     const h = 0.7 + r() * 1.3;
-    k.box([x, yw + h / 2 - 0.3, z], [4 + r() * 4, h + 0.6, 4 + r() * 4], i % 2 ? shade : ice, { yaw: r() * 3 });
+    k.box([x, yw + h / 2 - 0.3, z], [4 + r() * 4, h + 0.6, 4 + r() * 4], i % 2 ? shade : rim, { yaw: r() * 3 });
   }
   /* Loose ice drifts nearby. */
   for (let i = 0; i < 7; i++) {
@@ -458,8 +462,8 @@ function glacwell(k: Kit) {
   }
   /* Robot three moves boxes out front. */
   const crate = tint(P.horizon, CREAM, 0.6);
-  for (const [x, y, z] of [[7, 0.5, -4], [8.2, 0.5, -4.4], [7.5, 1.5, -4.2], [7.2, 0.5, -5.6]] as const) k.box([x, DECK + y, z], [1, 1, 1], crate, { yaw: x });
-  robot(k, 5.6, DECK, -3.6, 0.9, 0.8, trim, dark, P.accent, () => k.box([0, 1.0, 0.6], [0.8, 0.8, 0.6], crate));
+  for (const [x, y, z] of [[5.6, 0.5, -6], [6.8, 0.5, -6.4], [6.1, 1.5, -6.2], [5.8, 0.5, -7.6]] as const) k.box([x, DECK + y, z], [1, 1, 1], crate, { yaw: x });
+  robot(k, 4.2, DECK, -5.4, 0.9, 0.8, trim, dark, P.accent, () => k.box([0, 1.0, 0.6], [0.8, 0.8, 0.6], crate));
 }
 
 /* ---------- Integrations: a patch bay with fifteen sockets ---------- */

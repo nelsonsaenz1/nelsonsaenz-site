@@ -310,7 +310,7 @@ export const PLACE_FRAG = /* glsl */ `${COMMON}
       if (N.y > 0.5 && d < 60.0 && fract(uv.y * param) < 0.1) base *= 0.72;
     } else if (kind == 12.0) {
       /* Cobbles: a grid fixed to the ground, each stone its own shade. */
-      if (N.y > 0.5 && d < 46.0) base *= 0.82 + 0.3 * hash2(floor(vO.xz / 0.7));
+      if (N.y > 0.5 && d < 46.0) base *= 0.82 + 0.3 * hash2(floor(vO.xz / (param > 0.0 ? param : 0.7)));
     }
     /* Three flat tones from one sun. The side away from it is lit by the sky, so a shadow takes the sky's color and never goes gray or black. */
     float l = dot(N, uSun) + (dither(gl_FragCoord.xy) - 0.5) * 0.05;
