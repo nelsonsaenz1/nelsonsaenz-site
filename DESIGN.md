@@ -28,19 +28,29 @@ Geist Pixel Square for titles, numbers, buttons and labels. It is the Geist fami
 Square corners everywhere. Shadows are solid and offset, never blurred (`--drop`). A button is a block with a solid shadow, and pressing it pushes it into the shadow. No blur, no glass, no soft glow.
 
 ## The picture
+- World: a harbor at the edge of a city, built from boxes. Time: the sun low on the water, with each stop in its own colors. Hero shot: the marble on the Dumbo street, with the bridge and the sun between the buildings (`?cam=hero`).
 - The canvas is drawn at 1/2, 1/3 or 1/4 size and scaled up by that whole number with `image-rendering: pixelated`, so every pixel is a clean square (`Scene` picks the size).
 - The sky, the water and the marble all use one `sky()` shader function, so they agree. Bands are flat with a thin dithered seam. Colors are blended the way the eye reads them (`blend()`), or the light color swamps the dark one.
-- Objects use three tones of light (`toon`) from a lamp that rides with the camera.
+- One sun, in one place, for the whole ride. Objects take three tones of light from it, and the shaded side takes the sky's color, never black. Fog goes to the horizon color in steps.
+- The water is four waves added together, with hard crests, a path of glints under the sun, and rings of foam where a post or a floe meets it.
+- One number drives everything: how far the marble is along the rail (`rig.p` in `Scene.tsx`). The camera, the colors, the pop-ups and the lamps are all worked out from it, so scrolling back plays the ride backwards exactly. The clock (`rig.t`) only moves small things that loop.
+- Each place is one mesh made of boxes with a color per corner (`Kit` in `components/ride/kit.ts`, the places in `places.ts`, one shader in `shaders.ts`). Things that repeat, like sleepers, are instanced. No models, no textures, no words in the 3D picture. A frame is about 15 draw calls and 30,000 triangles.
+- A place folds up from its base as the marble comes near, with a small overshoot, a piece at a time, and folds down again once the marble is well past. Pieces only turn on their hinge. They never fade or grow.
+- A sign's face resolves from big flat blocks to the full picture over the last stretch before its stop.
+- The marble and the camera move smoothly. Everything small (lamp flicker, robots, the train, flags, birds' wings) moves 12 times a second.
+- The camera is behind the marble, low and to one side, looking a little ahead. It is worked out from the marble's place alone, so it is dead still while the marble rests. Legs are short and fast, rests are long (`pace()` in `lib/ride.ts`, the camera notes in `layout.ts`).
+- The picture stops drawing when it is off the screen or the tab is hidden.
 
 ## Logos
-- The world is in big pixels. Logos are not. Each logo along the rail is a normal page element on a cream tile with a dark edge and a solid shadow, and the scene moves it into place every frame (`components/ride/stickers.ts`, `Stickers` in `Scene.tsx`). So a logo is always exact, at any size.
+- The world is in big pixels. Logos are not. Each logo is a normal page element on a cream tile with a dark edge, and the scene maps it onto a signboard in the world every frame, corner for corner (`components/ride/stickers.ts`, `Stickers` in `Scene.tsx`). So a logo is always exact, at any size, and it folds up with its sign.
 - A logo is the real mark. Cinch, MetaOrtho and Office Hours come from `public/cinch` and `public/logos`. The service logos in `public/logos/si` come from Simple Icons 16.41.0 (CC0). The marks belong to their owners. Three services have no icon in that set (Superwall, Open-Meteo, Slack), so their tiles show the name in type. Apple's three do too: the tiles move, and Apple does not allow its marks to be animated.
-- Tiles are one ink on cream. A tile takes the level's accent color while the marble passes it.
+- Tiles are one ink on cream.
 
 ## Play
 Small things that move, each with one job. None of them adds a control.
-- The logo at the current stop sways a little. It pops and throws sparks when the marble arrives.
-- The fifteen service logos line the hoops like signs along a road. They do a wave while the marble waits, and each hops as the marble goes through its hoop. Hover one to read its name.
+- Each place has exactly one lit thing: the billboard lamps, the pier lamps, the loading door, the shop window, the rack lights, the gate's lantern, the lamp at the end.
+- A sign throws a few sparks as the marble arrives. A cable throws a small puff when it snaps in.
+- Slow life in the distance: a train on the bridge, a ferry, birds, chimney smoke, boats that bob, flags.
 - A click or tap on open sky makes the marble hop.
 - One-pixel stars blink, and every few seconds one falls.
 - At the last stop a rocket climbs out of the water every couple of seconds, leaves a trail and bursts. Nowhere else.
@@ -48,8 +58,17 @@ Small things that move, each with one job. None of them adds a control.
 - The old cheat code (up up down down left right left right B A) starts party mode for 14 seconds. The console says so.
 
 ## Parts
-- **The ride** (`components/ride`, rail in `lib/ride.ts`): one gentle curve, eight stops.
-- **One thing per stop:** the logo for Cinch, MetaOrtho and the agent work (Office Hours), a block of ice for Glacwell, fifteen hoops with fifteen service logos for the integrations, one gold gate for King & Company, the GitHub logo at the end. Logos, not screenshots. On a tall screen they move in over the rail and shrink.
+- **The ride** (`components/ride`, rail in `lib/ride.ts`): one gentle curve, eight stops. The rail runs straight and level through each stop.
+- **One place per stop,** and the rail goes through it:
+  - Start: a pier with two lamps.
+  - Cinch: a billboard with the logo, two tall screens of code the rail passes under, and a phone the marble rolls through.
+  - MetaOrtho: a pier with 28 lamps, one per biomarker, that light one by one as the marble passes, and a dial beside the logo that fills with them. One score.
+  - Agent systems: a Dumbo street. Brick warehouses, the Manhattan Bridge and the skyline behind, and at the end an office floor with 4 desks, one per skill in production. The Office Hours logo is on the roof.
+  - Glacwell: a shop on an ice floe, with 3 robots for the three jobs agents do.
+  - Integrations: a patch bay over the water. 15 sockets, one per outside service, each with its logo. A cable snaps into each as the marble goes through.
+  - King & Company: one gold gate, like the end of a level.
+  - Contact: the pier where the line ends, a buffer stop, a lamp, and the GitHub logo.
+- **Looking and filming:** `?hud=0` hides the words, `?cam=hero` starts on the Dumbo street, `?logos=0` hides the logo tiles. `?capture=1` stops the picture drawing by itself: `window.__seek(p, t)` draws exactly one frame for progress `p` (0 to 1) and returns a promise, and `window.__ready` says when to start. The same `p` always gives the same frame.
 - **Dialog box** (`cards` in `Ride.tsx`): a solid panel with a light border. Logo and name, one line, at most two numbers, at most two buttons. It fades out between stops and the numbers count up on arrival like a score.
 - **Rail of squares:** one per stop, with the current stop named. Play rides the whole line and slows at each stop.
 - **Figures** (`Figures` in `components/Teardown.tsx`): a number and one short line. Detail pages lead with the app's logo and three numbers, then a grid of the rest.

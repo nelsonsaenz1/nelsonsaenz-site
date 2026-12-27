@@ -201,7 +201,11 @@ function Stickers() {
       const st = state[i]!;
       if (!el) return;
       const hide = () => {
-        if (st.shown) el.style.visibility = "hidden";
+        /* Taken out of the page altogether: a hidden tile with a filter on it can still leave its blocks behind. */
+        if (st.shown) {
+          el.style.display = "none";
+          el.style.visibility = "hidden";
+        }
         st.shown = false;
       };
       if (rig.p < s.show[0] || rig.p > s.show[1]) return hide();
@@ -226,7 +230,7 @@ function Stickers() {
       const minY = Math.min(xs[1]!, xs[3]!, xs[5]!, xs[7]!);
       const maxY = Math.max(xs[1]!, xs[3]!, xs[5]!, xs[7]!);
       /* A logo thins out far away, and lets go as the camera passes it, so it never fills the screen. */
-      const fade = Math.min(1, Math.max(0, 1.9 - far / 90), Math.max(0, (far - (s.ring === undefined ? 5 : 3.5)) / 3));
+      const fade = Math.min(1, Math.max(0, 1.9 - far / 90), Math.max(0, (far - 5) / 3));
       if (area < 30 || fade <= 0.01 || maxX < 0 || minX > size.width || maxY < 0 || minY > size.height || maxX - minX > size.width * 1.2) return hide();
       /* Slide the whole logo onto the grid of drawn pixels, so it sits still against the picture behind it. */
       const cx = (minX + maxX) / 2;
@@ -249,6 +253,7 @@ function Stickers() {
       if (!st.shown) {
         el.style.transformOrigin = "0 0";
         el.style.margin = "0";
+        el.style.display = "";
         el.style.visibility = "visible";
       }
       st.shown = true;
@@ -574,10 +579,12 @@ function Capture({ on, built }: { on: boolean; built: boolean }) {
       await frames(2);
     };
     advance(0);
-    void frames(2).then(() => {
+    /* The picture fades in over 600 ms. It is ready when that is done. */
+    const id = setTimeout(() => {
       w.__ready = true;
-    });
+    }, 1000);
     return () => {
+      clearTimeout(id);
       delete w.__seek;
     };
   }, [on, built, advance, gl]);

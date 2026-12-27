@@ -171,11 +171,12 @@ function metaortho(k: Kit) {
 /** A desk with a screen that is on. */
 function desk(k: Kit, x: number, y: number, z: number, yaw: number, u0: number, wood: string, dark: string, light: string) {
   card(k, x, y, z, yaw, u0, 9, () => {
-    k.box([0, 0.85, 0.5], [1.9, 0.12, 1], wood);
-    for (const lx of [-0.8, 0.8]) k.box([lx, 0.42, 0.5], [0.12, 0.84, 0.8], dark);
-    k.box([0, 1.0, 0.3], [0.14, 0.2, 0.14], dark);
-    k.fx(FX.lamp, -1).box([0, 1.45, 0.3], [1.0, 0.7, 0.1], light).fx();
-    k.box([0, 0.5, 1.5], [0.6, 1.0, 0.6], dark);
+    k.box([0, 1.1, 0.7], [2.6, 0.16, 1.3], wood);
+    for (const lx of [-1.1, 1.1]) k.box([lx, 0.55, 0.7], [0.16, 1.1, 1.1], dark);
+    k.box([0, 1.3, 0.4], [0.18, 0.3, 0.18], dark);
+    /* The screen faces back down the rail, so it is the bright thing as the marble rolls in. */
+    k.box([0, 1.95, 0.4], [1.5, 1.0, 0.14], dark, { front: { kind: FX.lamp, param: -1, color: light } });
+    k.box([0, 0.6, -0.5], [0.8, 1.2, 0.7], dark);
   });
 }
 
@@ -189,6 +190,7 @@ function agents(k: Kit) {
   const trim = tint(P.horizon, P.accent, 0.5);
   const steel = tint(P.horizon, P.accent, 0.3);
   const lit = tint(P.horizon, P.accent, 0.9);
+  const glow = tint(lit, P.top, 0.3);
   k.to(S.m);
 
   /* The quay: one block of stone with a cobbled top. */
@@ -263,19 +265,19 @@ function agents(k: Kit) {
     const H = roof - floor;
     const wl = 0;
     const wr = 9.6;
-    k.box([(x0 + wl) / 2, H / 2, 0.35], [wl - x0, H, 0.7], wall, { front: { kind: FX.lamp, param: -1, color: lit } });
-    k.box([(x1 + wr) / 2, H / 2, 0.35], [x1 - wr, H, 0.7], wall, { front: { kind: FX.lamp, param: -1, color: lit } });
-    k.box([(wl + wr) / 2, (4.3 + H) / 2, 0.35], [wr - wl, H - 4.3, 0.7], wall, { front: { kind: FX.lamp, param: -1, color: lit } });
+    k.box([(x0 + wl) / 2, H / 2, 0.35], [wl - x0, H, 0.7], wall, { front: { kind: FX.lamp, param: -1, color: glow } });
+    k.box([(x1 + wr) / 2, H / 2, 0.35], [x1 - wr, H, 0.7], wall, { front: { kind: FX.lamp, param: -1, color: glow } });
+    k.box([(wl + wr) / 2, (4.3 + H) / 2, 0.35], [wr - wl, H - 4.3, 0.7], wall, { front: { kind: FX.lamp, param: -1, color: glow } });
   }, FOLD * 0.95);
   /* Side walls. */
   card(k, x0 - 0.7, DECK, (wallZ + backZ) / 2, Math.PI / 2, rise + 0.002, 9, () => {
-    k.box([0, (roof - DECK) / 2, 0.35], [deep, roof - DECK, 0.7], wall, { front: { kind: FX.lamp, param: -1, color: tint(lit, P.top, 0.25) } });
+    k.box([0, (roof - DECK) / 2, 0.35], [deep, roof - DECK, 0.7], wall, { front: { kind: FX.lamp, param: -1, color: tint(lit, P.top, 0.55) } });
   }, FOLD * 0.96);
   card(k, x1 + 0.7, DECK, (wallZ + backZ) / 2, -Math.PI / 2, rise + 0.003, 9, () => {
-    k.box([0, (roof - DECK) / 2, 0.35], [deep, roof - DECK, 0.7], wall, { front: { kind: FX.lamp, param: -1, color: tint(lit, P.top, 0.25) } });
+    k.box([0, (roof - DECK) / 2, 0.35], [deep, roof - DECK, 0.7], wall, { front: { kind: FX.lamp, param: -1, color: tint(lit, P.top, 0.55) } });
   }, FOLD * 0.96);
   /* Four desks at work, one for each skill in production. */
-  const desks: [number, number, number][] = [[-5.6, -23.4, 0.5], [-4.4, -29.4, 0.9], [5.4, -22.6, -0.7], [-0.6, -31.6, 0.2]];
+  const desks: [number, number, number][] = [[-4.2, -24.6, 0.25], [4.6, -23.6, -0.3], [-2.6, -30.6, 0.35], [7.4, -29, -0.2]];
   desks.forEach(([x, z, yaw], i) => desk(k, x, floor + 0.05, z, yaw, rise + 0.012 + i * 0.004, tint(P.top, P.horizon, 0.6), dark, P.accent));
 
   /* The Manhattan Bridge, blue steel, at the end of the street. A train crosses it. */

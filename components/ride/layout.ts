@@ -67,7 +67,7 @@ const WIDE: Note[] = [
 const TALL: Note[] = [
   { back: 17, up: 4, side: -3.2, ahead: 10, ls: 0.6, lu: -2.6 },
   { back: 20, up: 3, side: -5, ahead: 10, ls: 3, lu: -4.4 },
-  { back: 20, up: 3, side: -5.4, ahead: 10, ls: 2.4, lu: -4.4 },
+  { back: 20, up: 3, side: -5.4, ahead: 10, ls: 3.8, lu: -4.4 },
   { back: 34, up: 3, side: -1.4, ahead: 14, ls: 0, lu: -5.7 },
   { back: 22, up: 3, side: -2, ahead: 10, ls: 0, lu: -1.8 },
   { back: 16, up: 3.4, side: -4, ahead: 12, ls: 1.4, lu: -3.4 },
