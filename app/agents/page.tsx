@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { BriefRun, Crew } from "@/components/AgentDemos";
+import Diorama from "@/components/ride/Diorama";
 import { Contact, SiteHeader } from "@/components/Site";
 import { Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
@@ -32,6 +33,8 @@ export default function AgentsPage() {
           ]}
         />
 
+        <Diorama place="dumbo" />
+
         <Section title="A brief becomes a project" logo="officehours" intro="The Office Hours agent system. A raw client brief goes in, and a platform-ready project comes out in minutes.">
           <BriefRun />
           <p className="mute t-small mt-4">This shows the order of a run. It is not a recording, and it holds no client data.</p>
@@ -42,7 +45,7 @@ export default function AgentsPage() {
           <p className="mute t-small mt-4">A demonstration of the handoff. It is where I test agent designs before they go into a product.</p>
         </Section>
 
-        <Section title="A store run by agents" intro="Glacwell. Agents do the work, and one person oversees them.">
+        <Section title="A store run by agents" logo="glacwell" intro="Glacwell. Agents do the work, and one person oversees them.">
           <div className="grid gap-3 md:grid-cols-4">
             {store.map((job) => (
               <div key={job} className="node !min-h-0 !p-4">

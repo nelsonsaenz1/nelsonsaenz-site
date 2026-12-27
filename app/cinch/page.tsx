@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import SystemMap from "@/components/SystemMap";
+import Diorama from "@/components/ride/Diorama";
 import { Contact, SiteHeader } from "@/components/Site";
-import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
+import { Figures, Hero, More, NextSystem, Rows, Section, Stack, Wired } from "@/components/Teardown";
 import { links } from "@/lib/content";
 
 export const metadata: Metadata = {
@@ -41,6 +42,8 @@ export default function CinchPage() {
           ]}
         />
 
+        <Diorama place="cinch" />
+
         <Section title="The app">
           <ul className="grid grid-cols-2 gap-5 md:grid-cols-4">
             {screens.map((s) => (
@@ -49,6 +52,10 @@ export default function CinchPage() {
               </li>
             ))}
           </ul>
+        </Section>
+
+        <Section title="Wired in" intro="14 outside services I wired into Cinch.">
+          <Wired where="Cinch" />
         </Section>
 
         <Section title="By the numbers">
