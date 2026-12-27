@@ -1,13 +1,15 @@
 "use client";
 
-import { useFrame } from "@react-three/fiber";
-import { useLayoutEffect, useMemo, useRef } from "react";
+import { useFrame, useThree } from "@react-three/fiber";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { center, curve, LEN, R, ringAt, RINGS, stops, UP, WATER } from "@/lib/ride";
 import { blocked, mix } from "./kit";
 import { boards, GATE, WARM, world } from "./world";
 import { City } from "./City";
 import { live, signs, UNIT } from "./signs";
+import { paint } from "./signart";
+import { dev } from "./dev";
 import { CLEAR, FADE, HAZE, hazed, rig, sky, SKY, surfaced, TONES } from "./state";
 
 /**
@@ -390,8 +392,93 @@ const smooth = (x: number, a: number, b: number) => THREE.MathUtils.smoothstep(x
  * way the board itself does. Where the marble passes in front of a sign, a hole is
  * cut in the sign layer so the marble shows through.
  */
+/** The material for a sign's painted face: the picture, thinned by the mist like the board it is on. `uShow` is how much of it shows. */
+const face = (map: THREE.Texture) =>
+  new THREE.ShaderMaterial({
+    uniforms: { uMap: { value: map }, uShow: { value: 1 }, ...sky },
+    transparent: true,
+    depthWrite: false,
+    /* The face lies on its board. This keeps the two from flickering through each other. */
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    vertexShader: /* glsl */ `
+      varying vec2 vUv; varying vec3 vW;
+      void main() {
+        vUv = uv;
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vW = w.xyz;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMap; uniform float uShow;
+      varying vec2 vUv; varying vec3 vW;
+      ${SKY}
+      ${FADE}
+      void main() {
+        vec4 t = texture2D(uMap, vUv);
+        float a = t.a * uShow;
+        if (a < 0.004) discard;
+        gl_FragColor = vec4(t.rgb, a);
+        #include <colorspace_fragment>
+        gl_FragColor.rgb = fade(gl_FragColor.rgb, vW, gl_FragCoord.xy);
+      }`,
+  });
+const SQUARE = new THREE.PlaneGeometry(1, 1);
+
 export function Signs({ tall }: { tall: boolean }) {
   const planes = useMemo(() => boards(tall).planes, [tall]);
+  /* Every sign's face is also painted on its board in the world, from its page element. The page element is sharper, so it is laid over the top when the board is near and wholly in view, and the painted face steps back. */
+  const [faces, setFaces] = useState<(THREE.ShaderMaterial | null)[]>([]);
+  const art = useRef<{ canvas: (HTMLCanvasElement | null)[]; busy: boolean; lit: number }>({ canvas: [], busy: false, lit: 0 });
+  const max = useThree((s) => s.gl.capabilities.getMaxAnisotropy());
+  useEffect(() => {
+    let off = false;
+    const made: THREE.ShaderMaterial[] = [];
+    void Promise.all(
+      signs.map(async (s, i) => {
+        const el = live.els[i];
+        if (!el) return null;
+        try {
+          const canvas = await paint(s, el, s.art.kind === "dial" ? live.lit : 0);
+          if (off) return null;
+          const map = new THREE.CanvasTexture(canvas);
+          map.colorSpace = THREE.SRGBColorSpace;
+          map.anisotropy = Math.min(8, max);
+          art.current.canvas[i] = canvas;
+          const m = face(map);
+          made.push(m);
+          return m;
+        } catch {
+          /* A face that cannot be painted leaves its board to the page element alone, as before. */
+          return null;
+        }
+      }),
+    ).then((all) => {
+      if (!off) setFaces(all);
+    });
+    return () => {
+      off = true;
+      for (const m of made) {
+        (m.uniforms.uMap!.value as THREE.Texture).dispose();
+        m.dispose();
+      }
+    };
+  }, [max]);
+  const spots = useMemo(
+    () =>
+      signs.map((s) => {
+        const pl = planes[s.id];
+        if (!pl) return null;
+        const n = new THREE.Vector3().crossVectors(pl.x, pl.y).normalize();
+        return {
+          position: pl.at.clone().addScaledVector(n, 0.004),
+          quaternion: new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(pl.x, pl.y, n)),
+          scale: new THREE.Vector3(pl.w, pl.h, 1),
+        };
+      }),
+    [planes],
+  );
   const blocks = useMemo(() => [...world().blocks, ...boards(tall).blocks], [tall]);
   const v = useMemo(
     () => ({
@@ -404,6 +491,7 @@ export function Signs({ tall }: { tall: boolean }) {
       ball: new THREE.Vector4(),
       shown: signs.map(() => false),
       seen: signs.map(() => 0),
+      over: signs.map(() => 0),
       to: new THREE.Vector3(),
       lit: -1,
       hole: "",
@@ -430,6 +518,7 @@ export function Signs({ tall }: { tall: boolean }) {
     signs.forEach((s, i) => {
       const el = live.els[i];
       const pl = planes[s.id];
+      v.over[i] = 0;
       if (!el || !pl) return;
       const hide = () => {
         if (v.shown[i]) el.style.visibility = "hidden";
@@ -438,7 +527,7 @@ export function Signs({ tall }: { tall: boolean }) {
       };
       const edge = Math.min((rig.p - pl.from) / 0.004, (pl.to - rig.p) / 0.004);
       v.n.crossVectors(pl.x, pl.y);
-      if (edge <= 0 || v.n.dot(v.o.subVectors(cam.position, pl.at)) <= 0) return hide();
+      if (dev.painted || edge <= 0 || v.n.dot(v.o.subVectors(cam.position, pl.at)) <= 0) return hide();
 
       /* From the element's own pixels to the world, then through the camera to the screen. */
       const W = s.w * UNIT;
@@ -499,6 +588,7 @@ export function Signs({ tall }: { tall: boolean }) {
       const f = (n: number) => +(n * k).toFixed(7);
       el.style.transform = `matrix3d(${f(X[0]!)},${f(Y[0]!)},0,${f(D[0]!)},${f(X[1]!)},${f(Y[1]!)},0,${f(D[1]!)},0,0,1,0,${f(X[2]!)},${f(Y[2]!)},0,1)`;
       el.style.opacity = fade.toFixed(2);
+      v.over[i] = fade;
       el.style.zIndex = String(4000 - Math.round(depth * 4));
       if (!v.shown[i]) el.style.visibility = "visible";
       v.shown[i] = true;
@@ -511,6 +601,31 @@ export function Signs({ tall }: { tall: boolean }) {
       }
     });
 
+    /* The painted face stays whole until the page element is half in, then steps back, so the logo never thins while one takes over from the other. */
+    faces.forEach((m, i) => {
+      if (m) m.uniforms.uShow!.value = Math.min(1, 2 * (1 - v.over[i]!));
+    });
+    /* The dial's painted face keeps count with the lamps too. */
+    const a = art.current;
+    if (a.lit !== live.lit && !a.busy) {
+      const i = signs.findIndex((s) => s.art.kind === "dial");
+      const el = live.els[i];
+      const canvas = a.canvas[i];
+      const m = faces[i];
+      if (el && canvas && m) {
+        const lit = live.lit;
+        a.busy = true;
+        void paint(signs[i]!, el, lit, canvas)
+          .then(() => {
+            (m.uniforms.uMap!.value as THREE.Texture).needsUpdate = true;
+            a.lit = lit;
+          })
+          .finally(() => {
+            a.busy = false;
+          });
+      }
+    }
+
     const hole = behind ? `radial-gradient(circle at ${bx.toFixed(1)}px ${by.toFixed(1)}px, transparent ${br.toFixed(1)}px, #000 ${(br + 0.5).toFixed(1)}px)` : "none";
     if (hole !== v.hole && live.layer) {
       live.layer.style.maskImage = hole;
@@ -518,7 +633,15 @@ export function Signs({ tall }: { tall: boolean }) {
       v.hole = hole;
     }
   });
-  return null;
+  return (
+    <>
+      {signs.map((s, i) => {
+        const at = spots[i];
+        const m = faces[i];
+        return at && m ? <mesh key={s.id} geometry={SQUARE} material={m} position={at.position} quaternion={at.quaternion} scale={at.scale} renderOrder={2} /> : null;
+      })}
+    </>
+  );
 }
 
 const WHITE = "#fbf6ec";

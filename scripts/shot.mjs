@@ -14,6 +14,7 @@
  *   node scripts/shot.mjs out.jpg --page /cinch --ready ".dio-canvas[data-ready=true]" --do "document.querySelector('.dio-canvas').scrollIntoView({block:'center'})"
  *                                                      another page: wait for a selector, run some script, then take the picture
  *
+ *   add --painted to leave the signs' page elements out and see the faces the world paints
  *   add --dpr 2 for a sharp screen, and --uncapped to let the page draw as fast as it can (to time frames with --do)
  *
  * At most three run at once; a fourth waits its turn.
@@ -64,6 +65,7 @@ if (at) q.set("at", at);
 if (eye) q.set("eye", eye);
 if (look) q.set("look", look);
 if (bare) q.set("bare", "");
+if (flag("painted") !== null) q.set("painted", "");
 if (explore) q.set("explore", explore);
 if (check !== null) q.set("check", "");
 const url = `http://localhost:${port}${path}?${q}`;

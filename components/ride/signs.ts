@@ -7,6 +7,8 @@ import { RINGS } from "@/lib/ride";
  * one is a normal page element that the scene
  * lays flat on its board every frame, in true perspective. `Ride` puts the elements
  * on the page, `Scene` moves them, and `world.ts` says where each board stands.
+ * The world also paints each sign's face on its board (`signart.ts`), for when the
+ * board is far, part covered, or flown past in Explore.
  * A logo is shown as its owner draws it. It is never tinted and never animated.
  */
 

@@ -173,8 +173,10 @@ export function dumbo(solid: Build, glow: Build, planes: Record<string, Plane>) 
     }
   }
   /* Over the arch: the sign, in a frame of bulbs, with a lantern on a bracket to each side. */
-  const sign = sub(front, 0, 6.85, -0.36);
+  /* It stands off the wall on four arms, in front of the arch's keystone, which is proud of the wall and would otherwise poke through the lettering. */
+  const sign = sub(front, 0, 6.85, -0.7);
   marquee(solid, glow, sign, 8.2, 1.9, shade, INK);
+  for (const s of [-1, 1]) for (const up of [-1, 1]) solid.box(sign, s * 3.3, up * 0.7, 0.5, 0.14, 0.14, 0.46, metal);
   planes.officehours = plane(sub(sign, 0, 0, -0.08), 8.2, 1.9, along(3, -45), along(3, 27));
   for (const s of [-1, 1]) {
     solid.box(front, s * 4.6, 4.4, -0.3, 0.1, 0.1, 0.6, metal);

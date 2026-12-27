@@ -8,6 +8,7 @@ import { ledger } from "./kit";
  * `?eye=40,30,-200&look=0,5,-260` puts the camera anywhere, looking anywhere.
  * `?bare` hides the page's own words, leaving the picture.
  * `?check` lists every piece, its size, and what stands in the camera's way.
+ * `?painted` leaves the signs' page elements out, so every sign shows as the world paints it.
  * None of them is linked from the site. `scripts/shot.mjs` uses them.
  */
 export const dev = {
@@ -17,6 +18,7 @@ export const dev = {
   look: new THREE.Vector3(),
   bare: false,
   check: false,
+  painted: false,
   /** True when any of these is set, so the picture is not made lighter for a slow machine. */
   on: false,
 };
@@ -33,6 +35,7 @@ if (typeof location !== "undefined") {
   dev.look = three(q.get("look")) ?? dev.look;
   dev.bare = q.has("bare");
   dev.check = q.has("check");
+  dev.painted = q.has("painted");
   dev.on = dev.pin >= 0 || !!dev.eye || dev.bare || dev.check;
   if (dev.check) ledger.all = [];
 }

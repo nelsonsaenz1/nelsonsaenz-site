@@ -103,6 +103,7 @@ node scripts/shot.mjs /path/shot.jpg --eye 60,40,-200 --look 0,5,-260 --bare
 node scripts/shot.mjs --check your-piece                      boxes, reach, and what is in the tunnel
 node scripts/shot.mjs /path/shot.jpg --explore 60,40,-200,0,-10
                                                               the home page already flying: x, y, z, yaw, pitch
+node scripts/shot.mjs /path/shot.jpg --at 5:8 --painted       the signs as the world paints them, without the page elements
 node scripts/shot.mjs /path/shot.jpg --page /cinch --ready ".dio-canvas[data-ready=true]" --do "some script"
                                                               another page: wait for a selector, run a step, then take it
 node scripts/shot.mjs /path/shot.jpg --at 3:0 --dpr 2 --uncapped --do "count frames and return the number"
