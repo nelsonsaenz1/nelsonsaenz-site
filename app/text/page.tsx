@@ -7,7 +7,7 @@ export const metadata = pageMeta({
   description: "Nelson Saenz's work on one plain page: projects, integrations, experience, resume and contact.",
   path: "/text",
   image: "/og.png",
-  alt: "Nelson Saenz. I build production systems end to end.",
+  alt: "Nelson Saenz. A marble on a rail through a Brooklyn street, drawn in big pixels.",
 });
 export const revalidate = 21600;
 

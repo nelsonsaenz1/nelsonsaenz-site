@@ -43,6 +43,10 @@ const rig = {
 
 /** One material for the rail and every place, so they are lit and fogged the same way. */
 const placeMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: PLACE_VERT, fragmentShader: PLACE_FRAG });
+/* The sky, the water and the marble are made here too, not as <shaderMaterial uniforms={U}>: that copies each uniform, so the clock would stop for them. */
+const skyMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: WORLD_VERT, fragmentShader: SKY_FRAG, side: THREE.BackSide, depthWrite: false });
+const waterMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: WORLD_VERT, fragmentShader: WATER_FRAG });
+const marbleMat = new THREE.ShaderMaterial({ uniforms: U, vertexShader: WORLD_VERT, fragmentShader: MARBLE_FRAG });
 
 function Sky() {
   const ref = useRef<THREE.Mesh>(null);
@@ -50,7 +54,7 @@ function Sky() {
   return (
     <mesh ref={ref} scale={900} frustumCulled={false}>
       <sphereGeometry args={[1, 48, 24]} />
-      <shaderMaterial side={THREE.BackSide} depthWrite={false} uniforms={U} vertexShader={WORLD_VERT} fragmentShader={SKY_FRAG} />
+      <primitive object={skyMat} attach="material" />
     </mesh>
   );
 }
@@ -61,7 +65,7 @@ function Water() {
   return (
     <mesh ref={ref} rotation-x={-Math.PI / 2} frustumCulled={false}>
       <planeGeometry args={[3000, 3000]} />
-      <shaderMaterial uniforms={U} vertexShader={WORLD_VERT} fragmentShader={WATER_FRAG} />
+      <primitive object={waterMat} attach="material" />
     </mesh>
   );
 }
@@ -536,7 +540,7 @@ function Marble({ progress, wide }: { progress: RefObject<number>; wide: RefObje
       </mesh>
       <mesh ref={ball}>
         <sphereGeometry args={[R, 40, 28]} />
-        <shaderMaterial uniforms={U} vertexShader={WORLD_VERT} fragmentShader={MARBLE_FRAG} />
+        <primitive object={marbleMat} attach="material" />
       </mesh>
     </>
   );
