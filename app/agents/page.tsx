@@ -1,63 +1,63 @@
-import type { Metadata } from "next";
 import { BriefRun, Crew } from "@/components/AgentDemos";
 import { Contact, SiteHeader } from "@/components/Site";
 import { Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
-  title: "How my agent systems work",
-  description:
-    "The agent systems Nelson Saenz built: skills and context files that turn a client brief into a project, a crew of agents that runs around the clock, and a store operated by agents.",
-  alternates: { canonical: "/agents" },
-};
+export const metadata = pageMeta({
+  title: "Agent systems",
+  description: "Three agent systems I designed and built: skills and context files that turn a client brief into a project, a crew of agents that runs around the clock, and a store operated by agents.",
+  path: "/agents",
+  image: "/og-agents.png",
+  alt: "Agent systems. 4 skills in production, 11+ versions in 30 days, 3 systems.",
+});
 
 const store = ["Product research", "Ad optimization", "Daily store operations"];
 
 export default function AgentsPage() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader current="/agents" />
       <main id="main" className="dusk" data-app="agents">
         <Hero
+          logo="officehours"
           title="Agent systems"
-          lead="Three systems where AI agents do real work. I designed and built all three."
+          lead="Three systems where AI agents do the work. At Office Hours, a raw client brief becomes a platform-ready project in minutes."
           figures={[
             ["4", "skills in production"],
-            ["11+", "skill versions shipped in 30 days"],
+            ["11+", "skill versions in 30 days"],
             ["3", "agent systems"],
           ]}
-          links={[
-            { label: "Back to the ride", href: "/#agents" },
-            { label: "Email me", href: `mailto:${links.email}` },
-          ]}
+          links={[{ label: "Email me", href: `mailto:${links.email}` }]}
+          visual={
+            <>
+              <BriefRun />
+              <p className="mute t-small mt-3">The order of a run at Office Hours. Not a recording, and no client data.</p>
+            </>
+          }
         />
+        {/* FIGURE */}
 
-        <Section title="A brief becomes a project" logo="officehours" intro="The Office Hours agent system. A raw client brief goes in, and a platform-ready project comes out in minutes.">
-          <BriefRun />
-          <p className="mute t-small mt-4">This shows the order of a run. It is not a recording, and it holds no client data.</p>
-        </Section>
-
-        <Section title="A crew that hands work around" intro="Mastermind. Four agents on a Mac Mini, running around the clock.">
+        <Section title="Mastermind" intro="Four agents on a Mac Mini, running around the clock. They report to me on Discord.">
           <Crew />
-          <p className="mute t-small mt-4">A demonstration of the handoff. It is where I test agent designs before they go into a product.</p>
         </Section>
 
-        <Section title="A store run by agents" intro="Glacwell. Agents do the work, and one person oversees them.">
-          <div className="grid gap-3 md:grid-cols-4">
+        <Section title="Glacwell" intro="An online store. Agents do three jobs and one person oversees them.">
+          <ul className="store">
             {store.map((job) => (
-              <div key={job} className="node !min-h-0 !p-4">
+              <li key={job} className="node node-lg">
                 <p className="run-kind">Agent</p>
-                <p className="node-name mt-1 !text-[1.0625rem]">{job}</p>
-              </div>
+                <p className="node-name mt-1">{job}</p>
+              </li>
             ))}
-            <div className="node !min-h-0 !p-4" data-lit="true">
+            <li className="node node-lg" data-lit="true">
               <p className="run-kind">Human</p>
-              <p className="node-name mt-1 !text-[1.0625rem]">One store manager</p>
-            </div>
-          </div>
+              <p className="node-name mt-1">One store manager</p>
+            </li>
+          </ul>
         </Section>
 
-        <More label="How they’re built, in full">
+        <More label="Four design choices and the stack">
           <Rows
             items={[
               {
@@ -87,7 +87,7 @@ export default function AgentsPage() {
           />
         </More>
 
-        <NextSystem href="/metaortho" name="MetaOrtho" line="A GLP-1 care platform, built with two physicians." />
+        <NextSystem href="/cinch" name="Cinch" line="A live iOS app on 290,000 lines of TypeScript, built and run alone." />
       </main>
       <Contact />
     </>

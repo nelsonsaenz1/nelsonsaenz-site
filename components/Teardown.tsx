@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import { A } from "@/components/Link";
 
 type LinkItem = { label: string; href: string };
+type Logo = "cinch" | "metaortho" | "officehours";
 
 /** A row of numbers, each with one short line under it. The numbers are the content. */
 export function Figures({ items, lead }: { items: [string, string][]; lead?: boolean }) {
@@ -17,22 +18,28 @@ export function Figures({ items, lead }: { items: [string, string][]; lead?: boo
   );
 }
 
-export function Hero({ title, lead, figures, links, logo }: { title: string; lead: string; figures: [string, string][]; links: LinkItem[]; logo?: "cinch" | "metaortho" }) {
+/** The top of a detail page: the logo and name, one line, three numbers, and one picture beside them. */
+export function Hero({ title, lead, figures, links, logo, visual }: { title: string; lead: string; figures: [string, string][]; links: LinkItem[]; logo: Logo; visual: ReactNode }) {
   return (
-    <section className="wrap pb-[clamp(2.5rem,5vw,4rem)] pt-[clamp(2.75rem,6vw,5rem)]">
-      {logo && <span className="hero-logo" data-logo={logo} aria-hidden />}
-      <h1 className="t-hero">{title}</h1>
-      <p className="t-lead mt-5 max-w-[44ch]">{lead}</p>
-      <div className="mt-[clamp(2rem,5vw,3.5rem)]">
-        <Figures lead items={figures} />
+    <section className="wrap hero">
+      <div>
+        <div className="hero-head">
+          <span className="hero-logo" data-logo={logo} aria-hidden />
+          <h1 className="t-hero">{title}</h1>
+        </div>
+        <p className="t-lead hero-lead">{lead}</p>
+        <div className="hero-figs">
+          <Figures lead items={figures} />
+        </div>
+        <p className="hero-actions">
+          {links.map((l, i) => (
+            <A key={l.href} href={l.href} className={i === 0 ? "btn btn-solid" : "btn"}>
+              {l.label}
+            </A>
+          ))}
+        </p>
       </div>
-      <p className="mt-[clamp(2rem,4vw,3rem)] flex flex-wrap gap-3">
-        {links.map((l, i) => (
-          <A key={l.href} href={l.href} className={i === 0 ? "btn btn-solid" : "btn"}>
-            {l.label}
-          </A>
-        ))}
-      </p>
+      <div>{visual}</div>
     </section>
   );
 }
@@ -41,25 +48,20 @@ export function Hero({ title, lead, figures, links, logo }: { title: string; lea
 export function More({ label, children }: { label: string; children: ReactNode }) {
   return (
     <section className="rule">
-      <details className="more wrap py-[clamp(2rem,4vw,3rem)]">
+      <details className="more wrap py-6">
         <summary>{label}</summary>
-        <div className="mt-8 grid gap-12">{children}</div>
+        <div className="more-body">{children}</div>
       </details>
     </section>
   );
 }
 
-export function Section({ title, intro, logo, children }: { title: string; intro?: string; logo?: "officehours"; children: ReactNode }) {
+export function Section({ title, intro, children }: { title: string; intro?: string; children: ReactNode }) {
   return (
     <section className="rule">
-      <div className="wrap py-[clamp(2.5rem,5vw,4rem)]">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-10 gap-y-2">
-          <div className="flex items-center gap-3">
-            {logo && <span className="sec-logo" data-logo={logo} aria-hidden />}
-            <h2 className="t-title">{title}</h2>
-          </div>
-          {intro && <p className="mute max-w-[52ch]">{intro}</p>}
-        </div>
+      <div className="wrap sec">
+        <h2 className="t-title">{title}</h2>
+        {intro && <p className="mute mt-2 max-w-[60ch]">{intro}</p>}
         <div className="mt-8">{children}</div>
       </div>
     </section>
@@ -71,7 +73,7 @@ export function Rows({ items }: { items: { h: string; p: ReactNode }[] }) {
   return (
     <ul className="rows">
       {items.map((it) => (
-        <li key={it.h} className="grid gap-x-10 gap-y-2 py-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <li key={it.h} className="row">
           <h3 className="t-sub max-w-[22ch]">{it.h}</h3>
           <p className="max-w-[70ch]">{it.p}</p>
         </li>
@@ -84,7 +86,7 @@ export function Stack({ rows }: { rows: [string, string][] }) {
   return (
     <dl className="rows">
       {rows.map(([k, v]) => (
-        <div key={k} className="grid gap-x-10 gap-y-1 py-3.5 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+        <div key={k} className="row !py-3">
           <dt className="font-semibold">{k}</dt>
           <dd className="mute">{v}</dd>
         </div>
@@ -96,13 +98,13 @@ export function Stack({ rows }: { rows: [string, string][] }) {
 export function NextSystem({ href, name, line }: { href: string; name: string; line: string }) {
   return (
     <section className="rule">
-      <div className="wrap flex flex-wrap items-center justify-between gap-x-10 gap-y-5 py-[clamp(2.5rem,5vw,4rem)]">
+      <div className="wrap next">
         <div>
-          <p className="t-title">Next: {name}</p>
+          <h2 className="t-title">Next: {name}</h2>
           <p className="mute mt-2 max-w-[52ch]">{line}</p>
         </div>
         <A href={href} className="btn btn-solid">
-          How {name} is built
+          See {name}
         </A>
       </div>
     </section>

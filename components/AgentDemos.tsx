@@ -5,12 +5,12 @@ import { useEffect, useRef, useState } from "react";
 /** One step of a run, in the order it happens. */
 const RUN: [kind: string, name: string, what: string][] = [
   ["Input", "Raw client brief", "Pasted in as it arrived."],
-  ["Context", "Versioned context files", "What the team knows, kept in files with a history."],
-  ["Skill", "Sourcing method", "Where to look and how, written down once."],
+  ["Context", "Versioned context files", "What the team knows, with a history."],
+  ["Skill", "Sourcing method", "Where to look and how."],
   ["Skill", "Screening standards", "What makes someone a fit."],
-  ["Guardrail", "MNPI compliance", "Rules on material non-public information, written into the skills."],
-  ["Pipeline", "Project documents", "Drafted from the brief by a document pipeline."],
-  ["Browser", "Platform-ready project", "Entered on the platform by browser automation."],
+  ["Guardrail", "MNPI compliance", "Rules written into the skills."],
+  ["Pipeline", "Project documents", "Drafted from the brief."],
+  ["Browser", "Platform-ready project", "Entered by browser automation."],
 ];
 
 /** A brief going through the system, one step at a time. It shows the order, not a recording. */
@@ -29,34 +29,38 @@ export function BriefRun() {
   }, [playing, at]);
 
   const done = at >= RUN.length;
+  /* Before the first run every step reads at full strength. Only a run in progress dims the steps still waiting. */
+  const idle = at < 0;
   return (
     <div className="zone !p-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--line)] px-4 py-3">
-        <p className="run-kind">
-          Run · {at < 0 ? "ready" : done ? `${RUN.length} of ${RUN.length} done` : `step ${Math.min(at + 1, RUN.length)} of ${RUN.length}`}
+      <div className="run-bar">
+        <p className="run-kind" aria-live="polite">
+          {idle ? `${RUN.length} steps` : done ? `${RUN.length} of ${RUN.length} done` : `Step ${Math.min(at + 1, RUN.length)} of ${RUN.length}`}
         </p>
         <button
           type="button"
-          className="btn btn-solid cursor-pointer !min-h-9 !px-4 !text-[0.875rem]"
+          className="btn btn-solid btn-sm"
           disabled={playing}
           onClick={() => {
+            if (matchMedia("(prefers-reduced-motion: reduce)").matches) return setAt(RUN.length);
             setAt(-1);
             setPlaying(true);
           }}
         >
-          {playing ? "Running" : at < 0 ? "Run a brief" : "Run it again"}
+          {playing ? "Running" : idle ? "Run a brief" : "Run it again"}
         </button>
       </div>
       <ol>
         {RUN.map(([kind, name, what], i) => {
-          const state = i < at ? "done" : i === at && !done ? "now" : "wait";
+          const state = idle ? "idle" : i < at ? "done" : i === at && !done ? "now" : "wait";
           return (
             <li key={name} className="run-row" data-state={state}>
               <span className="run-dot" aria-hidden />
               <span className="run-kind">{kind}</span>
-              <span className="font-semibold">{name}</span>
-              <span className="mute run-what">{what}</span>
-              <span className="sr-only">{state === "done" ? "Done" : state === "now" ? "Running" : "Waiting"}</span>
+              <span className="run-name">
+                {name}
+                <span className="run-what">{what}</span>
+              </span>
             </li>
           );
         })}
@@ -121,7 +125,7 @@ export function Crew() {
           <span className="crew-arrow" aria-hidden>⇄</span>
           <div className="grid gap-2">
             {CREW.map((who) => (
-              <button key={who} type="button" className="node cursor-pointer text-left" data-lit={lit === who} data-now={lit === who} disabled={busy} onClick={() => hand(who)}>
+              <button key={who} type="button" className="node" data-lit={lit === who} data-now={lit === who} disabled={busy} onClick={() => hand(who)}>
                 <span className="node-name block">{who}</span>
                 <span className="node-sub block">Hand it a task</span>
               </button>
@@ -133,10 +137,10 @@ export function Crew() {
       </div>
       <div className="zone" aria-live="polite">
         <p className="run-kind">Log</p>
-        <ol className="mt-3 grid gap-1.5 font-mono text-[0.8125rem]">
+        <ol className="crew-log">
           {log.length === 0 && <li className="mute">Pick an agent.</li>}
           {log.map((line, i) => (
-            <li key={i} className="crew-line">
+            <li key={i}>
               <span className="mute">{String(i + 1).padStart(2, "0")}</span> {line}
             </li>
           ))}

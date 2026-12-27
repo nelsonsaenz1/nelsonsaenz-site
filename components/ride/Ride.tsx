@@ -29,7 +29,7 @@ function cards(stage: JobStage): Record<StopId, Card> {
       logo: "cinch",
       line: "A live iOS app, built and run alone.",
       stats: [{ n: 290000, label: "lines of code" }, { n: 1, label: "engineer" }],
-      actions: [{ label: "See how it’s built", href: "/cinch" }, { label: "App Store", href: links.appStore }],
+      actions: [{ label: "See how it’s built", href: "/cinch" }, { label: "Get the app", href: links.appStore }],
     },
     metaortho: {
       title: "MetaOrtho",
@@ -50,12 +50,12 @@ function cards(stage: JobStage): Record<StopId, Card> {
       line: "An online store run by AI agents.",
       stats: [{ n: 3, label: "jobs done by agents" }, { n: 1, label: "human in charge" }],
     },
-    wired: { title: "Integrations", line: "Each hoop is one outside service I wired in.", stats: [{ n: 15, label: "outside services" }] },
-    kc: { title: "King & Company", line: `${role[stage].replace(" at King & Company", "")}.`, actions: [{ label: "kingcompanyconsulting.com", href: links.kingCompany }] },
+    wired: { title: "Integrations", line: "Outside services wired into what I run.", stats: [{ n: 15, label: "outside services" }] },
+    kc: { title: "King & Company", line: `${role[stage].replace(" at King & Company", "")}.`, actions: [{ label: "Visit King & Company", href: links.kingCompany }] },
     end: {
-      title: "Let’s build something.",
+      title: "Contact",
       line: "Email is the fastest way to reach me.",
-      actions: [{ label: "Email me", href: `mailto:${links.email}` }, { label: "Resume", href: links.resume }, { label: "GitHub", href: links.github }, { label: "LinkedIn", href: links.linkedin }],
+      actions: [{ label: "Email me", href: `mailto:${links.email}` }, { label: "Open resume", href: links.resume }, { label: "GitHub", href: links.github }, { label: "LinkedIn", href: links.linkedin }],
     },
   };
 }
@@ -86,7 +86,7 @@ function Count({ n, unit }: { n: number; unit?: string }) {
 
 /** The whole site as one scroll: a marble rides a rail over water, each stop is a level, and each level says one thing. */
 export default function Ride({ stage, fallback }: { stage: JobStage; fallback: ReactNode }) {
-  const track = useRef<HTMLDivElement>(null);
+  const track = useRef<HTMLElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const progress = useRef(0);
   const wide = useRef(true);
@@ -228,11 +228,12 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
 
   const id = stops[stop]!.id;
   const c = all[id];
-  const Title = stop === 0 ? "h1" : "h2";
+  /* The page's one h1 is the name in the header. Each stop's title is an h2, except the first, which repeats the name. */
+  const Title = stop === 0 ? "p" : "h2";
   stopNow.current = stop;
 
   return (
-    <div ref={track} className="ride" data-stop={id} style={{ height: `${stops.length * 130}svh` }}>
+    <main id="main" ref={track} className="ride" data-stop={id} style={{ height: `${stops.length * 130}svh` }}>
       {/* A click or tap on the open view makes the marble hop. */}
       <div className="ride-view" onPointerDown={(e) => { if (!(e.target as Element).closest("a, button, .ride-card")) live.hop = performance.now(); }}>
         <div className="ride-canvas" data-ready={ready} aria-hidden>
@@ -265,14 +266,16 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
         </div>
 
         <header className="ride-top">
-          <button type="button" onClick={() => goTo(0)} className="ride-name cursor-pointer">
-            Nelson Saenz
-          </button>
-          <nav aria-label="Main" className="flex items-center gap-x-5">
+          <h1>
+            <button type="button" onClick={() => goTo(0)} className="ride-name">
+              Nelson Saenz
+            </button>
+          </h1>
+          <nav aria-label="Main">
             <A href="/text" className="ride-link">
               Text version
             </A>
-            <A href={links.resume} className="btn !min-h-9 !px-3.5 text-[0.9375rem]">
+            <A href={links.resume} className="btn btn-sm">
               Resume
             </A>
           </nav>
@@ -299,7 +302,7 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
             )}
             <p className="ride-actions">
               {stop === 0 && (
-                <button type="button" onClick={() => setAuto(true)} className="btn btn-solid cursor-pointer">
+                <button type="button" onClick={() => setAuto(true)} className="btn btn-solid">
                   Press start
                 </button>
               )}
@@ -314,13 +317,13 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
         </div>
 
         <nav aria-label="Stops on the ride" className="ride-rail">
-          <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className="ride-play cursor-pointer" aria-keyshortcuts="Space">
+          <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className="ride-play" aria-keyshortcuts="Space">
             {auto ? "Pause" : "Play"}
           </button>
           <ol>
             {stops.map((s, i) => (
               <li key={s.id}>
-                <button type="button" onClick={() => { setAuto(false); goTo(i); }} aria-current={i === stop ? "step" : undefined} aria-label={RAIL[s.id]} className="ride-dot cursor-pointer">
+                <button type="button" onClick={() => { setAuto(false); goTo(i); }} aria-current={i === stop ? "step" : undefined} aria-label={RAIL[s.id]} className="ride-dot">
                   <span>{RAIL[s.id]}</span>
                 </button>
               </li>
@@ -328,6 +331,6 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
           </ol>
         </nav>
       </div>
-    </div>
+    </main>
   );
 }

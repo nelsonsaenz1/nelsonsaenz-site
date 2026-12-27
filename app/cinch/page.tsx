@@ -1,22 +1,22 @@
-import type { Metadata } from "next";
 import Image from "next/image";
 import SystemMap from "@/components/SystemMap";
 import { Contact, SiteHeader } from "@/components/Site";
 import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
-  title: "How Cinch is built",
-  description:
-    "A teardown of Cinch, the iOS app Nelson Saenz built and runs alone: on-device search, Postgres row-level security, idempotent commands, verified billing and metered AI.",
-  alternates: { canonical: "/cinch" },
-};
+export const metadata = pageMeta({
+  title: "Cinch",
+  description: "A live iOS app I built and run alone: 290,000 lines of TypeScript, 63 Postgres tables under row-level security, 21 edge functions and 15 outside services.",
+  path: "/cinch",
+  image: "/og-cinch.png",
+  alt: "Cinch. 290,000 lines of TypeScript, 1 engineer, rated 5.0 from its first six App Store ratings.",
+});
 
 const C = ({ children }: { children: string }) => <code className="code">{children}</code>;
 
 const screens = [
   { file: "today", alt: "Cinch Today screen with one outfit, the weather and a Wear this button" },
-  { file: "closet", alt: "Cinch closet grid with tagged items" },
   { file: "stylist", alt: "Cinch stylist chat answering a question" },
   { file: "friends", alt: "Cinch friends screen with an event and outfits to vote on" },
 ];
@@ -24,53 +24,49 @@ const screens = [
 export default function CinchPage() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader current="/cinch" />
       <main id="main" className="dusk" data-app="cinch">
         <Hero
           logo="cinch"
           title="Cinch"
-          lead="A live iOS app that plans outfits from the clothes you own. I designed, built, shipped and run it alone."
+          lead="A live iOS app that plans outfits from the clothes you own. I built it and run it alone."
           figures={[
             ["290,000", "lines of TypeScript"],
-            ["1", "engineer, for all of it"],
-            ["5.0", "from the first six App Store ratings"],
+            ["1", "engineer"],
+            ["5.0", "from its first six App Store ratings"],
           ]}
           links={[
-            { label: "Get it on the App Store", href: links.appStore },
-            { label: "cinchstyle.com", href: links.cinchSite },
+            { label: "Open the App Store", href: links.appStore },
+            { label: "Visit cinchstyle.com", href: links.cinchSite },
           ]}
+          visual={
+            <ul className="phones">
+              {screens.map((s, i) => (
+                <li key={s.file}>
+                  <Image src={`/cinch/phone-${s.file}.webp`} alt={s.alt} width={760} height={1219} sizes="(min-width: 64rem) 13rem, 30vw" priority={i === 0} />
+                </li>
+              ))}
+            </ul>
+          }
         />
+        {/* FIGURE */}
 
-        <Section title="The app">
-          <ul className="grid grid-cols-2 gap-5 md:grid-cols-4">
-            {screens.map((s) => (
-              <li key={s.file}>
-                <Image src={`/cinch/phone-${s.file}.webp`} alt={s.alt} width={760} height={1219} sizes="(min-width: 768px) 18rem, 45vw" className="h-auto w-full" />
-              </li>
-            ))}
-          </ul>
+        <Section title="Follow a request">
+          <SystemMap />
         </Section>
 
-        <Section title="By the numbers">
+        <Section title="In numbers">
           <Figures
             items={[
-              ["~10 ms", "to plan an outfit, on the phone, offline"],
-              ["$0.0005", "to tag a garment with AI, metered per call"],
+              ["~10 ms", "to plan an outfit on the phone, offline"],
+              ["$0.0005", "to tag a garment with AI"],
               ["0", "API servers. The app talks to Postgres directly"],
-              ["63", "tables, every one under row-level security"],
               ["534", "database assertions prove who can read what"],
-              ["123", "migrations, replayed from zero in CI"],
-              ["21", "edge functions, a schema at every boundary"],
-              ["15", "outside services wired in"],
             ]}
           />
         </Section>
 
-        <Section title="Follow a request" intro="Pick one and watch it cross the real system.">
-          <SystemMap />
-        </Section>
-
-        <More label="The decisions behind it, in full">
+        <More label="Eight decisions and the stack">
           <Rows
             items={[
               {
@@ -82,7 +78,7 @@ export default function CinchPage() {
                 p: "The app talks to Postgres directly, so there is no API server to hide behind. All 63 tables are under row-level security with 140 policies. 534 pgTAP assertions prove what anonymous, signed-in, friend and service roles can and can’t do, and they run against a fresh local database on every change.",
               },
               {
-                h: "Writes are commands, not requests",
+                h: "Writes are commands",
                 p: (
                   <>
                     Saving an outfit is three writes that only make sense together. Each one is a PL/pgSQL function such as <C>wear_outfit_tx</C>, keyed by
@@ -134,7 +130,7 @@ export default function CinchPage() {
           />
         </More>
 
-        <NextSystem href="/metaortho" name="MetaOrtho" line="A GLP-1 care platform with a branching clinical assessment and a 28-biomarker score." />
+        <NextSystem href="/metaortho" name="MetaOrtho" line="GLP-1 care with a 28-biomarker score, built with two physicians." />
       </main>
       <Contact />
     </>

@@ -1,45 +1,68 @@
-import type { Metadata } from "next";
 import Clip from "@/components/Clip";
 import { Contact, SiteHeader } from "@/components/Site";
 import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
+import { pageMeta } from "@/lib/meta";
 
-export const metadata: Metadata = {
-  title: "How MetaOrtho is built",
-  description:
-    "A teardown of MetaOrtho, the GLP-1 care platform Nelson Saenz engineered with two physicians: a branching clinical assessment, tiered risk scoring, a patient portal and one score for 28 biomarkers.",
-  alternates: { canonical: "/metaortho" },
-};
+export const metadata = pageMeta({
+  title: "MetaOrtho",
+  description: "A GLP-1 care platform I engineered with two physicians: a branching clinical assessment, tiered risk scoring and one 0 to 100 score for 28 biomarkers. Built, not launched to patients.",
+  path: "/metaortho",
+  image: "/og-metaortho.png",
+  alt: "MetaOrtho. 28 biomarkers, 6 body systems, 14,800 lines of TypeScript.",
+});
 
 const pipeline = [
   ["Assessment", "A typed question graph that branches as you answer"],
-  ["Scoring", "Plain rules that map answers to a tier and flags"],
-  ["Postgres", "Submissions stored under row-level security"],
-  ["Edge function", "Fired by a database webhook when someone asks for a consult"],
-  ["Slack and email", "The team is alerted, and people who opt in get a welcome email"],
+  ["Scoring", "Plain rules map answers to a tier and flags"],
+  ["Postgres", "Stored under row-level security"],
+  ["Edge function", "Fired by a database webhook on a consult request"],
+  ["Slack and email", "The team is alerted. Opt-ins get a welcome email"],
 ];
 
 export default function MetaOrthoPage() {
   return (
     <>
-      <SiteHeader />
+      <SiteHeader current="/metaortho" />
       <main id="main" className="dusk" data-app="metaortho">
         <Hero
           logo="metaortho"
           title="MetaOrtho"
-          lead="GLP-1 care, designed and engineered end to end with two physicians. Built, and not launched to patients."
+          lead="GLP-1 care, engineered end to end with two physicians. Built, and not launched to patients."
           figures={[
-            ["28", "biomarkers rolled into one 0 to 100 score"],
+            ["28", "biomarkers in one 0 to 100 score"],
             ["6", "body systems behind that score"],
             ["14,800", "lines of TypeScript"],
           ]}
           links={[
             { label: "Try the assessment", href: `${links.metaortho}/assessment` },
-            { label: "metaortho.com", href: links.metaortho },
+            { label: "Visit metaortho.com", href: links.metaortho },
           ]}
+          visual={
+            <Clip
+              src="/metaortho/assessment-flow.mp4"
+              poster="/metaortho/assessment-flow-poster.jpg"
+              width={1280}
+              height={800}
+              label="Screen recording of the assessment: age, sex, height, weight and GLP-1 history, one question at a time. Recorded in December 2026 with example answers."
+            />
+          }
         />
+        {/* FIGURE */}
 
-        <Section title="By the numbers">
+        <Section title="From an answer to a consult request">
+          <ol className="pipe">
+            {pipeline.map(([name, sub], i) => (
+              <li key={name} className="node node-lg">
+                <p className="num mute t-small">{i + 1}</p>
+                <p className="node-name mt-1">{name}</p>
+                <p className="node-sub">{sub}</p>
+              </li>
+            ))}
+          </ol>
+        </Section>
+
+        <Section title="In numbers">
           <Figures
             items={[
               ["3", "risk tiers, from typed rules with unit tests"],
@@ -50,32 +73,7 @@ export default function MetaOrthoPage() {
           />
         </Section>
 
-        <Section title="From an answer to a consult request" intro="The path from the first question to a request the team sees.">
-          <ol className="grid gap-3 md:grid-cols-5">
-            {pipeline.map(([name, sub], i) => (
-              <li key={name} className="node !min-h-0 !p-4">
-                <p className="mute text-[0.8rem] font-semibold">{i + 1}</p>
-                <p className="node-name mt-1 !text-[1.0625rem]">{name}</p>
-                <p className="node-sub !text-[0.875rem]">{sub}</p>
-              </li>
-            ))}
-          </ol>
-          <div className="mt-10 grid items-center gap-x-12 gap-y-8 lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
-            <Clip
-              src="/metaortho/assessment-flow.mp4"
-              poster="/metaortho/assessment-flow-poster.jpg"
-              width={1280}
-              height={800}
-              label="Screen recording of the assessment: age, sex, height, weight and GLP-1 history, one question at a time"
-            />
-            <div>
-              <h3 className="t-sub">One question per screen</h3>
-              <p className="mute mt-3 max-w-[40ch]">The graph decides what to ask next. Recorded in December 2026 with example answers.</p>
-            </div>
-          </div>
-        </Section>
-
-        <More label="How it’s built, in full">
+        <More label="Five parts and the stack">
           <Rows
             items={[
               {
@@ -111,7 +109,7 @@ export default function MetaOrthoPage() {
           />
         </More>
 
-        <NextSystem href="/cinch" name="Cinch" line="A production iOS app on 290,000 lines of TypeScript, built and run alone." />
+        <NextSystem href="/agents" name="Agent systems" line="AI agents that run my team’s projects." />
       </main>
       <Contact />
     </>

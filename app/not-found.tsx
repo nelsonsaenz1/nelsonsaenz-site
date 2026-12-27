@@ -1,17 +1,25 @@
+import type { Metadata } from "next";
 import { A } from "@/components/Link";
 import { SiteHeader } from "@/components/Site";
+
+export const metadata: Metadata = { title: "Page not found", robots: { index: false } };
 
 export default function NotFound() {
   return (
     <>
       <SiteHeader />
-      <main id="main" className="wrap grid min-h-[70svh] content-center py-20">
-        <p className="num mute">404</p>
-        <h1 className="t-hero mt-3 max-w-[16ch]">No route matches this address.</h1>
-        <p className="t-lead mute mt-5">The page you asked for doesn’t exist, or it moved.</p>
-        <p className="mt-8">
+      <main id="main" className="wrap lost">
+        <p className="lost-num" aria-hidden>
+          404
+        </p>
+        <h1 className="t-title mt-6">Page not found</h1>
+        <p className="mute mt-2">Nothing lives at this address.</p>
+        <p className="mt-8 flex flex-wrap gap-3">
           <A href="/" className="btn btn-solid">
-            Go to the home page
+            Start the ride
+          </A>
+          <A href="/text" className="btn">
+            Read the text version
           </A>
         </p>
       </main>
