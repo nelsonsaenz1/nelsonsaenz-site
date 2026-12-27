@@ -12,6 +12,18 @@ Branch `claude/vibrant-meitner-tdx0cv`, December 22, 2026.
 - **Contrast:** computed for every text pair in every level. Lowest text ratio 5.01, lowest border ratio 3.24.
 - **To redo after the scene changes:** `public/og.png` is a screenshot of the start stop, and the `effects_3d` block in `docs/design-dna.json` describes the scene as it was on this date.
 
+## December 27, 2026: fifteen repos pass
+
+Branch `claude/vibrant-meitner-tdx0cv`. Four pieces of work, built in parallel and merged here. Not merged to `main`.
+
+- **The ride is now built places.** `docs/PLAN.md` is done: a start pier, the Cinch billboard, screens and phone, a pier with 28 lamps, a Dumbo street with the bridge and 4 desks, a shop on an ice floe with 3 robots, a patch bay with 15 sockets, a gold gate, the end pier. Places fold up as the marble arrives. Code in `components/ride/places.ts`, `kit.ts`, `shaders.ts`, `layout.ts`.
+- **Three figures on the detail pages** (`components/figures`): the exploded Cinch machine, the MetaOrtho scoring drawing, the hand-drawn agent diagram.
+- **Design pass:** quiet overlay on solid plates, shorter detail pages, a slim `/text`, per-page share cards, `docs/design-dna.json`.
+- **Trailer:** rendered from the real scene through `?capture=1` by `scripts/trailer.mjs`.
+- What came from which repo is in `docs/inspiration.md`.
+
+**Open question for Nelson:** the MetaOrtho repo lists 27 markers on the body page and has no scoring code (the score shown there is a fixed 82). The site says 28 biomarkers. The scoring drawing shows the structure and labels its readings and weights as examples. Confirm 28 or change it.
+
 ## Where things stand
 
 The site is now a clean vintage video game. Nelson asked for three things on December 22, 2026: logos instead of home page screenshots, each stop colored by the app it shows, and a vintage game look that stays clean. The rules are in `DESIGN.md`.
