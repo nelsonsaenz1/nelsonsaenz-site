@@ -2,6 +2,24 @@
 
 **A clean old video game.** The home page is one 3D scene drawn the way an old console would draw it: a small picture scaled up with hard square pixels, a sky in flat bands, three tones of shade. A marble rolls along one rail and slows at each thing I have built. Each stop is a level in the colors of the app it shows, with a name, one line and one or two numbers. Nothing else competes with them.
 
+## Direction
+- **Product:** one engineer's production systems, shown as the levels of a game you ride through.
+- **Character:** pixel-exact, calm, numeric.
+- **World:** a night sea under a banded sunset, one rail, one marble, and each stop in the colors of the app it shows.
+- **Moments:** the marble arriving at a stop while its number counts up, and a request traced across the Cinch system map. Everything else stays quiet.
+- **Signature:** a cream marble on a rail over flat-banded water in big square pixels, with real logos kept sharp on cream tiles.
+
+Swap the name and it stops making sense: the levels are Cinch's burgundy, MetaOrtho's navy and Office Hours blue, and every number is counted from those repositories.
+
+## Tokens
+Every color, size, space and duration is a variable at the top of `app/globals.css`. `docs/design-dna.json` holds the same system as measured from screenshots, with contrast ratios, and is written to be reused on other sites. Change both together.
+
+- **Text:** three roles. `--text` for sentences, `--mute` for secondary, `--dim` for labels and waiting states. All pass 4.5:1 on `--bg`, `--panel` and `--raise` in every level (lowest is 5.01).
+- **Accent:** one per screen, for numbers, the main button and the focus ring.
+- **Type sizes:** `--fs-xs` 12, `--fs-sm` 14, `--fs-md` 17 (body), `--fs-lg` 20, `--fs-xl` (titles), `--fs-2xl` (page title), `--fs-num` and `--fs-num-lg`. No other sizes.
+- **Space:** `--sp-1` to `--sp-16` on a 4px unit, `--section` between sections. Gaps inside a group are smaller than gaps between groups.
+- **Motion:** one curve, `--ease`. Hover answers in `--t-fast` (150ms) with color or fill. Panels use `--t` (240ms). A press moves in two hard steps (`--press`). Nothing animates width, height, top or left.
+
 ## Color
 Each level takes its colors from the app it is about, not from a house palette.
 
@@ -22,7 +40,7 @@ A detail page is the same level as a page. `data-app` on `<main>` sets the whole
 No pure black and no pure white. Secondary text is tinted from the ground, never gray.
 
 ## Type
-Geist Pixel Square for titles, numbers, buttons and labels. It is the Geist family drawn on a grid, so it matches the body face. Geist for sentences. Pixel type is never tracked tighter than 0, and labels and buttons are uppercase. Numbers are the largest thing on any screen: `ride-num` on the ride, `fig-num` on pages.
+Geist Pixel Square for titles, numbers, buttons, labels and code. It is the Geist family drawn on a grid, so it matches the body face. Geist for sentences. Two families, two font files. Pixel type is never tracked tighter than 0, and labels and buttons are uppercase. Numbers are the largest thing on any screen: `ride-num` on the ride, `fig-num` on pages.
 
 ## Shape
 Square corners everywhere. Shadows are solid and offset, never blurred (`--drop`). A button is a block with a solid shadow, and pressing it pushes it into the shadow. No blur, no glass, no soft glow.
@@ -50,12 +68,15 @@ Small things that move, each with one job. None of them adds a control.
 ## Parts
 - **The ride** (`components/ride`, rail in `lib/ride.ts`): one gentle curve, eight stops.
 - **One thing per stop:** the logo for Cinch, MetaOrtho and the agent work (Office Hours), a block of ice for Glacwell, fifteen hoops with fifteen service logos for the integrations, one gold gate for King & Company, the GitHub logo at the end. Logos, not screenshots. On a tall screen they move in over the rail and shrink.
-- **Dialog box** (`cards` in `Ride.tsx`): a solid panel with a light border. Logo and name, one line, at most two numbers, at most two buttons. It fades out between stops and the numbers count up on arrival like a score.
-- **Rail of squares:** one per stop, with the current stop named. Play rides the whole line and slows at each stop.
-- **Figures** (`Figures` in `components/Teardown.tsx`): a number and one short line. Detail pages lead with the app's logo and three numbers, then a grid of the rest.
+- **The overlay is quiet.** The scene is the one bright thing on the home page. Every word over it (name, links, card, rail) sits on a solid plate of `--ink`, the level's darkest color, so it reads the same over the sun, the sky and the water. The level's accent appears only on the numbers, the main button and the current square.
+- **Dialog box** (`cards` in `Ride.tsx`): a solid panel with a light border, low and left, clear of the marble. Logo and name, one line, at most two numbers, at most two buttons. It fades out between stops and the numbers count up on arrival like a score.
+- **Rail of squares:** one per stop on one plate, with the current stop named. Play rides the whole line and slows at each stop.
+- **Detail pages** (`Hero` in `components/Teardown.tsx`): the logo and name, one line, three numbers and one picture side by side. Then a marked spot for a figure (`{/* FIGURE */}`), at most three short sections, and the long reasoning in `More`.
+- **Figures** (`Figures`): a number and one short line. Four at most below the hero.
 - **More** (`More`): the long reasoning, closed until someone opens it. Prose goes here, not on the page.
 - **System map** (`components/SystemMap.tsx`, on `/cinch`): every step must match what the code does.
-- **Text version** (`/text`): the same content as rows. Shown when WebGL is missing or reduced motion is on.
+- **Text version** (`/text`, `components/Plain.tsx`): one line per project, the integrations by name, experience, resume and contact. Shown when WebGL is missing or reduced motion is on. It stays short: the depth is on the detail pages.
+- **Share cards and icon:** `public/og*.png` are 1200x630 screenshots of the pages themselves. The icon (`lib/mark.tsx`) is the initials on a pixel grid in the start level's gold on indigo.
 
 ## Rules
 - Clean first, retro second. No scanlines, no noise, no fake CRT curve, no joke copy. The game look comes from pixels, bands, type and solid shadows only.
@@ -66,7 +87,8 @@ Small things that move, each with one job. None of them adds a control.
 - No home page screenshots. Product screens only where the product itself is the subject, like the phone screens on `/cinch`.
 - Every object stands for something real.
 - No portrait. No clothing or product styling as the site's concept.
-- Plain American English, no em dashes.
+- Plain American English, no em dashes, no exclamation marks. A button names its action and object in two to four words.
+- No blinking or pulsing on things that are not live. No glow, no blur, no gradient sheen on panels.
 - The marble never snaps. Small interface motion moves in steps. Reduced motion gets the text version.
 - No sound, no counters, no menus on the ride. Fun is welcome if it needs no instructions and no new control.
 - One thing dances at a time. Everything else stays calm.

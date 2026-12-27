@@ -2,6 +2,16 @@
 
 Branch `claude/vibrant-meitner-tdx0cv`, December 22, 2026.
 
+## Design pass, December 27, 2026
+
+- **Overlay:** every word on the ride now sits on a solid plate, the rail label no longer animates its width, the card is smaller on phones and clears the marble at all eight stops. The page has a `main` and one `h1` at every stop.
+- **Tokens:** type, spacing, motion and shadow are variables in `app/globals.css`. Geist Mono is gone (two font files). Glows, gradient sheens and the grid backdrop are gone.
+- **Detail pages:** each opens with logo, three numbers and one picture (phone screens, the assessment recording, the brief run), then `{/* FIGURE */}`, then at most three sections and `More`.
+- **`/text`:** rebuilt as rows. About a third of its old length.
+- **Also:** 404 page, per-page titles, descriptions and share cards (`lib/meta.ts`, `public/og-*.png`), a pixel favicon, `/text` in the sitemap, `docs/design-dna.json`.
+- **Contrast:** computed for every text pair in every level. Lowest text ratio 5.01, lowest border ratio 3.24.
+- **To redo after the scene changes:** `public/og.png` is a screenshot of the start stop, and the `effects_3d` block in `docs/design-dna.json` describes the scene as it was on this date.
+
 ## Where things stand
 
 The site is now a clean vintage video game. Nelson asked for three things on December 22, 2026: logos instead of home page screenshots, each stop colored by the app it shows, and a vintage game look that stays clean. The rules are in `DESIGN.md`.
@@ -37,7 +47,6 @@ The site is now a clean vintage video game. Nelson asked for three things on Dec
 - King & Company has no logo on the ride. Its logo is not in the repo. The stop uses its navy and gold and keeps the gold gate. To add it, put the file in `public/logos`.
 - Glacwell has no logo in the repo either. It keeps the block of ice.
 - `public/metaortho/home.jpg` and `consult.jpg` are no longer used by any page. They are still in the repo.
-- `/text` has the new look but still the old amount of text.
 - The numbers are engineering numbers, counted from the repositories. Nelson decided on December 22, 2026 to keep them.
 - No third-party 3D service is used. The scene is three.js in the browser.
 

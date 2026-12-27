@@ -15,7 +15,7 @@
   --panel: #17153f;
   --raise: #201f55;
   --line: #2d2b6b;
-  --line-strong: #4d4aa0;
+  --line-strong: #5d5ab5;
   /* Three text roles: sentences, secondary, and labels or waiting states. */
   --text: #fbf6ec;
   --mute: #bdbbe2;
@@ -71,7 +71,7 @@
   --shadow-lg: 6px 6px 0 0 var(--drop);
 }
 /* Cinch: the black, tan and burgundy of its icon. */
-html:has(main[data-app="cinch"]) { --bg: #1a1a17; --panel: #24221e; --raise: #2f2c26; --line: #3c3831; --line-strong: #6b6256; --text: #f5f3ee; --mute: #cbbba5; --dim: #a89b89; --accent: #f0e2cc; --brand: #8a3636; --s1: #cbbba5; --s2: #b0605c; }
+html:has(main[data-app="cinch"]) { --bg: #1a1a17; --panel: #24221e; --raise: #2f2c26; --line: #3c3831; --line-strong: #74695c; --text: #f5f3ee; --mute: #cbbba5; --dim: #a89b89; --accent: #f0e2cc; --brand: #8a3636; --s1: #cbbba5; --s2: #b0605c; }
 /* MetaOrtho: the navy of its logo, with its blue. */
 html:has(main[data-app="metaortho"]) { --bg: #071c26; --panel: #0c2835; --raise: #113546; --line: #19465c; --line-strong: #2f7594; --text: #f4ecda; --mute: #a9c4d0; --dim: #86a6b4; --accent: #8fd0ee; --brand: #4a9bc0; --s1: #8fd0ee; --s2: #4a9bc0; }
 /* The agent work: Office Hours blue. */
