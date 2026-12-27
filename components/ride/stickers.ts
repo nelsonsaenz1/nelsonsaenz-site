@@ -1,76 +1,57 @@
-import { Vector3 } from "three";
 import { integrations, links } from "@/lib/content";
-import { center, curve, ringAt, RINGS, UP } from "@/lib/ride";
+import { center, RINGS } from "@/lib/ride";
+import { boards, officeBoard, socket, socketBoard, type Board } from "./layout";
 
 /**
  * Logos along the rail. The world is drawn in big pixels, but a logo should be
- * exact, so each one is a normal page element that the scene moves into place
- * every frame. `Ride` puts the elements on the page, `Scene` moves them.
+ * exact, so each one is a normal page element. It sits on a real thing in the
+ * world (a billboard, a rooftop sign, a socket's plate), and the scene moves it
+ * there every frame in true perspective. `Ride` puts the elements on the page,
+ * `Scene` moves them. Logos do not dance and are not tinted.
  */
 
 export type Art = { kind: "image"; src: string } | { kind: "mark"; src: string; ink: string } | { kind: "word"; text: string };
-export type Sticker = {
+export type Sticker = Board & {
   id: string;
   name: string;
-  /** The stop it belongs to. It dances while the marble rests there. */
+  /** The stop it belongs to. */
   stop: number;
-  /** For a service logo, the hoop it floats over. */
+  /** For a service logo, the socket it is fixed to. */
   ring?: number;
-  /** Height in the world, in the same units as the rail. */
-  size: number;
-  at: Vector3;
-  /** Where it sits on a tall screen, which sees a narrower slice of the world. */
-  tall: Vector3;
+  /** It is on the page only while the marble is between these two points, so it never shows through something in front of it. */
+  show: [number, number];
+  /** Where the marble is when the logo resolves from blocks. */
+  reveal: number;
   art: Art;
   href?: string;
 };
 
-const place = (u: number, out: number, lift: number) => {
-  const p = curve.getPointAt(u);
-  const side = new Vector3().crossVectors(curve.getTangentAt(u), UP).normalize();
-  return p.addScaledVector(side, out).addScaledVector(UP, lift);
-};
-
-/** A place beyond the end of the rail, straight on from where it stops. */
-const past = (ahead: number, out: number, lift: number) => place(1, out, lift).addScaledVector(curve.getTangentAt(1), ahead);
-
-/** A logo beside a stop, a little ahead of where the marble rests. */
-const beside = (id: string, name: string, stop: number, art: Art, href: string, out = 4.3, lift = 2.9, size = 3.8): Sticker => {
-  const u = Math.min(1, center(stop) + 0.034);
-  return { id, name, stop, size, art, href, at: place(u, out, lift), tall: place(u, out * 0.4, lift - 1.3) };
-};
-
 /**
  * The icon for each outside service, in the order of `integrations`. Three have
- * no icon in the set, so they show their name. So do Apple's three, because these
- * tiles move and Apple does not allow its marks to be animated.
+ * no icon in the set, so they show their name. So do Apple's three, because Apple
+ * does not allow its marks to be animated and these signs fold up and down.
  */
 const ICONS = [null, null, null, "supabase", "openrouter", null, "expo", "posthog", null, "rakuten", "pinterest", "resend", null, "githubactions", "vercel"];
 const INK = "#0b1f19";
+const c = center;
 
 export const stickers: Sticker[] = [
-  beside("cinch", "Cinch", 1, { kind: "image", src: "/cinch/icon.png" }, "/cinch"),
-  beside("metaortho", "MetaOrtho", 2, { kind: "mark", src: "/logos/metaortho-navy.svg", ink: "#0a2633" }, "/metaortho"),
-  beside("officehours", "Office Hours", 3, { kind: "mark", src: "/logos/officehours.svg", ink: "#4d6dff" }, "/agents"),
+  { id: "cinch", name: "Cinch", stop: 1, ...boards.cinch, show: [-1, 9], reveal: c(1) - 0.03, art: { kind: "image", src: "/cinch/icon.png" }, href: "/cinch" },
+  { id: "metaortho", name: "MetaOrtho", stop: 2, ...boards.metaortho, show: [c(2) - 0.03, 9], reveal: c(2) - 0.03, art: { kind: "mark", src: "/logos/metaortho-navy.svg", ink: "#0a2633" }, href: "/metaortho" },
+  { id: "officehours", name: "Office Hours", stop: 3, ...officeBoard(), show: [c(3) - 0.09, c(3) + 0.07], reveal: c(3) - 0.03, art: { kind: "mark", src: "/logos/officehours.svg", ink: "#4d6dff" }, href: "/agents" },
   ...Array.from({ length: RINGS }, (_, i): Sticker => {
     const name = integrations[i]![0];
     const icon = ICONS[i];
-    /* The logos line both sides of the hoops, like signs along a road, so each one shows past the one in front. */
-    const side = i % 2 ? -1 : 1;
-    return { id: `ring-${i}`, name, stop: 5, ring: i, size: 1.05, at: place(ringAt(i), side * 2.25, 0.55), tall: place(ringAt(i), side * 1.55, 1.5), art: icon ? { kind: "mark", src: `/logos/si/${icon}.svg`, ink: INK } : { kind: "word", text: name.replace("-", " ") } };
+    return { id: `ring-${i}`, name, stop: 5, ring: i, ...socketBoard(i), show: [c(5) - 0.095, 9], reveal: socket(i).rise + 0.012, art: icon ? { kind: "mark", src: `/logos/si/${icon}.svg`, ink: INK } : { kind: "word", text: name.replace("-", " ") } };
   }),
-  /* The last logo hangs in the air past the end of the rail. */
-  { id: "github", name: "GitHub", stop: 7, size: 2.6, art: { kind: "mark", src: "/logos/si/github.svg", ink: "#181717" }, href: links.github, at: past(9, 2.4, 3), tall: past(7, 0.2, 1.9) },
+  { id: "github", name: "GitHub", stop: 7, ...boards.github, show: [c(7) - 0.075, 9], reveal: c(7) - 0.03, art: { kind: "mark", src: "/logos/si/github.svg", ink: "#181717" }, href: links.github },
 ];
-
-export type Burst = { at: Vector3; count: number; speed: number; fall: number; life: number; size: number; colors: string[] };
 
 /** What the page and the scene share while the ride runs. */
 export const live = {
   els: [] as (HTMLElement | null)[],
   /** Party mode runs until this time, in milliseconds. */
   party: 0,
-  bursts: [] as Burst[],
   /** When the marble last hopped, in milliseconds. */
   hop: -1e9,
 };
