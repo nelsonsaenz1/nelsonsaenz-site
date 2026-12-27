@@ -6,7 +6,9 @@ import { A } from "@/components/Link";
 import { links, role, type JobStage } from "@/lib/content";
 import { center, stopAt, stops, type StopId } from "@/lib/ride";
 
-import { CODE, live, stickers } from "./stickers";
+import { dev } from "./dev";
+import { ExploreUI } from "./Explore";
+import { CODE, live, signs, UNIT, type Sign } from "./signs";
 
 const Scene = dynamic(() => import("./Scene"), { ssr: false });
 
@@ -14,13 +16,26 @@ const Scene = dynamic(() => import("./Scene"), { ssr: false });
 const RAIL: Record<StopId, string> = { intro: "Start", cinch: "Cinch", metaortho: "MetaOrtho", agents: "Agents", glacwell: "Glacwell", wired: "Integrations", kc: "King & Co", end: "Contact" };
 /** The part of the address that names a stop, like #integrations. */
 const slug = (id: StopId) => RAIL[id].toLowerCase().replace(/[^a-z]+/g, "-");
+/** How much scrolling one stop takes, in screen heights. More makes the ride slower under the wheel. */
+const SCROLL = 180;
 /** Seconds the ride takes between two stops when it drives itself. */
 const LEG = 13;
 
 type Stat = { n: number; unit?: string; label: string };
-type Card = { title: string; line: string; logo?: "cinch" | "metaortho" | "officehours"; stats?: Stat[]; actions?: { label: string; href: string }[] };
+/** A line on the lower half of the board: a count, or a word where a count would be false. */
+type Fact = { label: string; n?: number; v?: string };
+type Card = {
+  title: string;
+  line: string;
+  logo?: "cinch" | "metaortho" | "officehours" | "glacwell" | "kc";
+  stats?: Stat[];
+  facts?: Fact[];
+  /** A row of small logos under the numbers. */
+  marks?: [name: string, src: string][];
+  actions?: { label: string; href: string; icon?: "appstore" | "github" | "linkedin" }[];
+};
 
-/** Every number here is counted from a repository or stated in lib/content.ts. */
+/** Every number here is counted from a repository or stated in lib/content.ts, and is on a detail page too. */
 function cards(stage: JobStage): Record<StopId, Card> {
   return {
     intro: { title: "Nelson Saenz", line: "I build production systems end to end." },
@@ -29,13 +44,15 @@ function cards(stage: JobStage): Record<StopId, Card> {
       logo: "cinch",
       line: "A live iOS app, built and run alone.",
       stats: [{ n: 290000, label: "lines of code" }, { n: 1, label: "engineer" }],
-      actions: [{ label: "See how it’s built", href: "/cinch" }, { label: "Get the app", href: links.appStore }],
+      facts: [{ label: "Database tables", n: 63 }, { label: "Database tests", n: 534 }, { label: "Migrations", n: 123 }, { label: "Edge functions", n: 21 }],
+      actions: [{ label: "See how it’s built", href: "/cinch" }, { label: "App Store", href: links.appStore, icon: "appstore" }],
     },
     metaortho: {
       title: "MetaOrtho",
       logo: "metaortho",
       line: "GLP-1 care, built with two physicians.",
       stats: [{ n: 28, label: "biomarkers" }, { n: 1, label: "score" }],
+      facts: [{ label: "Body systems", n: 6 }, { label: "Risk tiers", n: 3 }, { label: "Physicians", n: 2 }, { label: "Lines of code", n: 14800 }],
       actions: [{ label: "See how it’s built", href: "/metaortho" }],
     },
     agents: {
@@ -43,50 +60,116 @@ function cards(stage: JobStage): Record<StopId, Card> {
       logo: "officehours",
       line: "AI agents that run my team’s projects.",
       stats: [{ n: 4, label: "skills in production" }, { n: 11, unit: "+", label: "versions in 30 days" }],
+      facts: [{ label: "Agent systems", n: 3 }, { label: "Mastermind agents", n: 4 }, { label: "Project setup", v: "Minutes" }, { label: "Running", v: "24/7" }],
       actions: [{ label: "See how they work", href: "/agents" }],
     },
     glacwell: {
       title: "Glacwell",
+      logo: "glacwell",
       line: "An online store run by AI agents.",
       stats: [{ n: 3, label: "jobs done by agents" }, { n: 1, label: "human in charge" }],
+      facts: [{ label: "Product research", v: "Agent" }, { label: "Ad optimization", v: "Agent" }, { label: "Daily operations", v: "Agent" }, { label: "Store manager", v: "Human" }],
     },
-    wired: { title: "Integrations", line: "Outside services wired into what I run.", stats: [{ n: 15, label: "outside services" }] },
-    kc: { title: "King & Company", line: `${role[stage].replace(" at King & Company", "")}.`, actions: [{ label: "Visit King & Company", href: links.kingCompany }] },
+    wired: {
+      title: "Integrations",
+      line: "Each hoop is one outside service I wired in.",
+      stats: [{ n: 15, label: "outside services" }],
+      marks: signs.flatMap((g) => (g.id.startsWith("ring-") && g.art.kind === "logo" ? [[g.name, g.art.src[0]!] as [string, string]] : [])),
+      facts: [{ label: "Products synced", n: 25000 }, { label: "Scheduled jobs", n: 15 }, { label: "Affiliate feeds", n: 3 }, { label: "Swift modules", n: 2 }],
+    },
+    kc: {
+      title: "King & Company",
+      logo: "kc",
+      line: `${role[stage].replace(" at King & Company", "")}.`,
+      facts: [{ label: "Role", v: "Forward deployed" }, { label: "Starts", v: stage === "before" ? "Jan 2027" : stage === "between" ? "Jan 18" : "Started" }],
+      actions: [{ label: "kingcompanyconsulting.com", href: links.kingCompany }],
+    },
     end: {
-      title: "Contact",
+      title: "Let’s build something.",
       line: "Email is the fastest way to reach me.",
-      actions: [{ label: "Email me", href: `mailto:${links.email}` }, { label: "Open resume", href: links.resume }, { label: "GitHub", href: links.github }, { label: "LinkedIn", href: links.linkedin }],
+      actions: [{ label: "Email me", href: `mailto:${links.email}` }, { label: "Resume", href: links.resume }, { label: "GitHub", href: links.github, icon: "github" }, { label: "LinkedIn", href: links.linkedin, icon: "linkedin" }],
     },
   };
 }
 
-/** A number that counts up once when its stop arrives. */
-function Count({ n, unit }: { n: number; unit?: string }) {
+/** A number as the board shows it: every digit in its own cell, like a flap display. */
+const cells = (v: number) => v.toLocaleString("en-US").replace(/\d/g, (d) => `<i>${d}</i>`);
+
+/** A number that counts up once when its stop arrives. `flaps` puts each digit in a cell. */
+function Count({ n, unit, flaps, wait = 0 }: { n: number; unit?: string; flaps?: boolean; wait?: number }) {
   const ref = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    const t0 = performance.now();
+    const t0 = performance.now() + wait;
     const ms = n > 100 ? 1100 : 700;
     let id = 0;
     const tick = (now: number) => {
-      const k = Math.min(1, (now - t0) / ms);
+      const k = Math.min(1, Math.max(0, (now - t0) / ms));
       const shown = k === 1 ? n : Math.round(n * (1 - 2 ** (-10 * k)));
-      if (ref.current) ref.current.textContent = shown.toLocaleString("en-US");
+      if (ref.current) {
+        if (flaps) ref.current.innerHTML = cells(shown);
+        else ref.current.textContent = shown.toLocaleString("en-US");
+      }
       if (k < 1) id = requestAnimationFrame(tick);
     };
     id = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(id);
-  }, [n]);
+  }, [n, flaps, wait]);
   return (
     <>
-      <span ref={ref}>{n.toLocaleString("en-US")}</span>
-      {unit}
+      {flaps ? <span ref={ref} dangerouslySetInnerHTML={{ __html: cells(n) }} /> : <span ref={ref}>{n.toLocaleString("en-US")}</span>}
+      {unit && <b>{unit}</b>}
+    </>
+  );
+}
+
+/** What is printed on a sign. The mark is the owner's own file, shown as it is. */
+function Face({ sign, stage }: { sign: Sign; stage: JobStage }) {
+  const a = sign.art;
+  const mark = (src: string, ink: string) => <span className="sign-art" data-mark style={{ "--mark": `url(${src})`, "--ink": ink } as CSSProperties} />;
+  if (a.kind === "image") return <span className="sign-art" style={{ backgroundImage: `url(${a.src})` }} />;
+  const whole = (src: string) => <span key={src} className="sign-art" style={{ backgroundImage: `url(${src})` }} />;
+  if (a.kind === "logo")
+    return (
+      <>
+        <span className="sign-logos">{a.src.map(whole)}</span>
+        {a.text && <span className="sign-word">{a.text}</span>}
+      </>
+    );
+  if (a.kind === "named")
+    return (
+      <>
+        {whole(a.src)}
+        <span className="sign-word">{a.text}</span>
+      </>
+    );
+  if (a.kind === "dial")
+    return (
+      <>
+        {mark(a.src, a.ink)}
+        {/* A ring of 28 marks, one per lamp on the pier. The scene sets how many are on. */}
+        <span className="sign-dial">
+          <svg viewBox="-50 -50 100 100">
+            {Array.from({ length: 28 }, (_, i) => (
+              <rect key={i} x="-2.6" y="-47" width="5.2" height="12" transform={`rotate(${(i * 360) / 28})`} style={{ "--i": i } as CSSProperties} />
+            ))}
+          </svg>
+          <b>0</b>
+        </span>
+      </>
+    );
+  return (
+    <>
+      {whole("/logos/kingcompany.png")}
+      <span className="sign-word" data-when>
+        {stage === "before" ? "Jan 2027" : stage === "between" ? "Jan 18" : "2027"}
+      </span>
     </>
   );
 }
 
 /** The whole site as one scroll: a marble rides a rail over water, each stop is a level, and each level says one thing. */
 export default function Ride({ stage, fallback }: { stage: JobStage; fallback: ReactNode }) {
-  const track = useRef<HTMLElement>(null);
+  const track = useRef<HTMLDivElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const progress = useRef(0);
   const wide = useRef(true);
@@ -118,11 +201,8 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       const t = Math.min(1, Math.max(0, (scrollY - r.top) / r.max));
       progress.current = t;
       wide.current = innerWidth > innerHeight;
-      /* The words fade while the marble is between stops, so there is only the view to look at. */
-      const f = t * (stops.length - 1);
-      const away = Math.abs(f - Math.round(f));
-      if (card.current) card.current.style.opacity = String(1 - Math.min(1, Math.max(0, (away - 0.2) / 0.2)));
-      setStop(stopAt(t));
+      /* Until the scene is drawing, the marble is taken to be wherever the page is. */
+      if (!live.on) live.p = t;
     };
     read();
     /* A new width (a rotated phone, a resized window) changes how long the page is. Hold the marble where it was. Height alone is left be, since a phone's address bar changes it mid-scroll. */
@@ -139,6 +219,40 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
       removeEventListener("scroll", read);
       removeEventListener("resize", resize);
     };
+  }, [mode]);
+
+  /* A builder's view asked for in the address: no words over the picture. */
+  useEffect(() => {
+    if (dev.bare && track.current) track.current.dataset.bare = "";
+  }, [mode]);
+
+  /* A turn of the wheel or a finger on the glass takes the ride back from a jump, and the top speed with it. */
+  useEffect(() => {
+    const slow = () => {
+      live.rush = -1;
+    };
+    addEventListener("wheel", slow, { passive: true });
+    addEventListener("touchstart", slow, { passive: true });
+    return () => {
+      removeEventListener("wheel", slow);
+      removeEventListener("touchstart", slow);
+    };
+  }, []);
+
+  /* The board follows the marble, not the page, since the marble can trail behind a fast scroll. It stays up for most of the way to the next stop, and is down only while the level changes. */
+  useEffect(() => {
+    if (mode !== "3d") return;
+    let id = 0;
+    const tick = () => {
+      const f = live.p * (stops.length - 1);
+      const part = f - Math.floor(f);
+      const lit = part < 0.6 ? 1 - (part - 0.38) / 0.14 : (part - 0.72) / 0.12;
+      if (card.current) card.current.style.opacity = String(Math.min(1, Math.max(0, lit)));
+      setStop(stopAt(Math.min(1, Math.max(0, live.p))));
+      id = requestAnimationFrame(tick);
+    };
+    id = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(id);
   }, [mode]);
 
   /* The ride can drive itself. It slows down at each stop and takes its time between them. Any touch of the wheel, keys or screen hands control back. */
@@ -171,7 +285,9 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
 
   const goTo = (i: number, behavior: ScrollBehavior = "smooth") => {
     const r = range();
-    if (r) scrollTo({ top: r.top + center(i) * r.max, behavior });
+    if (!r) return;
+    live.rush = center(i);
+    scrollTo({ top: r.top + center(i) * r.max, behavior });
   };
 
   /* A link like /#integrations opens on that stop, and the address follows the ride. */
@@ -203,11 +319,11 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
     if (mode !== "3d") return;
     const typed: string[] = [];
     const key = (e: KeyboardEvent) => {
-      /* The old cheat code turns on party mode for a while: every logo dances and the sky runs through every level. */
+      /* The old cheat code turns on party mode for a while: rockets go up everywhere and the sky runs through every level. */
       typed.push(e.key.length === 1 ? e.key.toLowerCase() : e.key);
       if (typed.length > CODE.length) typed.shift();
       if (typed.join() === CODE.join()) live.party = performance.now() + 14000;
-      if (e.metaKey || e.ctrlKey || e.altKey || (e.target instanceof Element && e.target.closest("a, button, input, textarea"))) return;
+      if (live.explore || e.metaKey || e.ctrlKey || e.altKey || (e.target instanceof Element && e.target.closest("a, button, input, textarea"))) return;
       if (/^[1-8]$/.test(e.key)) goTo(Number(e.key) - 1);
       else if (e.key === "ArrowRight") goTo(Math.min(stops.length - 1, stopNow.current + 1));
       else if (e.key === "ArrowLeft") goTo(Math.max(0, stopNow.current - 1));
@@ -228,54 +344,41 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
 
   const id = stops[stop]!.id;
   const c = all[id];
-  /* The page's one h1 is the name in the header. Each stop's title is an h2, except the first, which repeats the name. */
-  const Title = stop === 0 ? "p" : "h2";
+  const Title = stop === 0 ? "h1" : "h2";
   stopNow.current = stop;
 
   return (
-    <main id="main" ref={track} className="ride" data-stop={id} style={{ height: `${stops.length * 130}svh` }}>
+    <div ref={track} className="ride" data-stop={id} style={{ height: `${stops.length * SCROLL}svh` }}>
       {/* A click or tap on the open view makes the marble hop. */}
-      <div className="ride-view" onPointerDown={(e) => { if (!(e.target as Element).closest("a, button, .ride-card")) live.hop = performance.now(); }}>
+      <div className="ride-view" onPointerDown={(e) => { if (!live.explore && !(e.target as Element).closest("a, button, .ride-card")) live.hop = performance.now(); }}>
         <div className="ride-canvas" data-ready={ready} aria-hidden>
           {mode === "3d" && <Scene progress={progress} wide={wide} onReady={() => setReady(true)} />}
         </div>
 
-        {/* Logos along the rail. They are page elements, so they stay sharp. The scene moves them every frame. */}
-        <div className="ride-stickers" data-ready={ready} aria-hidden>
-          {stickers.map((s, i) => {
-            const face =
-              s.art.kind === "word" ? (
-                <span className="sticker-face" data-art="word">{s.art.text}</span>
-              ) : s.art.kind === "image" ? (
-                <span className="sticker-face" style={{ backgroundImage: `url(${s.art.src})` }} />
+        {/* The signs. They are page elements, so they stay sharp. The scene lays each one flat on its board every frame. */}
+        <div ref={(el) => { live.layer = el; }} className="ride-signs" data-ready={ready} aria-hidden>
+          {signs.map((s, i) => (
+            <div key={s.id} ref={(el) => { live.els[i] = el; }} className="sign" data-kind={s.art.kind} data-name={s.name} style={{ width: s.w * UNIT, height: s.h * UNIT }}>
+              {s.href ? (
+                <a href={s.href} tabIndex={-1} {...(s.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
+                  <Face sign={s} stage={stage} />
+                </a>
               ) : (
-                <span className="sticker-face" data-art="mark" style={{ "--mark": `url(${s.art.src})`, "--mark-ink": s.art.ink } as CSSProperties} />
-              );
-            return (
-              <div key={s.id} ref={(el) => { live.els[i] = el; }} className="sticker" data-size={s.ring === undefined ? "big" : "small"} data-name={s.name}>
-                {s.href ? (
-                  <a href={s.href} tabIndex={-1} {...(s.href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {})}>
-                    {face}
-                  </a>
-                ) : (
-                  face
-                )}
-              </div>
-            );
-          })}
+                <Face sign={s} stage={stage} />
+              )}
+            </div>
+          ))}
         </div>
 
         <header className="ride-top">
-          <h1>
-            <button type="button" onClick={() => goTo(0)} className="ride-name">
-              Nelson Saenz
-            </button>
-          </h1>
-          <nav aria-label="Main">
+          <button type="button" onClick={() => goTo(0)} className="ride-name cursor-pointer">
+            Nelson Saenz
+          </button>
+          <nav aria-label="Main" className="flex items-center gap-x-5">
             <A href="/text" className="ride-link">
               Text version
             </A>
-            <A href={links.resume} className="btn btn-sm">
+            <A href={links.resume} className="btn !min-h-9 !px-3.5 text-[0.9375rem]">
               Resume
             </A>
           </nav>
@@ -283,6 +386,18 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
 
         <div ref={card} className="ride-card">
           <div key={id} className="ride-card-in">
+            {stop > 0 && stop < stops.length - 1 && (
+              <div className="board-top" aria-hidden>
+                <span>
+                  Level {stop} of {stops.length - 2}
+                </span>
+                <span className="board-pips">
+                  {Array.from({ length: stops.length - 2 }, (_, i) => (
+                    <i key={i} data-on={i < stop} />
+                  ))}
+                </span>
+              </div>
+            )}
             <div className="ride-head">
               {c.logo && <span className="ride-logo" data-logo={c.logo} aria-hidden />}
               <Title className="ride-title">{c.title}</Title>
@@ -293,21 +408,39 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
                 {c.stats.map((s) => (
                   <li key={s.label}>
                     <span className="ride-num">
-                      <Count n={s.n} unit={s.unit} />
+                      <Count n={s.n} unit={s.unit} flaps />
                     </span>
                     <span className="ride-label">{s.label}</span>
                   </li>
                 ))}
               </ul>
             )}
+            {c.marks && (
+              <ul className="board-marks" aria-hidden>
+                {c.marks.map(([name, src]) => (
+                  <li key={name} title={name} style={{ backgroundImage: `url(${src})` }} />
+                ))}
+              </ul>
+            )}
+            {c.facts && (
+              <dl className="board-facts">
+                {c.facts.map((f, i) => (
+                  <div key={f.label} style={{ "--i": i } as CSSProperties}>
+                    <dt>{f.label}</dt>
+                    <dd>{f.n === undefined ? f.v : <Count n={f.n} wait={500 + i * 120} />}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
             <p className="ride-actions">
               {stop === 0 && (
-                <button type="button" onClick={() => setAuto(true)} className="btn btn-solid">
+                <button type="button" onClick={() => setAuto(true)} className="btn btn-solid cursor-pointer">
                   Press start
                 </button>
               )}
               {c.actions?.map((a, i) => (
                 <A key={a.href} href={a.href} className={i === 0 ? "btn btn-solid" : "btn"}>
+                  {a.icon && <span className="btn-ico" data-ico={a.icon} aria-hidden />}
                   {a.label}
                 </A>
               ))}
@@ -316,14 +449,15 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
           </div>
         </div>
 
+        {mode === "3d" && <ExploreUI />}
         <nav aria-label="Stops on the ride" className="ride-rail">
-          <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className="ride-play" aria-keyshortcuts="Space">
+          <button type="button" onClick={() => setAuto((a) => !a)} aria-pressed={auto} className="ride-play cursor-pointer" aria-keyshortcuts="Space">
             {auto ? "Pause" : "Play"}
           </button>
           <ol>
             {stops.map((s, i) => (
               <li key={s.id}>
-                <button type="button" onClick={() => { setAuto(false); goTo(i); }} aria-current={i === stop ? "step" : undefined} aria-label={RAIL[s.id]} className="ride-dot">
+                <button type="button" onClick={() => { setAuto(false); goTo(i); }} aria-current={i === stop ? "step" : undefined} aria-label={RAIL[s.id]} className="ride-dot cursor-pointer">
                   <span>{RAIL[s.id]}</span>
                 </button>
               </li>
@@ -331,6 +465,6 @@ export default function Ride({ stage, fallback }: { stage: JobStage; fallback: R
           </ol>
         </nav>
       </div>
-    </main>
+    </div>
   );
 }

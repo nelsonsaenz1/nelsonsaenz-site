@@ -6,23 +6,23 @@ const nav = [
   ["Cinch", "/cinch"],
   ["MetaOrtho", "/metaortho"],
   ["Agents", "/agents"],
+  ["Contact", "/#contact"],
 ] as const;
 
-/** The same bar on every page but the ride. `current` marks the page you are on. */
-export function SiteHeader({ current }: { current?: string }) {
+export function SiteHeader() {
   return (
-    <header className="top">
-      <div className="wrap top-in">
-        <Link href="/" className="top-name">
+    <header className="sticky top-0 z-30 border-b-2 border-[var(--line)] bg-[var(--bg)]">
+      <div className="wrap flex min-h-14 flex-wrap items-center justify-between gap-x-8">
+        <Link href="/" className="pixel -my-2 py-2 text-[1.0625rem] uppercase tracking-[0.02em]">
           Nelson Saenz
         </Link>
-        <nav aria-label="Main" className="top-nav">
+        <nav aria-label="Main" className="flex items-center gap-x-5 max-sm:gap-x-4">
           {nav.map(([label, href]) => (
-            <Link key={href} href={href} className="top-link" aria-current={current === href ? "page" : undefined}>
+            <A key={href} href={href} className="mute -my-2 py-2 text-[0.9375rem] transition-colors hover:text-[var(--text)] max-sm:hidden">
               {label}
-            </Link>
+            </A>
           ))}
-          <A href={links.resume} className="btn btn-sm top-wide">
+          <A href={links.resume} className="btn !min-h-9 !px-3 text-[0.9375rem]">
             Resume
           </A>
         </nav>
@@ -33,9 +33,12 @@ export function SiteHeader({ current }: { current?: string }) {
 
 export function Contact() {
   return (
-    <footer id="contact" className="rule">
-      <div className="wrap sec grid gap-x-12 gap-y-6 lg:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
-        <h2 className="t-title">Contact</h2>
+    <footer id="contact" className="rule mt-[clamp(4rem,8vw,7rem)]">
+      <div className="wrap grid gap-x-12 gap-y-10 py-[clamp(3rem,6vw,5rem)] lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
+        <div>
+          <h2 className="t-title">Contact</h2>
+          <p className="mute mt-4 max-w-[38ch]">The fastest way to reach me is email.</p>
+        </div>
         <div>
           <dl className="rows">
             {[
@@ -45,7 +48,7 @@ export function Contact() {
               ["LinkedIn", "linkedin.com/in/nelson-saenz", links.linkedin],
               ["Resume", "One page, PDF", links.resume],
             ].map(([k, v, href]) => (
-              <div key={k} className="kv">
+              <div key={k} className="grid grid-cols-[6.5rem_1fr] items-baseline py-3">
                 <dt className="mute t-small">{k}</dt>
                 <dd>
                   <A href={href!}>{v}</A>
@@ -53,9 +56,7 @@ export function Contact() {
               </div>
             ))}
           </dl>
-          <p className="mute t-small mt-6">
-            Nelson Saenz, New York. Updated {updated}. <A href="/text">Text version</A>
-          </p>
+          <p className="mute t-small mt-8">Nelson Saenz, New York. Updated {updated}.</p>
         </div>
       </div>
     </footer>

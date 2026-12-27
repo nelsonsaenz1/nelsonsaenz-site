@@ -161,6 +161,8 @@ https://x.com/0xPromptz/status/2136874716543496390
 
 A post by Promptz listing fifteen GitHub repos for motion design with a coding agent. Read on December 27, 2026: each repo's README and its main skill or source files. Nothing from them was installed or run. Ideas were applied; no code or text was copied.
 
+**What is on the site from this pass:** the three figures in `components/figures` (Anatomy, Inkworks, Excalidraw) and `docs/design-dna.json` (Design DNA). The ride on the site is the one from the `claude/ride-places` work, which was built separately and merged first. The rows below for the ride, the cleanup and the trailer describe a second build that was set aside in its favor. That build is kept in git history at commit `feed67a` if any of it is wanted later.
+
 | Repo | What it really is | License | What this site took from it |
 | --- | --- | --- | --- |
 | [Three.js](https://github.com/mrdoob/three.js) | The 3D library the ride is built on | MIT | Instanced and merged meshes for the places, nearest filtering, 14 to 18 draw calls a frame |

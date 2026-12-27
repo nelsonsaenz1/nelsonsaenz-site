@@ -151,9 +151,9 @@ export default function SystemMap() {
           {playing && step >= 1 && wires[step - 1] && <span key={`r${flow.id}${step}`} className="runner" style={{ offsetPath: `path("${wires[step - 1]}")` }} />}
           {zones.map((z) => (
             <div key={z.id} className="zone">
-              <p className="pb-3">
-                <span className="zone-title">{z.title}</span>
-                <span className="zone-note">{z.note}</span>
+              <p className="px-0.5 pb-3.5">
+                <span className="block text-[0.9375rem] font-semibold">{z.title}</span>
+                <span className="mute block text-[0.78rem]">{z.note}</span>
               </p>
               <div className={`grid gap-x-3 gap-y-4 ${z.id === "phone" ? "grid-cols-2 md:grid-cols-1" : "grid-cols-2"}`}>
                 {nodes
@@ -188,13 +188,13 @@ export default function SystemMap() {
 
         <div>
           <div className="flex items-start justify-between gap-4">
-            <h3 className="t-sub max-w-[30ch]">{flow.summary}</h3>
-            <button type="button" onClick={() => play(flowIndex)} className="btn btn-sm shrink-0">
-              <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden>
+            <p className="t-sub max-w-[30ch] font-semibold">{flow.summary}</p>
+            <button type="button" onClick={() => play(flowIndex)} className="btn !min-h-9 shrink-0 cursor-pointer !px-3.5 text-[0.9375rem]">
+              <svg viewBox="0 0 16 16" className="size-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
                 <path d="M2.5 8a5.5 5.5 0 1 0 1.7-4" />
                 <path d="M2.5 2.5v3h3" />
               </svg>
-              Replay trace
+              Replay
             </button>
           </div>
           <ol className="mt-4">
@@ -213,7 +213,7 @@ export default function SystemMap() {
                   <span className="step-n">{i + 1}</span>
                   <span>
                     <span className="step-title block font-semibold">{s.title}</span>
-                    <span className="step-body mute t-small mt-1 block">{s.body}</span>
+                    <span className="step-body mute t-small mt-0.5 block">{s.body}</span>
                   </span>
                 </button>
               </li>
