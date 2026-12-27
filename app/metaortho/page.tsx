@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Clip from "@/components/Clip";
+import ScoreDrawing from "@/components/figures/ScoreDrawing";
 import { Contact, SiteHeader } from "@/components/Site";
 import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
 import { links } from "@/lib/content";
@@ -49,6 +50,8 @@ export default function MetaOrthoPage() {
             ]}
           />
         </Section>
+
+        <ScoreDrawing />
 
         <Section title="From an answer to a consult request" intro="The path from the first question to a request the team sees.">
           <ol className="grid gap-3 md:grid-cols-5">

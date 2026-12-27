@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import CinchExploded from "@/components/figures/CinchExploded";
 import SystemMap from "@/components/SystemMap";
 import { Contact, SiteHeader } from "@/components/Site";
 import { Figures, Hero, More, NextSystem, Rows, Section, Stack } from "@/components/Teardown";
@@ -50,6 +51,8 @@ export default function CinchPage() {
             ))}
           </ul>
         </Section>
+
+        <CinchExploded />
 
         <Section title="By the numbers">
           <Figures
