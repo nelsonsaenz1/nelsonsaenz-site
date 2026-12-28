@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Clip from "@/components/Clip";
 import Diorama from "@/components/ride/Diorama";
+import ScoreDrawing from "@/components/figures/ScoreDrawing";
 import { Contact, SiteHeader } from "@/components/Site";
 import { Figures, Hero, More, NextSystem, Rows, Section, Stack, Wired } from "@/components/Teardown";
 import { links } from "@/lib/content";
@@ -41,6 +42,9 @@ export default function MetaOrthoPage() {
         />
 
         <Diorama place="metaortho" />
+
+
+        <ScoreDrawing />
 
         <Section title="Wired in" intro="4 outside services I wired into MetaOrtho.">
           <Wired where="MetaOrtho" />

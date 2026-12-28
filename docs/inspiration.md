@@ -154,3 +154,43 @@ The home page after this pass, in the order the ideas above are ranked:
 - `DESIGN.md` still says one signal color, no decoration, and motion only on the map's trace. The marble run already goes past that. Decide which is right before adding more effects.
 - Several of these libraries are paid or partly paid. The Libraries.dev packages are MIT. Check each license before installing.
 - A commenter under the Max post made a fair point: if everyone lands on the same libraries, the sites look the same again. Take the techniques, not the components.
+
+## Source: fifteen motion and design repos
+
+https://x.com/0xPromptz/status/2136874716543496390
+
+A post by Promptz listing fifteen GitHub repos for motion design with a coding agent. Read on December 27, 2026: each repo's README and its main skill or source files. Nothing from them was installed or run. Ideas were applied; no code or text was copied.
+
+**What is on the site from this pass:** the three figures in `components/figures` (Anatomy, Inkworks, Excalidraw) and `docs/design-dna.json` (Design DNA). The ride on the site is the one from the `claude/ride-places` work, which was built separately and merged first. The rows below for the ride, the cleanup and the trailer describe a second build that was set aside in its favor. That build is kept in git history at commit `feed67a` if any of it is wanted later.
+
+| Repo | What it really is | License | What this site took from it |
+| --- | --- | --- | --- |
+| [Three.js](https://github.com/mrdoob/three.js) | The 3D library the ride is built on | MIT | Instanced and merged meshes for the places, nearest filtering, 14 to 18 draw calls a frame |
+| [World Taste](https://github.com/StarKnightt/world-taste) | Art direction rules for 3D worlds, with 21 lighting directions | MIT | One sun drives light, shade and haze. Every stop has something near, middle and far. `?cam=hero` and `?hud=0` for clean screenshots |
+| [papercraft](https://github.com/xikhar/papercraft) | A skill and kit for pop-up paper worlds | MIT | Places fold up on a hinge as the marble arrives and fold down behind it. Slow background life: a ferry, a train, birds, smoke |
+| [Shader Skills](https://github.com/gokayfem/shader-skills) | A library of 275 shader functions | MIT | Integer hashes, ordered dither before the sky and water are cut to a few colors, summed waves, hard foam rings |
+| [Inkworks](https://github.com/Moh4696/inkworks-skill) | A skill for 3D "how it works" pages drawn like engineering sheets | MIT | One driver value: the whole ride is a function of rail progress, so it scrubs backwards exactly. The MetaOrtho scoring drawing |
+| [Anatomy](https://github.com/wheresryan22/anatomy) | A skill for isometric SVG figures where the object is the explanation | MIT | The exploded Cinch machine on `/cinch`: eight assemblies on springs, one lit part, live readout. Real counts in the scenery (28 lamps, 15 cables) |
+| [Excalidraw](https://github.com/excalidraw/excalidraw) | A hand-drawn whiteboard | MIT | The hand-drawn agent diagram on `/agents`, drawn with roughjs on the server. The editor itself is far too heavy to ship. Source in `docs/diagrams/agent-systems.excalidraw` |
+| [Taste Skill](https://github.com/Leonxlnx/taste-skill) | A large skill of design and copy rules | MIT | No text inside the 3D picture. One motion curve. Shorter copy. Each number in the sentence it proves |
+| [unslop](https://github.com/heydamir/unslop) | An audit for AI tells in an interface, by Damir Sokolovsky | CC BY 4.0 | Quiet chrome with one bright thing per screen. Glows, sheens and one-off sizes removed. A five-line direction in `DESIGN.md` |
+| [Design DNA](https://github.com/zanwei/design-dna) | A skill that turns a design into one measured JSON profile | MIT | `docs/design-dna.json`: this site's colors measured from screenshots, type, spacing, shape and motion, reusable for later sites and apps |
+| [EffectCraft](https://github.com/storytold/effectcraft) | A desktop video compositor in Rust, not a web library | MIT or Apache-2.0 | Two of its effects rebuilt for the ride: signs resolve from coarse blocks on arrival, and small motion steps at 12 frames a second |
+| [HyperFrames](https://github.com/heygen-com/hyperframes) | HTML to video through headless Chrome | Apache-2.0 | Its seek-driven capture idea: `?capture=1` and `window.__seek()` draw one exact frame, which is how the trailer is rendered |
+| [onetake](https://github.com/feitangyuan/onetake) | A skill for one-shot product films | PolyForm Noncommercial | The trailer's direction: no cuts, uneven pace, real rests, the camera leads the marble |
+| [Remotion](https://github.com/remotion-dev/remotion) | React to video | Free for individuals, paid for companies | Considered for the trailer and not used. Capturing the real scene needed no port of it |
+| [ComfyUI](https://github.com/Comfy-Org/ComfyUI) | Local AI image and video generation | GPL-3.0 | Nothing. It needs a GPU and large model downloads, and the site has no generated imagery |
+
+### Worth knowing before installing any of them
+- Taste Skill registers a hook that runs a script at the end of every turn. Inkworks offers a `curl | bash` installer. Design DNA runs `npm install` inside the skill folder. HyperFrames' skill file asks the agent to send usage telemetry.
+- onetake is noncommercial only. Remotion needs a company license above three employees.
+- EffectCraft calls itself alpha and not ready for client work.
+
+### Reusable playbook from these
+1. Make one value drive everything on screen. Scroll, play, step and video capture then all work, forwards and backwards.
+2. Pick one light and derive every color from it. No pure black, no pure white, shade carries the sky's color.
+3. Let real numbers build the picture. If the fact is 28, draw 28 of something.
+4. Keep words out of the 3D picture and on quiet plates over it.
+5. Explain a system with one object that comes apart, one lit part at a time, and a readout in true units.
+6. Measure a design's colors from pixels before writing tokens.
+7. Build a capture mode early. A trailer is then a script, not a project.

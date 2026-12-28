@@ -1,0 +1,1291 @@
+{
+  "$schema_note": "Design DNA for nelsonsaenz-site. Three layers: tokens (measurable), style (qualitative), effects (the 3D scene). Colors under `measured` were clustered from 1440x900 screenshots of the production build on 2026-12-27 (exact-pixel histogram, colors within 14 RGB units folded together); every other value is read from app/globals.css and lib/ride.ts. To reuse on another site: keep `system`, `type`, `spacing`, `shape`, `elevation`, `motion` and `style`; replace `themes` with the new product's own brand colors, one theme per product.",
+  "meta": {
+    "name": "A clean old video game",
+    "source": "nelsonsaenz-site",
+    "stack": "Next.js 15, React 19, Tailwind 4, three.js via react-three-fiber",
+    "mode": "dark only",
+    "measured_on": "2026-12-27",
+    "measured_at": "1440x900, device scale 1"
+  },
+  "direction": {
+    "product": "A personal site that shows an engineer's production systems as levels of one game.",
+    "character": [
+      "pixel-exact",
+      "calm",
+      "numeric"
+    ],
+    "world": "A night sea under a banded sunset, one rail, one marble, each stop in the colors of the app it shows.",
+    "moments": [
+      "the marble arriving at a stop while its number counts up",
+      "a request traced across the Cinch system map"
+    ],
+    "signature": "A cream marble on a rail over flat-banded water, drawn in big square pixels, with real logos kept sharp on cream tiles."
+  },
+  "system": {
+    "principle": "Chrome is quiet. Each screen has one bright thing: the scene on the ride, the numbers on a page. Every page is a level that takes ground, ink, accent and shadow color from the app it is about.",
+    "color_rules": [
+      "No pure black or white in the interface",
+      "Three text roles: text, mute, dim",
+      "One accent per screen, measured at 0.2% to 5% of pixels",
+      "Secondary text is tinted from the ground, never gray",
+      "Every word over the 3D scene sits on a solid plate of --ink, so contrast does not depend on the picture"
+    ],
+    "derived": {
+      "--drop": "color-mix(in oklab, var(--brand) 62%, #000)",
+      "--ink (ride)": "color-mix(in oklab, var(--tint) 62%, #000)",
+      "--soft (ride)": "color-mix(in oklab, var(--paper) 86%, var(--glow))"
+    },
+    "fixed": {
+      "--paper": "#fbf6ec",
+      "--tile": "#f5f3ee",
+      "--tile-edge": "#0b0a1c",
+      "--tile-shade": "rgb(8 7 24 / 0.5)"
+    }
+  },
+  "themes": {
+    "start": {
+      "tokens": {
+        "--bg": {
+          "hex": "#0e0d2a",
+          "role": "page ground"
+        },
+        "--panel": {
+          "hex": "#17153f",
+          "role": "cards, nodes, tab bar"
+        },
+        "--raise": {
+          "hex": "#201f55",
+          "role": "hover and active fill"
+        },
+        "--line": {
+          "hex": "#2d2b6b",
+          "role": "hairlines and section rules"
+        },
+        "--line-strong": {
+          "hex": "#5d5ab5",
+          "role": "borders that must be seen (3:1 on ground), link underline"
+        },
+        "--text": {
+          "hex": "#fbf6ec",
+          "role": "sentences and titles"
+        },
+        "--mute": {
+          "hex": "#bdbbe2",
+          "role": "secondary text"
+        },
+        "--dim": {
+          "hex": "#9c9ad0",
+          "role": "labels and waiting states"
+        },
+        "--accent": {
+          "hex": "#ffc857",
+          "role": "numbers, main button, focus ring. One per screen"
+        },
+        "--brand": {
+          "hex": "#ff7a59",
+          "role": "the solid shadow color, mixed 62% toward black (--drop)"
+        },
+        "--s1": {
+          "hex": "#7fe3d2",
+          "role": "start of a traced request on the system map"
+        },
+        "--s2": {
+          "hex": "#ff7a59",
+          "role": "end of a traced request"
+        }
+      },
+      "contrast": {
+        "text on bg": 17.57,
+        "text on panel": 16.04,
+        "text on raise_": 14.04,
+        "mute on bg": 10.25,
+        "mute on panel": 9.35,
+        "mute on raise_": 8.19,
+        "dim on bg": 7.16,
+        "dim on panel": 6.54,
+        "dim on raise_": 5.72,
+        "accent on bg": 12.3,
+        "accent on panel": 11.23,
+        "accent on raise_": 9.83,
+        "bg on accent (solid button)": 12.3,
+        "bg on text (selected tab)": 17.57,
+        "line-strong on bg (non-text, 3:1)": 3.24,
+        "accent focus ring on bg (3:1)": 12.3
+      }
+    },
+    "cinch": {
+      "tokens": {
+        "--bg": {
+          "hex": "#1a1a17",
+          "role": "page ground"
+        },
+        "--panel": {
+          "hex": "#24221e",
+          "role": "cards, nodes, tab bar"
+        },
+        "--raise": {
+          "hex": "#2f2c26",
+          "role": "hover and active fill"
+        },
+        "--line": {
+          "hex": "#3c3831",
+          "role": "hairlines and section rules"
+        },
+        "--line-strong": {
+          "hex": "#74695c",
+          "role": "borders that must be seen (3:1 on ground), link underline"
+        },
+        "--text": {
+          "hex": "#f5f3ee",
+          "role": "sentences and titles"
+        },
+        "--mute": {
+          "hex": "#cbbba5",
+          "role": "secondary text"
+        },
+        "--dim": {
+          "hex": "#a89b89",
+          "role": "labels and waiting states"
+        },
+        "--accent": {
+          "hex": "#f0e2cc",
+          "role": "numbers, main button, focus ring. One per screen"
+        },
+        "--brand": {
+          "hex": "#8a3636",
+          "role": "the solid shadow color, mixed 62% toward black (--drop)"
+        },
+        "--s1": {
+          "hex": "#cbbba5",
+          "role": "start of a traced request on the system map"
+        },
+        "--s2": {
+          "hex": "#b0605c",
+          "role": "end of a traced request"
+        }
+      },
+      "contrast": {
+        "text on bg": 15.73,
+        "text on panel": 14.32,
+        "text on raise_": 12.55,
+        "mute on bg": 9.29,
+        "mute on panel": 8.46,
+        "mute on raise_": 7.42,
+        "dim on bg": 6.41,
+        "dim on panel": 5.83,
+        "dim on raise_": 5.11,
+        "accent on bg": 13.67,
+        "accent on panel": 12.44,
+        "accent on raise_": 10.9,
+        "bg on accent (solid button)": 13.67,
+        "bg on text (selected tab)": 15.73,
+        "line-strong on bg (non-text, 3:1)": 3.25,
+        "accent focus ring on bg (3:1)": 13.67
+      }
+    },
+    "metaortho": {
+      "tokens": {
+        "--bg": {
+          "hex": "#071c26",
+          "role": "page ground"
+        },
+        "--panel": {
+          "hex": "#0c2835",
+          "role": "cards, nodes, tab bar"
+        },
+        "--raise": {
+          "hex": "#113546",
+          "role": "hover and active fill"
+        },
+        "--line": {
+          "hex": "#19465c",
+          "role": "hairlines and section rules"
+        },
+        "--line-strong": {
+          "hex": "#2f7594",
+          "role": "borders that must be seen (3:1 on ground), link underline"
+        },
+        "--text": {
+          "hex": "#f4ecda",
+          "role": "sentences and titles"
+        },
+        "--mute": {
+          "hex": "#a9c4d0",
+          "role": "secondary text"
+        },
+        "--dim": {
+          "hex": "#86a6b4",
+          "role": "labels and waiting states"
+        },
+        "--accent": {
+          "hex": "#8fd0ee",
+          "role": "numbers, main button, focus ring. One per screen"
+        },
+        "--brand": {
+          "hex": "#4a9bc0",
+          "role": "the solid shadow color, mixed 62% toward black (--drop)"
+        },
+        "--s1": {
+          "hex": "#8fd0ee",
+          "role": "start of a traced request on the system map"
+        },
+        "--s2": {
+          "hex": "#4a9bc0",
+          "role": "end of a traced request"
+        }
+      },
+      "contrast": {
+        "text on bg": 14.84,
+        "text on panel": 13.03,
+        "text on raise_": 11.01,
+        "mute on bg": 9.55,
+        "mute on panel": 8.39,
+        "mute on raise_": 7.09,
+        "dim on bg": 6.76,
+        "dim on panel": 5.93,
+        "dim on raise_": 5.01,
+        "accent on bg": 10.33,
+        "accent on panel": 9.07,
+        "accent on raise_": 7.66,
+        "bg on accent (solid button)": 10.33,
+        "bg on text (selected tab)": 14.84,
+        "line-strong on bg (non-text, 3:1)": 3.4,
+        "accent focus ring on bg (3:1)": 10.33
+      }
+    },
+    "agents": {
+      "tokens": {
+        "--bg": {
+          "hex": "#0a0e33",
+          "role": "page ground"
+        },
+        "--panel": {
+          "hex": "#121850",
+          "role": "cards, nodes, tab bar"
+        },
+        "--raise": {
+          "hex": "#1a2270",
+          "role": "hover and active fill"
+        },
+        "--line": {
+          "hex": "#26308c",
+          "role": "hairlines and section rules"
+        },
+        "--line-strong": {
+          "hex": "#4d6dff",
+          "role": "borders that must be seen (3:1 on ground), link underline"
+        },
+        "--text": {
+          "hex": "#f3f4ff",
+          "role": "sentences and titles"
+        },
+        "--mute": {
+          "hex": "#b9c2f5",
+          "role": "secondary text"
+        },
+        "--dim": {
+          "hex": "#9aa5e6",
+          "role": "labels and waiting states"
+        },
+        "--accent": {
+          "hex": "#c5d0ff",
+          "role": "numbers, main button, focus ring. One per screen"
+        },
+        "--brand": {
+          "hex": "#4d6dff",
+          "role": "the solid shadow color, mixed 62% toward black (--drop)"
+        },
+        "--s1": {
+          "hex": "#c5d0ff",
+          "role": "start of a traced request on the system map"
+        },
+        "--s2": {
+          "hex": "#4d6dff",
+          "role": "end of a traced request"
+        }
+      },
+      "contrast": {
+        "text on bg": 17.08,
+        "text on panel": 15.09,
+        "text on raise_": 12.74,
+        "mute on bg": 10.77,
+        "mute on panel": 9.51,
+        "mute on raise_": 8.03,
+        "dim on bg": 7.92,
+        "dim on panel": 6.99,
+        "dim on raise_": 5.91,
+        "accent on bg": 12.32,
+        "accent on panel": 10.88,
+        "accent on raise_": 9.19,
+        "bg on accent (solid button)": 12.32,
+        "bg on text (selected tab)": 17.08,
+        "line-strong on bg (non-text, 3:1)": 4.4,
+        "accent focus ring on bg (3:1)": 12.32
+      }
+    }
+  },
+  "ride_levels": {
+    "intro": {
+      "top (--tint)": "#17153f",
+      "horizon (--glow)": "#ff7a59",
+      "water": "#0c0b26",
+      "accent (--hue)": "#ffc857",
+      "overlay": {
+        "ink": "#07061c",
+        "soft": "#fee6d8",
+        "paper on ink (title, header, rail label)": 18.54,
+        "soft on ink (line, labels, hint)": 16.63,
+        "hue on ink (numbers)": 12.98,
+        "ink on hue (main button)": 12.98,
+        "ink on paper (hover)": 18.54,
+        "idle dot (paper 55%) on ink (3:1)": 5.86
+      },
+      "measured": [
+        [
+          "#251832",
+          28.99
+        ],
+        [
+          "#392034",
+          12.75
+        ],
+        [
+          "#07061c",
+          8.9
+        ],
+        [
+          "#603139",
+          8.37
+        ],
+        [
+          "#73393b",
+          5.83
+        ],
+        [
+          "#ff7a59",
+          5.7
+        ],
+        [
+          "#da6a55",
+          4.8
+        ],
+        [
+          "#b55a50",
+          3.88
+        ],
+        [
+          "#8f494c",
+          3.71
+        ],
+        [
+          "#693848",
+          3.09
+        ],
+        [
+          "#ffc857",
+          2.82
+        ],
+        [
+          "#4d2937",
+          2.28
+        ]
+      ]
+    },
+    "cinch": {
+      "top (--tint)": "#4a1a1d",
+      "horizon (--glow)": "#cbbba5",
+      "water": "#1a1a17",
+      "accent (--hue)": "#f0e2cc",
+      "overlay": {
+        "ink": "#22080a",
+        "soft": "#f4eee2",
+        "paper on ink (title, header, rail label)": 17.58,
+        "soft on ink (line, labels, hint)": 16.35,
+        "hue on ink (numbers)": 14.84,
+        "ink on hue (main button)": 14.84,
+        "ink on paper (hover)": 17.58,
+        "idle dot (paper 55%) on ink (3:1)": 5.77
+      },
+      "measured": [
+        [
+          "#392825",
+          24.21
+        ],
+        [
+          "#5d544b",
+          10.69
+        ],
+        [
+          "#22080a",
+          10.06
+        ],
+        [
+          "#4f433c",
+          7.59
+        ],
+        [
+          "#4a1a1d",
+          5.46
+        ],
+        [
+          "#f0e2cc",
+          5.25
+        ],
+        [
+          "#cbbba5",
+          4.84
+        ],
+        [
+          "#603735",
+          4.83
+        ],
+        [
+          "#b6a18f",
+          3.91
+        ],
+        [
+          "#f5f4ef",
+          3.74
+        ],
+        [
+          "#76524c",
+          3.61
+        ],
+        [
+          "#a18779",
+          3.06
+        ]
+      ]
+    },
+    "metaortho": {
+      "top (--tint)": "#0a2633",
+      "horizon (--glow)": "#4a9bc0",
+      "water": "#061820",
+      "accent (--hue)": "#8fd0ee",
+      "overlay": {
+        "ink": "#020f16",
+        "soft": "#e3e9e6",
+        "paper on ink (title, header, rail label)": 18.04,
+        "soft on ink (line, labels, hint)": 15.83,
+        "hue on ink (numbers)": 11.5,
+        "ink on hue (main button)": 11.5,
+        "ink on paper (hover)": 18.04,
+        "idle dot (paper 55%) on ink (3:1)": 5.87
+      },
+      "measured": [
+        [
+          "#0d2834",
+          31.68
+        ],
+        [
+          "#153a4c",
+          13.08
+        ],
+        [
+          "#204e64",
+          11.5
+        ],
+        [
+          "#020f16",
+          9.09
+        ],
+        [
+          "#4a9bc0",
+          4.31
+        ],
+        [
+          "#f5f3ee",
+          4.23
+        ],
+        [
+          "#8fd0ee",
+          4.02
+        ],
+        [
+          "#4088a9",
+          3.81
+        ],
+        [
+          "#2b627b",
+          3.43
+        ],
+        [
+          "#357592",
+          3.02
+        ],
+        [
+          "#345c6e",
+          2.51
+        ],
+        [
+          "#1d4557",
+          1.68
+        ]
+      ]
+    },
+    "agents": {
+      "top (--tint)": "#131a55",
+      "horizon (--glow)": "#4d6dff",
+      "water": "#0a0e33",
+      "accent (--hue)": "#c5d0ff",
+      "overlay": {
+        "ink": "#050828",
+        "soft": "#e0e5f2",
+        "paper on ink (title, header, rail label)": 18.17,
+        "soft on ink (line, labels, hint)": 15.49,
+        "hue on ink (numbers)": 12.9,
+        "ink on hue (main button)": 12.9,
+        "ink on paper (hover)": 18.17,
+        "idle dot (paper 55%) on ink (3:1)": 5.81
+      },
+      "measured": [
+        [
+          "#131a4f",
+          32.07
+        ],
+        [
+          "#1d2873",
+          10.98
+        ],
+        [
+          "#050828",
+          10.72
+        ],
+        [
+          "#27378f",
+          9.07
+        ],
+        [
+          "#4d6dff",
+          4.61
+        ],
+        [
+          "#c5d0ff",
+          4.01
+        ],
+        [
+          "#f5f3ee",
+          3.95
+        ],
+        [
+          "#4460e4",
+          3.87
+        ],
+        [
+          "#3145ac",
+          3.34
+        ],
+        [
+          "#1a2465",
+          3.1
+        ],
+        [
+          "#3a52c8",
+          3.08
+        ],
+        [
+          "#23317e",
+          2.77
+        ]
+      ]
+    },
+    "glacwell": {
+      "top (--tint)": "#0b2a4a",
+      "horizon (--glow)": "#8fd8f2",
+      "water": "#06192e",
+      "accent (--hue)": "#e6f8ff",
+      "overlay": {
+        "ink": "#031122",
+        "soft": "#edf2ed",
+        "paper on ink (title, header, rail label)": 17.63,
+        "soft on ink (line, labels, hint)": 16.75,
+        "hue on ink (numbers)": 17.39,
+        "ink on hue (main button)": 17.39,
+        "ink on paper (hover)": 17.63,
+        "idle dot (paper 55%) on ink (3:1)": 5.82
+      },
+      "measured": [
+        [
+          "#132f48",
+          32.52
+        ],
+        [
+          "#234967",
+          10.23
+        ],
+        [
+          "#396684",
+          10.1
+        ],
+        [
+          "#031122",
+          8.66
+        ],
+        [
+          "#8fd8f2",
+          5.21
+        ],
+        [
+          "#7abcd7",
+          4.08
+        ],
+        [
+          "#2f546b",
+          4.0
+        ],
+        [
+          "#4f84a0",
+          3.5
+        ],
+        [
+          "#65a0bc",
+          3.36
+        ],
+        [
+          "#e6f8ff",
+          3.2
+        ],
+        [
+          "#385f76",
+          2.95
+        ],
+        [
+          "#1b3951",
+          2.5
+        ]
+      ]
+    },
+    "wired": {
+      "top (--tint)": "#05261e",
+      "horizon (--glow)": "#25c281",
+      "water": "#021510",
+      "accent (--hue)": "#b9ffd9",
+      "overlay": {
+        "ink": "#010f0a",
+        "soft": "#e3efdd",
+        "paper on ink (title, header, rail label)": 18.18,
+        "soft on ink (line, labels, hint)": 16.51,
+        "hue on ink (numbers)": 17.13,
+        "ink on hue (main button)": 17.13,
+        "ink on paper (hover)": 18.18,
+        "idle dot (paper 55%) on ink (3:1)": 5.88
+      },
+      "measured": [
+        [
+          "#05291e",
+          33.16
+        ],
+        [
+          "#0f5c40",
+          12.29
+        ],
+        [
+          "#0a422f",
+          9.71
+        ],
+        [
+          "#010f0a",
+          7.6
+        ],
+        [
+          "#20a971",
+          6.41
+        ],
+        [
+          "#25c281",
+          4.73
+        ],
+        [
+          "#1a9061",
+          3.84
+        ],
+        [
+          "#031c16",
+          3.75
+        ],
+        [
+          "#157651",
+          3.7
+        ],
+        [
+          "#b9ffd9",
+          3.17
+        ],
+        [
+          "#f5f3ee",
+          2.27
+        ],
+        [
+          "#0c5137",
+          1.47
+        ]
+      ]
+    },
+    "kc": {
+      "top (--tint)": "#03203d",
+      "horizon (--glow)": "#c8a45a",
+      "water": "#021629",
+      "accent (--hue)": "#ecd193",
+      "overlay": {
+        "ink": "#010b1b",
+        "soft": "#f4ead8",
+        "paper on ink (title, header, rail label)": 18.28,
+        "soft on ink (line, labels, hint)": 16.56,
+        "hue on ink (numbers)": 13.23,
+        "ink on hue (main button)": 13.23,
+        "ink on paper (hover)": 18.28,
+        "idle dot (paper 55%) on ink (3:1)": 5.86
+      },
+      "measured": [
+        [
+          "#112533",
+          20.45
+        ],
+        [
+          "#021a31",
+          11.97
+        ],
+        [
+          "#484e47",
+          8.57
+        ],
+        [
+          "#253742",
+          7.27
+        ],
+        [
+          "#c8a45a",
+          7.07
+        ],
+        [
+          "#010b1b",
+          6.95
+        ],
+        [
+          "#3c4139",
+          6.74
+        ],
+        [
+          "#69644c",
+          6.22
+        ],
+        [
+          "#a98f55",
+          4.59
+        ],
+        [
+          "#ecd193",
+          4.09
+        ],
+        [
+          "#1d2d35",
+          3.9
+        ],
+        [
+          "#897a50",
+          3.15
+        ]
+      ]
+    },
+    "end": {
+      "top (--tint)": "#17153f",
+      "horizon (--glow)": "#ff7a59",
+      "water": "#0c0b26",
+      "accent (--hue)": "#ffc857",
+      "overlay": {
+        "ink": "#07061c",
+        "soft": "#fee6d8",
+        "paper on ink (title, header, rail label)": 18.54,
+        "soft on ink (line, labels, hint)": 16.63,
+        "hue on ink (numbers)": 12.98,
+        "ink on hue (main button)": 12.98,
+        "ink on paper (hover)": 18.54,
+        "idle dot (paper 55%) on ink (3:1)": 5.86
+      },
+      "measured": [
+        [
+          "#251832",
+          17.85
+        ],
+        [
+          "#100f30",
+          11.17
+        ],
+        [
+          "#07061c",
+          9.84
+        ],
+        [
+          "#603139",
+          9.24
+        ],
+        [
+          "#331e34",
+          7.83
+        ],
+        [
+          "#412743",
+          4.19
+        ],
+        [
+          "#da6a55",
+          4.03
+        ],
+        [
+          "#ff7a59",
+          3.87
+        ],
+        [
+          "#ffc857",
+          3.78
+        ],
+        [
+          "#693848",
+          3.75
+        ],
+        [
+          "#73543a",
+          3.46
+        ],
+        [
+          "#8f494c",
+          3.41
+        ]
+      ]
+    }
+  },
+  "measured_pages": {
+    "cinch": [
+      [
+        "#1a1a17",
+        84.45
+      ],
+      [
+        "#24221e",
+        5.89
+      ],
+      [
+        "#fcfaf6",
+        2.32
+      ],
+      [
+        "#3c3831",
+        0.94
+      ],
+      [
+        "#f0ece4",
+        0.91
+      ],
+      [
+        "#f0e2cc",
+        0.68
+      ],
+      [
+        "#622e2b",
+        0.47
+      ],
+      [
+        "#412622",
+        0.36
+      ],
+      [
+        "#461717",
+        0.34
+      ],
+      [
+        "#8a3636",
+        0.34
+      ]
+    ],
+    "metaortho": [
+      [
+        "#071c26",
+        83.82
+      ],
+      [
+        "#ffffff",
+        6.03
+      ],
+      [
+        "#0c2835",
+        4.66
+      ],
+      [
+        "#19465c",
+        1.04
+      ],
+      [
+        "#8fd0ee",
+        0.69
+      ],
+      [
+        "#f4ecda",
+        0.54
+      ],
+      [
+        "#224f63",
+        0.49
+      ],
+      [
+        "#316c87",
+        0.4
+      ],
+      [
+        "#4a9bc0",
+        0.4
+      ],
+      [
+        "#2f7594",
+        0.16
+      ]
+    ],
+    "agents": [
+      [
+        "#0a0e33",
+        90.57
+      ],
+      [
+        "#121850",
+        3.84
+      ],
+      [
+        "#26308c",
+        1.08
+      ],
+      [
+        "#1a2270",
+        0.91
+      ],
+      [
+        "#f3f4ff",
+        0.48
+      ],
+      [
+        "#c5d0ff",
+        0.45
+      ],
+      [
+        "#4d6dff",
+        0.41
+      ],
+      [
+        "#354ab4",
+        0.35
+      ],
+      [
+        "#b9c2f5",
+        0.13
+      ],
+      [
+        "#3c426a",
+        0.12
+      ]
+    ],
+    "text": [
+      [
+        "#0e0d2a",
+        96.17
+      ],
+      [
+        "#2d2b6b",
+        0.98
+      ],
+      [
+        "#fbf6ec",
+        0.62
+      ],
+      [
+        "#ffc857",
+        0.2
+      ],
+      [
+        "#863d2b",
+        0.19
+      ],
+      [
+        "#e5e0d9",
+        0.13
+      ],
+      [
+        "#585566",
+        0.13
+      ],
+      [
+        "#c9c4c3",
+        0.12
+      ],
+      [
+        "#1b1a34",
+        0.12
+      ],
+      [
+        "#3c3a4f",
+        0.11
+      ]
+    ],
+    "404": [
+      [
+        "#0e0d2a",
+        96.78
+      ],
+      [
+        "#ffc857",
+        1.42
+      ],
+      [
+        "#863d2b",
+        0.79
+      ],
+      [
+        "#2d2b6b",
+        0.22
+      ],
+      [
+        "#fbf6ec",
+        0.19
+      ],
+      [
+        "#bdbbe2",
+        0.03
+      ],
+      [
+        "#2c182a",
+        0.03
+      ],
+      [
+        "#585566",
+        0.03
+      ],
+      [
+        "#bbb7b8",
+        0.02
+      ],
+      [
+        "#25233c",
+        0.02
+      ]
+    ]
+  },
+  "type": {
+    "families": {
+      "pixel": {
+        "font": "Geist Pixel Square",
+        "weight": 500,
+        "file": "app/fonts/geist-pixel-square.woff2",
+        "use": "titles, numbers, buttons, labels, code",
+        "rules": [
+          "never tracked below 0",
+          "labels and buttons uppercase with 0.02em to 0.06em tracking",
+          "numbers tabular"
+        ]
+      },
+      "sans": {
+        "font": "Geist (variable)",
+        "file": "app/fonts/geist.woff2",
+        "use": "sentences",
+        "weights": [
+          400,
+          500,
+          600
+        ]
+      }
+    },
+    "files": 2,
+    "scale": {
+      "--fs-xs": {
+        "rem": 0.75,
+        "px": 12,
+        "use": "kind labels, node captions, step numbers"
+      },
+      "--fs-sm": {
+        "rem": 0.875,
+        "px": 14,
+        "use": "buttons, labels, nav, small print"
+      },
+      "--fs-md": {
+        "rem": 1.0625,
+        "px": 17,
+        "use": "body"
+      },
+      "--fs-lg": {
+        "rem": 1.25,
+        "px": 20,
+        "use": "lead, sub-heading"
+      },
+      "--fs-xl": {
+        "clamp": "1.375rem, 2.3vw, 1.875rem",
+        "px": "22 to 30",
+        "use": "section title, stop title"
+      },
+      "--fs-2xl": {
+        "clamp": "2.25rem, 5.4vw, 4.25rem",
+        "px": "36 to 68",
+        "use": "page title"
+      },
+      "--fs-num": {
+        "clamp": "2.25rem, 4.2vw, 3.5rem",
+        "px": "36 to 56",
+        "use": "figures"
+      },
+      "--fs-num-lg": {
+        "clamp": "2.5rem, 4.6vw, 3.75rem",
+        "px": "40 to 60",
+        "use": "the three lead figures"
+      },
+      "ride number": {
+        "clamp": "3rem, 6vw, 4.5rem",
+        "px": "48 to 72 (40 on phones)",
+        "use": "the score on a stop"
+      },
+      "404 number": {
+        "clamp": "5rem, 18vw, 11rem"
+      }
+    },
+    "line_height": {
+      "body": 1.55,
+      "lead": 1.45,
+      "title": 1.12,
+      "hero": 1.02,
+      "number": "0.95 to 1"
+    },
+    "tracking": {
+      "body": 0,
+      "sub-heading (20px)": "-0.015em",
+      "pixel titles": 0,
+      "labels": "0.04em",
+      "kind labels": "0.06em"
+    },
+    "hierarchy": "Size and color only. The largest thing on any screen is a number."
+  },
+  "spacing": {
+    "unit_px": 4,
+    "scale": {
+      "--sp-1": 4,
+      "--sp-2": 8,
+      "--sp-3": 12,
+      "--sp-4": 16,
+      "--sp-5": 20,
+      "--sp-6": 24,
+      "--sp-8": 32,
+      "--sp-10": 40,
+      "--sp-12": 48,
+      "--sp-16": 64
+    },
+    "gutter": "clamp(1.25rem, 4vw, 3.5rem)",
+    "section": "clamp(2.5rem, 5vw, 4rem) above and below",
+    "max_width": "80rem",
+    "rhythm": "Inside a group 4 to 12px, between groups 24 to 40px, between sections 40 to 64px.",
+    "grid": "12-part split used as 6/6 (page hero), 4/8 (rows, contact), 8/4 (crew and log)",
+    "touch_target_min_px": 36,
+    "breakpoints_rem": [
+      30,
+      40,
+      48,
+      64,
+      72
+    ]
+  },
+  "shape": {
+    "radius": 0,
+    "borders": {
+      "hairline": "1px var(--line)",
+      "strong": "2px var(--line-strong) or var(--text)",
+      "button": "2px",
+      "logo tile": "7px var(--tile-edge), 14px on small tiles (both drawn at 240px and scaled by the scene)"
+    },
+    "rule": "Square corners everywhere. No blur, no glass, no gradient fills except flat hard-stop bands."
+  },
+  "elevation": {
+    "model": "solid offset shadow, zero blur",
+    "levels": {
+      "--shadow": "4px 4px 0 0 var(--drop): buttons, the lit node, logo",
+      "--shadow-lg": "6px 6px 0 0 var(--drop): pictures, the ride card",
+      "text": "0.055em to 0.06em offset in var(--drop) under titles and numbers",
+      "tile": "14px 14px 0 0 var(--tile-shade)"
+    },
+    "press": "translate 4px 4px and shadow to 0, in two steps over 90ms"
+  },
+  "motion": {
+    "easing": {
+      "--ease": "cubic-bezier(0.16, 1, 0.3, 1)",
+      "use": "all interface motion"
+    },
+    "durations_ms": {
+      "--t-fast": 150,
+      "--t": 240,
+      "--t-trace": 760,
+      "--press": "90, steps(2)",
+      "card in": "240, steps(4)",
+      "canvas fade in": "600, steps(6)",
+      "level color change": "900 linear",
+      "count up": "700 (1100 over 100)",
+      "ride leg on Play": 13000
+    },
+    "rules": [
+      "hover changes color or fill only",
+      "press pushes into the shadow",
+      "one entrance per load (the picture fading in)",
+      "nothing animates width, height, top or left",
+      "the only loop outside the scene is the running step in a demo",
+      "reduced motion gets the text version of the home page and instant states everywhere"
+    ]
+  },
+  "style": {
+    "keywords": [
+      "pixel art",
+      "flat bands",
+      "solid shadows",
+      "square",
+      "score-screen numbers",
+      "dark"
+    ],
+    "avoid": [
+      "scanlines, noise, CRT curve",
+      "soft glow, glass, blur",
+      "gradient text",
+      "rounded cards",
+      "gray text",
+      "joke copy",
+      "portraits",
+      "home page screenshots"
+    ],
+    "copy": {
+      "voice": "first person, plain, short sentences",
+      "rules": [
+        "a stop gets one line",
+        "each number sits beside the words it proves",
+        "buttons name the action and the object in 2 to 4 words",
+        "no em dashes, no exclamation marks",
+        "limits are stated (built, not launched)"
+      ]
+    },
+    "imagery": "Real logos on cream tiles. Product screens only where the product is the subject.",
+    "iconography": "Almost none. One replay arrow and a play/pause glyph, 1.6px stroke."
+  },
+  "effects_3d": {
+    "renderer": "three.js through react-three-fiber, antialias off, flat (no tone mapping)",
+    "pixelation": "Canvas drawn at 1/2 (phone), 1/3 (laptop) or 1/4 (large screen) of CSS size and scaled by that whole number with image-rendering: pixelated",
+    "camera": {
+      "fov": 42,
+      "behavior": "rides with the marble along one Catmull-Rom rail, 336 units long, a lazy S that only loses height"
+    },
+    "sky": "One shader function shared by sky, water and marble. Flat bands from the horizon up with a 4x4 ordered-dither seam, a low sun cut by horizontal gaps, one-pixel stars that blink, a falling star every few seconds",
+    "water": "A mirror of the sky with each pixel row slid sideways",
+    "lighting": "meshToonMaterial with a three-tone gradient map, lit by a lamp that rides with the camera",
+    "fog": "FogExp2, density 0.0055, colored between horizon and water",
+    "per_level_colors": "Four per stop (top, horizon, water, accent) in lib/ride.ts, blended as the marble moves",
+    "overlay_objects": "Logos are DOM elements positioned by the scene each frame so they stay sharp",
+    "post_processing": "none",
+    "fallback": "No WebGL or reduced motion: the plain text page",
+    "note": "Read from components/ride/Scene.tsx on 2026-12-27. The scene was being rebuilt in parallel, so recheck this block after that work merges."
+  },
+  "accessibility": {
+    "contrast_method": "WCAG 2.x relative luminance, computed from tokens with color-mix resolved in OKLab",
+    "lowest_text_ratio": 5.01,
+    "lowest_non_text_ratio": 3.24,
+    "focus": "2px solid accent (paper on the ride), 3px offset, no transition",
+    "skip_link": true,
+    "headings": "one h1 per page, no skipped levels"
+  }
+}

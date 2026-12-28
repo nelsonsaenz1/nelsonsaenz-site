@@ -1,6 +1,15 @@
 # Handoff
 
-Branch `claude/ride-places`, December 23, 2026. Pull request 11 is open from it against `main` and is not merged: https://github.com/nelsonsaenz1/nelsonsaenz-site/pull/11
+Latest state of `main`, December 27, 2026. Pull request 11 (`claude/ride-places`) is merged and live: https://github.com/nelsonsaenz1/nelsonsaenz-site/pull/11
+
+## December 27, 2026: figures added on top of the ride-places merge
+
+Built on `main` at `8aff77f` and merged in pull request 13.
+
+- Three figures under each page's diorama (`components/figures`): the exploded Cinch machine, the MetaOrtho scoring drawing, the hand-drawn agent diagram. One new dependency, `roughjs`, used on the server only.
+- `docs/design-dna.json` and the fifteen-repo notes in `docs/inspiration.md`. The DNA file was measured before the ride-places merge, so its ride colors are out of date.
+- A second ride build, a design cleanup and a trailer were made in parallel before this merge and set aside. They are at commit `feed67a`.
+- Open question: the MetaOrtho repo lists 27 markers and has no scoring code. The site says 28. The drawing labels its readings and weights as examples.
 
 ## Where things stand
 
